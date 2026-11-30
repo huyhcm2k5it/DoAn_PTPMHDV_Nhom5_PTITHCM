@@ -133,7 +133,7 @@ test('F02/F06: PATCH rejects relation, forged properties, optional object and st
   assert.equal(cleared.status, 200);
   assert.equal(cleared.body.data.patient.address, undefined);
 });
-test('F03: default reception policy uses current capability, doctor requires exact trusted scope', async (t) => {
+test('F03: current reception capability and trusted patient-specific care verification are required', async (t) => {
   const req = await serve(t, patientApp);
   const created = await req('/api/v1/patients', { method: 'POST', body: profile() });
   const path = '/api/v1/patients/' + created.body.data.patient.id;
@@ -145,9 +145,11 @@ test('F03: default reception policy uses current capability, doctor requires exa
         headers: { 'x-patient-scope': created.body.data.patient.id },
       })
     ).status,
-    403,
+    503,
   );
   const scoped = await serve(t, patientApp, {
+    authorizeCareRead: async ({ authContext, patientId }) =>
+      authContext.userId === doctor && patientId === created.body.data.patient.id,
     verifyBearerToken: async () => ({
       ...claims.doctor,
       scopes: ['patient:' + created.body.data.patient.id],

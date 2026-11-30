@@ -1,9 +1,21 @@
 const { ApiError } = require('../core/errors.js');
-function createScopedReadPolicy(connection) {
+function unavailable() {
+  return new ApiError(
+    503,
+    'SERVICE_UNAVAILABLE',
+    'Care access verification is unavailable.',
+  );
+}
+function createScopedReadPolicy(connection, { authorizeCareRead } = {}) {
   return async ({ authContext, patientId }) => {
-    const current = await connection
-      .collection('user_access_projection')
-      .findOne({ userId: authContext.userId });
+    let current;
+    try {
+      current = await connection
+        .collection('user_access_projection')
+        .findOne({ userId: authContext.userId });
+    } catch {
+      throw unavailable();
+    }
     if (!current)
       throw new ApiError(
         503,
@@ -17,17 +29,27 @@ function createScopedReadPolicy(connection) {
       current.tokenVersion !== authContext.tokenVersion
     )
       return false;
-    if (authContext.actorType === 'STAFF')
-      return Boolean(
-        current.capabilities?.includes('RECEPTION') &&
-        authContext.capabilities.includes('RECEPTION'),
-      );
-    // Only a verified signed access-token claim can grant this exact patient.
-    // A generic DOCTOR token or a caller-provided header grants no patient access.
-    return (
-      authContext.actorType === 'DOCTOR' &&
-      authContext.scopes.includes(`patient:${patientId}`)
+    const capabilities = (authContext.capabilities || []).filter((cap) =>
+      current.capabilities?.includes(cap),
     );
+    if (authContext.actorType === 'STAFF') {
+      if (capabilities.includes('RECEPTION')) return true;
+      if (!capabilities.some((cap) => ['LAB_TECH', 'LAB_REVIEW'].includes(cap)))
+        return false;
+    } else if (authContext.actorType !== 'DOCTOR') return false;
+    // Huy supplies trusted Clinical/Diagnostic evidence. Roles/scopes alone never establish a care relationship.
+    if (typeof authorizeCareRead !== 'function') throw unavailable();
+    let allowed;
+    try {
+      allowed = await authorizeCareRead({
+        authContext: Object.freeze({ ...authContext, capabilities }),
+        patientId,
+      });
+    } catch {
+      throw unavailable();
+    }
+    if (typeof allowed !== 'boolean') throw unavailable();
+    return allowed;
   };
 }
 module.exports = { createScopedReadPolicy };

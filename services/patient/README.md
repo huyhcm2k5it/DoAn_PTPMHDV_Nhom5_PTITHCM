@@ -29,3 +29,11 @@ From `tests/mongo`: `npm ci --ignore-scripts`, `npm test`. `patient-identity-pro
 `patient-broker.integration.js` additionally requires a real broker URL in `TEST_AMQP_URL` selecting an isolated `quan-ci-*` vhost. It verifies live delivery, consumer restart and quarantine. CI gives Patient and Pharmacy separate vhosts; never point these tests at the shared application vhost.
 
 The isolated nine-service stack is started from the repository root with `python tools/be/start_test_stack.py`; it derives local test credentials and keys without reading owner env files. Its gateway listens on `127.0.0.1:18080`. Health readiness alone does not prove all business journeys.
+
+## PT-004 care authorization handoff
+
+`createApp({ authorizeCareRead })` accepts Huy's trusted Clinical/Diagnostic adapter with signature `async ({ authContext, patientId }) => boolean`. It must verify the authenticated user's current relationship to that exact patient and recheck revocation on every read. Missing/stale evidence must throw; explicit denial returns false. Do not use a role, token scope or client-provided header as care evidence, query another owner's database, or add a synchronous HTTP service chain. Only a literal boolean true permits access.
+
+The default scoped policy checks current Identity status/tokenVersion and intersects token/projection capabilities before invoking the adapter. DOCTOR and LAB_TECH/LAB_REVIEW then receive only id/fullName/birthDate/sex (null when absent). Owner and RECEPTION keep their existing full-profile response; a revoked RECEPTION capability cannot expose full fields through a remaining LAB capability.
+
+The production entrypoint has no care adapter until Huy supplies it. DOCTOR/LAB reads therefore return 503 safely. This change is **Patient-side ready / Clinical-Diagnostic authorization integration pending**; no runtime mock, new event, database table, migration or FE change is included. Callback failures/invalid responses return generic 503 without forwarding internal error content; explicit denial/revocation returns 403. Patient ownership failures remain 404.
