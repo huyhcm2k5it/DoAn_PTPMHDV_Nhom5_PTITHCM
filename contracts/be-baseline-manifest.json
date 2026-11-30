@@ -5,15 +5,15 @@
   "sources": [
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 01_HTTP_86.csv",
-      "sha256": "b9695a36f93e0fb7b38b6b0a1fda64b34f3275587ec5690aa1348c5ce2be7e21"
+      "sha256": "43e16aeb7ba0e60938189b098b3d840ae7cf14876da85097ef11adf99416c6f7"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 02_ThamSo.csv",
-      "sha256": "f3741298c9120bb3994dfad7e89b9a3777820e9b1cfabf1bf65bda3c2c388317"
+      "sha256": "8ae0d55a8e44642ffacd3227b32c2d35b43e40d25323cb89b1bb844a88d5eabc"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 03_PhanHoi.csv",
-      "sha256": "47aedd274cc23fe31bd43e644249f456367f261a222ad3ba4814dbf6f3158305"
+      "sha256": "85bd562777068c29c1e0e67b9f44ad448b86efc4781a393e033eb489994bcb03"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 04_Events_18.csv",
@@ -233,7 +233,7 @@
       "service": "patient",
       "method": "GET",
       "path": "/api/v1/patients/{patientId}",
-      "actor": "PATIENT/STAFF[RECEPTION]/DOCTOR; không cho mọi STAFF",
+      "actor": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]; DOCTOR/LAB require verified patient-specific care access",
       "success": "200",
       "errors": "400, 401, 403, 404, 503",
       "poll": "",

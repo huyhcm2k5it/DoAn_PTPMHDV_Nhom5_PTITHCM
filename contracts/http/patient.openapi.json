@@ -520,8 +520,8 @@
     "/api/v1/patients/{patientId}": {
       "get": {
         "operationId": "PT_004",
-        "summary": "Trả chi tiết hồ sơ khi người gọi là owner hoặc STAFF có scope tiếp nhận/điều trị hợp lệ.",
-        "x-actor-policy": "PATIENT/STAFF[RECEPTION]/DOCTOR; không cho mọi STAFF",
+        "summary": "Owner and RECEPTION retain full profile reads; DOCTOR/LAB receive only identity fields after trusted patient-specific care authorization.",
+        "x-actor-policy": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]; DOCTOR/LAB require verified patient-specific care access",
         "security": [
           {
             "BearerAuth": []
@@ -541,7 +541,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Hoàn tất thao tác chi tiết theo owner hoặc scope tiếp nhận/điều trị được xác minh. Kết quả nằm trong data; meta.correlationId dùng để truy vết yêu cầu.",
+            "description": "Full Patient for owner/RECEPTION; minimal PatientSummary for care-authorized DOCTOR/LAB, in data.patient.",
             "content": {
               "application/json": {
                 "schema": {
@@ -551,7 +551,14 @@
                       "type": "object",
                       "properties": {
                         "patient": {
-                          "$ref": "#/components/schemas/Patient"
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/Patient"
+                            },
+                            {
+                              "$ref": "#/components/schemas/PatientSummary"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -637,7 +644,8 @@
               "SERVICE_UNAVAILABLE"
             ]
           }
-        }
+        },
+        "description": "DOCTOR and LAB must have current Identity access and a trusted Clinical/Diagnostic care authorization for this patient. Missing verifier/evidence or verification failure returns 503; explicit denial/revocation returns 403. A role, token scope or client header alone is insufficient. Runtime care authorization awaits the Huy integration; no HTTP inter-service chain is introduced."
       },
       "patch": {
         "operationId": "PT_005",
@@ -969,6 +977,38 @@
         ],
         "additionalProperties": false,
         "x-schema-source": "Actual service DTOs/models; API86 v5.2 field-level CSV and ERD v5. See local HTTP contract evidence."
+      },
+      "PatientSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "fullName",
+          "birthDate",
+          "sex"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "sex": {
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER",
+              "UNKNOWN",
+              null
+            ]
+          }
+        }
       }
     },
     "securitySchemes": {

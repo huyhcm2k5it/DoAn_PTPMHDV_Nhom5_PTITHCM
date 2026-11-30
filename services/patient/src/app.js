@@ -11,6 +11,7 @@ function createApp({
   verifyBearerToken,
   verifyAuthorizationLease,
   authorizeScopedRead,
+  authorizeCareRead,
   now,
   createId,
 } = {}) {
@@ -30,7 +31,8 @@ function createApp({
         verifyBearerToken,
         verifyAuthorizationLease,
         authorizeScopedRead:
-          authorizeScopedRead || createScopedReadPolicy(connection),
+          authorizeScopedRead ||
+          createScopedReadPolicy(connection, { authorizeCareRead }),
         now,
         createId,
         getUserProjection: (userId) =>

@@ -38,22 +38,44 @@ function createPatientsController(dependencies) {
     },
     async getById(req, res, next) {
       try {
-        const projection = Number.isInteger(req.authContext.tokenVersion)
-          ? await dependencies.getUserProjection(req.authContext.userId)
-          : null;
+        let projection = null;
         if (Number.isInteger(req.authContext.tokenVersion)) {
-          if (!projection || projection.status !== 'ACTIVE')
+          try {
+            projection = await dependencies.getUserProjection(
+              req.authContext.userId,
+            );
+          } catch {
+            throw new ApiError(
+              503,
+              'SERVICE_UNAVAILABLE',
+              'Identity access projection is unavailable.',
+            );
+          }
+        }
+        if (Number.isInteger(req.authContext.tokenVersion)) {
+          if (!projection)
             throw new ApiError(
               503,
               'AUTH_PROJECTION_UNAVAILABLE',
               'Identity access projection is unavailable.',
             );
-          if (projection.tokenVersion !== req.authContext.tokenVersion)
+          if (
+            projection.status !== 'ACTIVE' ||
+            projection.actorType !== req.authContext.actorType ||
+            projection.tokenVersion !== req.authContext.tokenVersion
+          )
             throw new ApiError(403, 'FORBIDDEN', 'Token has been revoked.');
         }
         const patient = await getPatient({
           repository: dependencies.repository,
-          authContext: req.authContext,
+          authContext: projection
+            ? {
+                ...req.authContext,
+                capabilities: req.authContext.capabilities.filter((cap) =>
+                  projection.capabilities?.includes(cap),
+                ),
+              }
+            : req.authContext,
           patientId: req.params.patientId,
           authorizeScopedRead: dependencies.authorizeScopedRead,
         });

@@ -15,7 +15,22 @@ async function getPatient({
     authContext.actorType !== 'PATIENT' &&
     typeof authorizeScopedRead === 'function'
   )
-    allowed = await authorizeScopedRead({ authContext, patientId });
+    try {
+      allowed = await authorizeScopedRead({ authContext, patientId });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 503) throw error;
+      throw new ApiError(
+        503,
+        'SERVICE_UNAVAILABLE',
+        'Patient access verification is unavailable.',
+      );
+    }
+  if (typeof allowed !== 'boolean')
+    throw new ApiError(
+      503,
+      'SERVICE_UNAVAILABLE',
+      'Patient access verification is unavailable.',
+    );
   if (!allowed)
     throw new ApiError(
       403,
@@ -28,6 +43,17 @@ async function getPatient({
       : await repository.findById(patientId);
   if (!patient)
     throw new ApiError(404, 'NOT_FOUND', 'Patient record not found.');
+  if (
+    authContext.actorType === 'DOCTOR' ||
+    (authContext.actorType === 'STAFF' &&
+      !authContext.capabilities?.includes('RECEPTION'))
+  )
+    return {
+      id: patient.id,
+      fullName: patient.fullName,
+      birthDate: patient.birthDate,
+      sex: patient.sex ?? null,
+    };
   return patient;
 }
 module.exports = { getPatient, UUID };
