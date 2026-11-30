@@ -148,15 +148,45 @@ it('pays only the exact appointment charge and waits for Appointment confirmatio
     createAppointment: vi
       .fn()
       .mockResolvedValue({ appointmentId: 'apt', state: 'PENDING_PAYMENT' }),
-    getAppointment: vi.fn().mockReturnValue(confirmed),
+    getAppointment: vi
+      .fn()
+      .mockResolvedValueOnce({
+        appointmentId: 'apt',
+        state: 'PENDING_PAYMENT',
+        appointment: { patientId: 'patient', state: 'PENDING_PAYMENT' },
+      })
+      .mockReturnValue(confirmed),
   } as unknown as AppointmentApi;
   const billing = {
     getPatientCharges: vi.fn().mockResolvedValue({
       items: [
-        { id: 'wrong', sourceType: 'LAB_ORDER', sourceId: 'other' },
-        { id: 'right', sourceType: 'APPOINTMENT', sourceId: 'apt' },
+        {
+          id: 'wrong',
+          patientId: 'patient',
+          sourceType: 'LAB_ORDER',
+          sourceId: 'other',
+        },
+        {
+          id: 'right',
+          patientId: 'patient',
+          sourceType: 'APPOINTMENT',
+          sourceId: 'apt',
+        },
       ],
       total: 2,
+    }),
+    getCharge: vi.fn().mockResolvedValue({
+      charge: {
+        id: 'right',
+        patientId: 'patient',
+        sourceType: 'APPOINTMENT',
+        sourceId: 'apt',
+        sourceRevision: 1,
+        amountVnd: 175000,
+        state: 'OPEN',
+        settlementState: 'NONE',
+        createdAt: null,
+      },
     }),
     simulatePayment: vi
       .fn()
@@ -181,7 +211,7 @@ it('pays only the exact appointment charge and waits for Appointment confirmatio
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByRole('checkbox'));
-  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận tạo lịch' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Thanh toán mô phỏng' }));
   await waitFor(() =>
     expect(billing.simulatePayment).toHaveBeenCalledWith(
       { chargeId: 'right', transactionId: expect.any(String) },
@@ -190,10 +220,10 @@ it('pays only the exact appointment charge and waits for Appointment confirmatio
     ),
   );
   expect(
-    screen.queryByRole('button', { name: 'Xem lịch khám của tôi →' }),
+    screen.queryByRole('link', { name: 'Xem lịch khám của tôi →' }),
   ).toBeNull();
   await act(async () => finish({ appointmentId: 'apt', state: 'CONFIRMED' }));
   expect(
-    await screen.findByRole('button', { name: 'Xem lịch khám của tôi →' }),
+    await screen.findByRole('link', { name: 'Xem lịch khám của tôi →' }),
   ).toBeTruthy();
 });

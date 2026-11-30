@@ -44,10 +44,29 @@ export function createBillingApi(
       'Content-Type': 'application/json',
     });
     if (key) headers.set('Idempotency-Key', key);
-    if (lease) {
-      const token = await lease(action).catch(() => undefined);
-      if (token) headers.set('X-Authorization-Lease', token);
+    let token: string;
+    try {
+      if (!lease)
+        throw new Error(
+          'Chưa có phiên cấp quyền cho thao tác viện phí. Vui lòng đăng nhập lại.',
+        );
+      token = await lease(action);
+      if (!token?.trim())
+        throw new Error('Chưa lấy được quyền thực hiện thao tác viện phí.');
+    } catch (error) {
+      throw Object.assign(
+        new Error(
+          error instanceof Error
+            ? error.message
+            : 'Chưa lấy được quyền thực hiện thao tác viện phí.',
+        ),
+        {
+          status: (error as { status?: number })?.status,
+          requestNotSent: true,
+        },
+      );
     }
+    headers.set('X-Authorization-Lease', token);
     return headers;
   }
 
@@ -67,6 +86,8 @@ export function createBillingApi(
       if (query?.state) params.set('state', query.state);
       if (query?.page) params.set('page', String(query.page));
       if (query?.limit) params.set('limit', String(query.limit));
+      if (query?.from) params.set('from', query.from);
+      if (query?.to) params.set('to', query.to);
       const qs = params.toString();
       const url = `/api/v1/charges${qs ? `?${qs}` : ''}`;
       return request<{ items: Charge[]; total: number }>(url, { signal });
@@ -115,13 +136,14 @@ export function createBillingApi(
       return result.refund;
     },
 
-    async executeRefund(refundId, idempotencyKey, signal) {
+    async executeRefund(refundId, input, idempotencyKey, signal) {
       const result = await request<{ refund: Refund }>(
         `/api/v1/refunds/${encodeURIComponent(refundId)}/execute`,
         {
           method: 'POST',
           signal,
           headers: await mutationHeaders('BI-008', idempotencyKey),
+          body: JSON.stringify(input),
         },
       );
       return result.refund;
@@ -132,9 +154,19 @@ export function createBillingApi(
       if (query?.state) params.set('state', query.state);
       if (query?.page) params.set('page', String(query.page));
       if (query?.limit) params.set('limit', String(query.limit));
+      if (query?.from) params.set('from', query.from);
+      if (query?.to) params.set('to', query.to);
       const qs = params.toString();
       const url = `/api/v1/refunds${qs ? `?${qs}` : ''}`;
       return request<{ items: Refund[]; total: number }>(url, { signal });
+    },
+
+    async getRefund(refundId, signal) {
+      const result = await request<{ refund: Refund }>(
+        `/api/v1/refunds/${encodeURIComponent(refundId)}`,
+        { signal },
+      );
+      return result.refund;
     },
 
     async getReportSummary(signal) {

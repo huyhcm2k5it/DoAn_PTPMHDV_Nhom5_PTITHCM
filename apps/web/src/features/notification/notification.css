@@ -1,0 +1,363 @@
+/* Hưng: screen 13 and the notification bell, with no global shell overrides. */
+.hn-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.hn-bell-count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+}
+.hn-bell:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.hqh-notifications {
+  min-width: 0;
+  color: var(--navy);
+}
+.hqh-notifications .hn-heading {
+  margin-bottom: 24px;
+}
+.hqh-notifications h1 {
+  font-size: 26px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  margin: 6px 0;
+}
+.hqh-notifications .hn-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+.hqh-notifications .hn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.hqh-notifications .hn-filters {
+  display: flex;
+  gap: 8px;
+}
+.hqh-notifications :is(button, a) {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.hqh-notifications .hn-filters button,
+.hqh-notifications .hn-mark,
+.hqh-notifications .hn-pagination button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hqh-notifications .hn-filters button[aria-pressed='true'] {
+  color: var(--primary);
+  background: var(--primary-light);
+  font-weight: 600;
+}
+.hqh-notifications .hn-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: var(--line);
+  background: #fff;
+  color: var(--primary);
+}
+.hqh-notifications button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.65;
+}
+.hqh-notifications .hn-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.hqh-notifications .hn-item {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 transparent;
+}
+.hqh-notifications .hn-item:last-child {
+  border-bottom: 0;
+}
+.hqh-notifications .hn-item.is-selected {
+  box-shadow: inset 3px 0 var(--primary);
+}
+.hqh-notifications .hn-item-top {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.hqh-notifications .hn-item h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  min-width: 0;
+}
+.hqh-notifications .hn-title {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.7;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.hqh-notifications .is-unread .hn-title {
+  font-weight: 650;
+}
+.hqh-notifications time {
+  color: var(--muted);
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+.hqh-notifications .hn-body {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.hqh-notifications .hn-item-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.hqh-notifications .hn-read-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.hqh-notifications .hn-read-state.is-read {
+  color: var(--muted);
+}
+.hqh-notifications .hn-unread-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.hqh-notifications .hn-open {
+  padding: 8px 0;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+}
+.hqh-notifications .hn-target-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.hqh-notifications .hn-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 24px;
+}
+.hqh-notifications .hn-footer :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.hqh-notifications .hn-loading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 24px;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.hqh-notifications .hn-empty {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 32px 24px;
+  background: #fff;
+}
+.hqh-notifications .hn-empty > svg {
+  color: var(--primary);
+}
+.hqh-notifications .hn-empty h2 {
+  font-size: 19px;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+.hqh-notifications .hn-empty p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+}
+.hqh-notifications .hn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+}
+.hqh-notifications .hn-feedback {
+  padding: 12px 16px;
+  margin: 16px 0;
+  border-radius: 6px;
+  background: var(--teal-light, #e7f6f1);
+  color: var(--teal-accent, #087f73);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.hqh-notifications .hn-error {
+  display: flex;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  background: #fff;
+}
+.hqh-notifications .hn-error > svg {
+  flex-shrink: 0;
+  color: var(--danger);
+  margin-top: 3px;
+}
+.hqh-notifications .hn-error h2 {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0;
+}
+.hqh-notifications .hn-error p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.hqh-notifications .hn-error small {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.hqh-notifications .hn-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.hqh-notifications .hn-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+.hqh-notifications .hn-pagination button {
+  border-color: var(--line);
+  color: var(--primary);
+  background: #fff;
+}
+.hqh-notifications :is(button, a):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.hqh-notifications .hn-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hqh-notifications .hn-spinner {
+  animation: hn-spin 1s linear infinite;
+}
+@keyframes hn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 600px) {
+  .hqh-notifications h1 {
+    font-size: 24px;
+  }
+  .hqh-notifications .hn-toolbar {
+    align-items: start;
+    gap: 8px;
+  }
+  .hqh-notifications .hn-mark {
+    flex-basis: auto;
+    font-size: 11px;
+  }
+  .hqh-notifications .hn-item {
+    padding: 18px 16px;
+  }
+  .hqh-notifications .hn-item-top {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hqh-notifications .hn-item-bottom {
+    align-items: start;
+    flex-direction: column;
+  }
+  .hqh-notifications .hn-empty,
+  .hqh-notifications .hn-error {
+    padding: 24px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hqh-notifications .hn-spinner {
+    animation: none;
+  }
+}
