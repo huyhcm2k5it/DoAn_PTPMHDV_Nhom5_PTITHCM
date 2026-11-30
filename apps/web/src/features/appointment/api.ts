@@ -176,7 +176,7 @@ export function createAppointmentApi(
       );
     },
     async checkIn(appointmentId, expectedVersion, idempotencyKey, signal) {
-      return request<QueueTicket>(
+      const response = await request<{ ticket: QueueTicket }>(
         `/api/v1/appointments/${encodeURIComponent(appointmentId)}/check-in`,
         {
           method: 'POST',
@@ -185,14 +185,19 @@ export function createAppointmentApi(
           body: JSON.stringify({ expectedVersion }),
         },
       );
+      return response.ticket;
     },
     async callNext(input, idempotencyKey, signal) {
-      return request<QueueTicket>('/api/v1/queues/call-next', {
-        method: 'POST',
-        signal,
-        headers: await mutationHeaders('AP-017', idempotencyKey),
-        body: JSON.stringify(input),
-      });
+      const response = await request<{ ticket: QueueTicket }>(
+        '/api/v1/queues/call-next',
+        {
+          method: 'POST',
+          signal,
+          headers: await mutationHeaders('AP-017', idempotencyKey),
+          body: JSON.stringify(input),
+        },
+      );
+      return response.ticket;
     },
     async noShow(ticketId, input, idempotencyKey, signal) {
       return request<QueueTicket>(
@@ -227,7 +232,7 @@ export function createAppointmentApi(
     },
     getAdminSummary(date, signal) {
       return request<AdminSummary>(
-        `/api/v1/admin/appointments/summary?${new URLSearchParams({ date })}`,
+        `/api/v1/admin/appointments/summary?${new URLSearchParams({ from: date, to: new Date(Date.parse(date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10) })}`,
         { signal },
       );
     },

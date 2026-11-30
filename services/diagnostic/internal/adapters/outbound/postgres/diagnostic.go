@@ -110,14 +110,16 @@ type persistedResult struct {
 
 func (t diagnosticTx) getResult(ctx context.Context, id string) (json.RawMessage, error) {
 	var stored persistedResult
-	err := t.tx.QueryRow(ctx, `SELECT id::text,order_id::text,specimen_id::text,revision,state,entered_by::text,submitted_at,published_at,version FROM results WHERE id=$1 FOR UPDATE`, id).Scan(&stored.Result.ID, &stored.Result.OrderID, &stored.Result.SpecimenID, &stored.Result.Revision, &stored.Result.State, &stored.Result.EnteredBy, &stored.Result.SubmittedAt, &stored.Result.PublishedAt, &stored.Result.Version)
+	err := t.tx.QueryRow(ctx, `SELECT id::text,order_id::text,specimen_id::text,revision,state,entered_by::text,submitted_at,published_at,version,
+		CASE WHEN state='REWORK' THEN COALESCE((SELECT reason FROM reviews WHERE result_id=results.id AND decision='REWORK' ORDER BY reviewed_at DESC,id DESC LIMIT 1),'') ELSE '' END
+		FROM results WHERE id=$1 FOR UPDATE`, id).Scan(&stored.Result.ID, &stored.Result.OrderID, &stored.Result.SpecimenID, &stored.Result.Revision, &stored.Result.State, &stored.Result.EnteredBy, &stored.Result.SubmittedAt, &stored.Result.PublishedAt, &stored.Result.Version, &stored.Result.ReworkReason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, domain.Fail("NOT_FOUND", "Result not found")
 	}
 	if err != nil {
 		return nil, err
 	}
-	rows, err := t.tx.Query(ctx, `SELECT item.id::text,item.test_code,item.value_text,COALESCE(snapshot.value->>'unit',''),COALESCE(snapshot.value->>'referenceRange',''),COALESCE(item.flag,'')
+	rows, err := t.tx.Query(ctx, `SELECT item.id::text,item.test_code,item.value_text,COALESCE(snapshot.value->>'unit',''),COALESCE(snapshot.value->>'referenceRange',''),COALESCE(item.flag,''),COALESCE(snapshot.value->>'name','')
 		FROM result_items AS item
 		JOIN results AS result ON result.id=item.result_id
 		JOIN lab_orders AS orders ON orders.id=result.order_id
@@ -129,7 +131,7 @@ func (t diagnosticTx) getResult(ctx context.Context, id string) (json.RawMessage
 	stored.Result.Items = []domain.ResultItem{}
 	for rows.Next() {
 		var item domain.ResultItem
-		if err = rows.Scan(&item.ID, &item.TestCode, &item.ValueText, &item.Unit, &item.ReferenceRange, &item.Flag); err != nil {
+		if err = rows.Scan(&item.ID, &item.TestCode, &item.ValueText, &item.Unit, &item.ReferenceRange, &item.Flag, &item.TestName); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -176,30 +178,25 @@ func (t diagnosticTx) putResult(ctx context.Context, id string, raw []byte) erro
 	if tag.RowsAffected() != 1 {
 		return domain.Fail("STATE_CONFLICT", "Result identity cannot change its order or specimen")
 	}
-	if _, err = t.tx.Exec(ctx, `DELETE FROM result_items WHERE result_id=$1`, r.ID); err != nil {
-		return err
-	}
+	// Queue dependent writes on the same transaction to avoid a remote round trip
+	// for each item and contributor. Any error still rolls back the whole result.
+	batch := &pgx.Batch{}
+	batch.Queue(`DELETE FROM result_items WHERE result_id=$1`, r.ID)
 	for position, item := range r.Items {
 		itemID := item.ID
 		if !domain.ValidID(itemID) {
 			itemID = domain.NewID()
 		}
-		if _, err = t.tx.Exec(ctx, `INSERT INTO result_items(id,result_id,test_code,value_text,flag,position) VALUES($1,$2,$3,$4,NULLIF($5,''),$6)`, itemID, r.ID, item.TestCode, item.ValueText, item.Flag, position); err != nil {
-			return err
-		}
+		batch.Queue(`INSERT INTO result_items(id,result_id,test_code,value_text,flag,position) VALUES($1,$2,$3,$4,NULLIF($5,''),$6)`, itemID, r.ID, item.TestCode, item.ValueText, item.Flag, position)
 	}
-	if _, err = t.tx.Exec(ctx, `DELETE FROM result_contributors WHERE result_id=$1`, r.ID); err != nil {
-		return err
-	}
+	batch.Queue(`DELETE FROM result_contributors WHERE result_id=$1`, r.ID)
 	for _, contributor := range stored.Contributors {
 		if !domain.ValidID(contributor) {
 			return domain.Fail("INVALID_MESSAGE", "Result contributor must be a UUID")
 		}
-		if _, err = t.tx.Exec(ctx, `INSERT INTO result_contributors(result_id,contributor_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, r.ID, contributor); err != nil {
-			return err
-		}
+		batch.Queue(`INSERT INTO result_contributors(result_id,contributor_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, r.ID, contributor)
 	}
-	return nil
+	return t.tx.SendBatch(ctx, batch).Close()
 }
 func (t diagnosticTx) Orders(ctx context.Context) ([]domain.Order, error) {
 	return t.queryOrders(ctx, "ORDER BY orders.id FOR UPDATE OF orders")
@@ -217,6 +214,19 @@ func (t diagnosticTx) Order(ctx context.Context, id string) (domain.Order, error
 	}
 	if len(items) == 0 {
 		return domain.Order{}, domain.Fail("NOT_FOUND", "Order not found")
+	}
+	return items[0], nil
+}
+
+// Resolve the owning order before locking it. Rejecting a single specimen must
+// not lock every order or fetch the specimens of unrelated patients.
+func (t diagnosticTx) OrderForSpecimen(ctx context.Context, id string) (domain.Order, error) {
+	items, err := t.queryOrders(ctx, "WHERE orders.id=(SELECT order_id FROM specimens WHERE id=$1) FOR UPDATE OF orders", id)
+	if err != nil {
+		return domain.Order{}, err
+	}
+	if len(items) == 0 {
+		return domain.Order{}, domain.Fail("NOT_FOUND", "Specimen not found")
 	}
 	return items[0], nil
 }
@@ -375,6 +385,7 @@ func (t diagnosticTx) publishedResults(ctx context.Context, patientID, doctorUse
 		         'items',COALESCE((
 		           SELECT jsonb_agg(jsonb_build_object(
 		             'id',item.id,'testCode',item.test_code,'valueText',item.value_text,
+		             'testName',COALESCE(snapshot.value->>'name',''),
 		             'unit',COALESCE(snapshot.value->>'unit',''),
 		             'referenceRange',COALESCE(snapshot.value->>'referenceRange',''),
 		             'flag',item.flag

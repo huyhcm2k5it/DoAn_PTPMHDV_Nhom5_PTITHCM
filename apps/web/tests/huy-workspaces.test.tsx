@@ -1,6 +1,12 @@
-import { homeForSession } from '../src/app/App';
+import { AppLayout, homeForSession } from '../src/app/App';
 import React from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { ClinicalRoute } from '../src/features/clinical/ClinicalRoute';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -267,6 +273,66 @@ it('removes previously loaded LAB details when refreshing returns revoked access
     ).toBeNull();
   });
 });
+it('opens a matching order after changing the LAB state filter instead of retaining another patient detail', async () => {
+  const paid: DiagnosticOrder = {
+    id: 'paid-order',
+    visitId: 'v-paid',
+    patientId: 'p-paid',
+    doctorId: 'doctor',
+    state: 'PAID',
+    version: 1,
+    chargeState: 'PAID',
+    tests: [
+      {
+        testId: 'test',
+        code: 'CBC',
+        name: 'Xét nghiệm đã thu tiền',
+        revision: 1,
+      },
+    ],
+  };
+  const unpaid: DiagnosticOrder = {
+    ...paid,
+    id: 'unpaid-order',
+    patientId: 'p-unpaid',
+    state: 'PENDING_PAYMENT',
+    chargeState: 'CREATED',
+  };
+  const api: DiagnosticApi = {
+    list: vi.fn().mockImplementation(async (query) => ({
+      items: query.state === 'PENDING_PAYMENT' ? [unpaid] : [paid, unpaid],
+      total: query.state ? 1 : 2,
+    })),
+    detail: vi.fn().mockImplementation(async (id) => ({
+      order: id === paid.id ? paid : unpaid,
+      specimens: [],
+      results: [],
+    })),
+    collect: vi.fn(),
+    reject: vi.fn(),
+    recollect: vi.fn(),
+  };
+  render(
+    <DiagnosticFeature
+      api={api}
+      session={{
+        userId: 'lab',
+        actorType: 'STAFF',
+        capabilities: ['LAB_TECH'],
+      }}
+    />,
+  );
+  await screen.findByRole('button', { name: 'Xác nhận lấy mẫu' });
+  fireEvent.change(screen.getByLabelText('Trạng thái xét nghiệm'), {
+    target: { value: 'PENDING_PAYMENT' },
+  });
+  await screen.findByRole('heading', { name: 'Đang chờ xác nhận thanh toán' });
+  expect(screen.queryByRole('button', { name: 'Xác nhận lấy mẫu' })).toBeNull();
+  expect(api.detail).toHaveBeenLastCalledWith(
+    unpaid.id,
+    expect.any(AbortSignal),
+  );
+});
 it.each(['PENDING', 'CREATED', 'REJECTED'])(
   'blocks signing when LAB remains %s',
   async (state) => {
@@ -331,6 +397,39 @@ it.each(['RETURN_READY', 'WAITING_RETURN'] as const)(
     expect(screen.getByText(/Cần nhận vé khám quay lại/)).toBeTruthy();
   },
 );
+it('shows a signed prescription as a readable document without editing controls', () => {
+  const api = treatment();
+  render(
+    <TreatmentPanel
+      api={api}
+      detail={{
+        ...detail,
+        visit: { ...detail.visit, state: 'SIGNED' },
+        prescriptions: [
+          {
+            id: 'final',
+            visitId: 'visit',
+            patientId: 'patient',
+            revision: 2,
+            version: 2,
+            state: 'FINAL',
+            lines: [{ medicineCode: 'PAR', doseText: 'Demo', quantity: 2 }],
+          },
+        ],
+      }}
+      onChanged={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'In toa thuốc' })).toBeTruthy();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(api.medicines).not.toHaveBeenCalled();
+  expect(api.labTests).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Ký toa thuốc' })).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Gửi chỉ định xét nghiệm' }),
+  ).toBeNull();
+});
+
 it('does not offer a second FINAL prescription for a signed visit', () => {
   const api = treatment();
   const prescription = {
@@ -670,6 +769,97 @@ it('keeps the doctor route and workspace in sync when returning from an empty tr
     screen.getByRole('heading', { name: 'Bàn khám bác sĩ', level: 1 }),
   ).toBeTruthy();
   expect(api.start).not.toHaveBeenCalled();
+});
+
+it('preserves worklist filters and avoids refetching the list when selecting a visit or using browser back', async () => {
+  const firstId = '00000000-0000-4000-8000-000000000101';
+  const secondId = '00000000-0000-4000-8000-000000000102';
+  const visits = [firstId, secondId].map((id) => ({
+    ...detail.visit,
+    id,
+    state: 'SIGNED' as const,
+  }));
+  const api = {
+    worklist: vi
+      .fn()
+      .mockResolvedValue({ items: visits, total: 2, startRequest: null }),
+    detail: vi.fn().mockImplementation(async (id: string) => ({
+      ...detail,
+      visit: visits.find((visit) => visit.id === id)!,
+      labRequests: [],
+    })),
+    start: vi.fn(),
+    saveDraft: vi.fn(),
+  } as ClinicalApi;
+  function Back() {
+    const navigate = useNavigate();
+    return <button onClick={() => navigate(-1)}>Quay lại lượt trước</button>;
+  }
+  render(
+    <MemoryRouter initialEntries={['/doctor/clinical?visitId=' + firstId]}>
+      <Back />
+      <Routes>
+        <Route
+          element={
+            <AppLayout
+              transport={async () =>
+                new Response(
+                  JSON.stringify({ data: { items: [], total: 0, unread: 0 } }),
+                  {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                  },
+                )
+              }
+              session={{
+                userId: 'doctor',
+                actorType: 'DOCTOR',
+                capabilities: [],
+              }}
+            />
+          }
+        >
+          <Route
+            path="/doctor/clinical"
+            element={
+              <ClinicalRoute
+                api={api}
+                diagnosticApi={{} as DiagnosticApi}
+                session={{ userId: 'doctor', actorType: 'DOCTOR' }}
+              />
+            }
+          />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByRole('button', { name: 'Xem chỉ định và toa thuốc' });
+  fireEvent.change(screen.getByLabelText('Trạng thái'), {
+    target: { value: 'SIGNED' },
+  });
+  await waitFor(() => expect(api.worklist).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole('button', { name: 'Mở lượt ' + secondId }));
+  await waitFor(() =>
+    expect(api.detail).toHaveBeenLastCalledWith(
+      secondId,
+      expect.any(AbortSignal),
+    ),
+  );
+  expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
+    'SIGNED',
+  );
+  expect(api.worklist).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Quay lại lượt trước' }));
+  await waitFor(() =>
+    expect(api.detail).toHaveBeenLastCalledWith(
+      firstId,
+      expect.any(AbortSignal),
+    ),
+  );
+  expect(api.worklist).toHaveBeenCalledTimes(2);
+  expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
+    'SIGNED',
+  );
 });
 
 it('returns each actor to their own workspace instead of the patient portal', () => {

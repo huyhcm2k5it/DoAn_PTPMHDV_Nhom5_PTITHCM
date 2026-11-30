@@ -1,8 +1,13 @@
-# billing
+# Billing frontend — Hưng
 
 - **Purpose:** Billing feature or service.
 - **Owner:** Hung
 - **Add or change:** Keep source code, configuration, migrations, and tests within this folder's scope.
+
+Phạm vi theo [phân công thống nhất](../../../PHAN_CONG_VA_QUY_DINH_FRONTEND.md):
+U-02 thanh toán, U-03 thu ngân, U-04 hoàn tiền và phần Billing của U-07 báo cáo.
+Màn 04 được ghép qua `BookingReview` của Appointment; nghiệp vụ Billing ở feature này,
+Appointment vẫn là nguồn xác nhận lịch. Hợp đồng: [Billing OpenAPI](../../../../../contracts/http/billing.openapi.json).
 
 ## Màn 04 · Xác nhận & thanh toán
 
@@ -52,4 +57,9 @@ vẫn ở `tests/booking-pages.test.tsx`. Chạy `npm run typecheck`, `npm test`
   Dừng poll sau 60 giây; rời màn/đổi khoản sẽ abort các request cũ.
 
 Hồi quy màn 09 và hợp đồng API ở `tests/hung-cashier.test.tsx`.
-Thông báo nhóm 13 chưa triển khai trong lượt này.
+Thông báo nhóm 13 được mô tả tại [Notification](../notification/README.md).
+
+## Phần bàn giao còn lại
+
+U-07: component thu/hoàn và `asOf` cho 12.05/khung tổng quan của Quân cần tiếp tục
+theo hợp đồng BI-010; không suy ra đã hoàn thành từ việc có adapter/types.

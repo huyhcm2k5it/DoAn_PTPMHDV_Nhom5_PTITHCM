@@ -13,12 +13,40 @@ import { BookingReview } from '../src/features/appointment/pages/BookingReview';
 import { MyAppointments } from '../src/features/appointment/pages/MyAppointments';
 import { AppointmentDetail } from '../src/features/appointment/pages/AppointmentDetail';
 import { useAppointmentPolling } from '../src/features/appointment/hooks/useAppointmentPolling';
+import { createAppointmentApi } from '../src/features/appointment/api';
 import type { AppointmentApi } from '../src/features/appointment/types';
 import type { BillingApi } from '../src/features/billing/types';
 
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
+});
+
+it('unwraps real reception response envelopes before handing tickets to Clinical', async () => {
+  const ticket = {
+    ticketId: 'ticket-1',
+    appointmentId: 'apt-1',
+    doctorId: 'doctor-1',
+    ticketType: 'RETURN',
+    state: 'CALLED',
+    version: 3,
+  };
+  const transport = vi
+    .fn()
+    .mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ data: { ticket } }), { status: 200 }),
+    );
+  const appointmentApi = createAppointmentApi(transport);
+  expect(await appointmentApi.checkIn!('apt-1', 2, 'key-checkin')).toEqual(
+    ticket,
+  );
+  expect(
+    await appointmentApi.callNext!(
+      { ticketType: 'RETURN', doctorId: 'doctor-1' },
+      'key-call',
+    ),
+  ).toEqual(ticket);
 });
 
 function api(overrides: Partial<AppointmentApi> = {}): AppointmentApi {
@@ -364,7 +392,7 @@ describe('appointment booking screens', () => {
         <AppointmentDetail api={appointmentApi} />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('CONFIRMED')).toBeTruthy();
+    expect(await screen.findByText('Đã xác nhận')).toBeTruthy();
     expect(appointmentApi.getAppointment).toHaveBeenCalledTimes(1);
   });
 });

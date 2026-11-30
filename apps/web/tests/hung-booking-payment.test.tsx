@@ -6,7 +6,7 @@ import {
   renderHook,
   screen,
 } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BookingPaymentPage } from '../src/features/billing/BookingPaymentPage';
 import { useBookingPayment } from '../src/features/billing/useBookingPayment';
@@ -436,6 +436,9 @@ it('recovers an unresolved creation with the same key after its hold expires', a
     );
   });
   const first = vi.mocked(props.api.createAppointment).mock.calls[0];
+  expect(
+    screen.queryByRole('button', { name: 'Chọn lại thông tin khám' }),
+  ).toBeNull();
   await tick(2000);
   expect(screen.queryByRole('link', { name: 'Chọn lại khung giờ' })).toBeNull();
   await flush(() => {
@@ -594,4 +597,88 @@ it('reacquires a transiently unavailable lease before sending the billing POST',
   );
   expect(new Headers(init.headers).get('Idempotency-Key')).toBe(saved.key);
   expect(JSON.parse(init.body).transactionId).toBe(saved.transactionId);
+});
+
+it('retries releasing the same hold before returning to the assisted reception screen', async () => {
+  const props = setup();
+  props.api.releaseHold = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError('Release response lost'))
+    .mockResolvedValue({ holdId: 'hold-1', state: 'RELEASED' });
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: '/patient/appointments/review',
+          search: '?patientId=patient-1&holdId=hold-1',
+          state: {
+            patientId: 'patient-1',
+            holdId: 'hold-1',
+            amountVnd: 175000,
+            expiresAt: '2099-01-01T00:00:00Z',
+            returnTo: '/staff/reception?tab=r02',
+          },
+        },
+      ]}
+    >
+      <Routes>
+        <Route
+          path="/patient/appointments/review"
+          element={<BookingPaymentPage {...props} />}
+        />
+        <Route path="/staff/reception" element={<h1>Tiếp nhận đặt hộ</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await flush(() => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Chọn lại thông tin khám' }),
+    );
+  });
+  expect(screen.getByText('Release response lost')).toBeTruthy();
+  expect(
+    screen.queryByRole('heading', { name: 'Tiếp nhận đặt hộ' }),
+  ).toBeNull();
+  await flush(() => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Chọn lại thông tin khám' }),
+    );
+  });
+  expect(
+    screen.getByRole('heading', { name: 'Tiếp nhận đặt hộ' }),
+  ).toBeTruthy();
+  const calls = vi.mocked(props.api.releaseHold).mock.calls;
+  expect(calls).toHaveLength(2);
+  expect(calls[0][0]).toBe('hold-1');
+  expect(calls[1][1]).toBe(calls[0][1]);
+  expect(props.api.createAppointment).not.toHaveBeenCalled();
+});
+
+it('blocks payment while releasing a hold and cancels that release on leaving the screen', async () => {
+  const props = setup();
+  let finish!: (value: { holdId: string; state: string }) => void;
+  props.api.releaseHold = vi.fn().mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const view = showPayment(props);
+  fireEvent.click(screen.getByRole('checkbox'));
+  await flush(() => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Chọn lại thông tin khám' }),
+    );
+  });
+  expect(
+    screen
+      .getByRole('button', { name: 'Thanh toán mô phỏng' })
+      .matches(':disabled'),
+  ).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Thanh toán mô phỏng' }));
+  expect(props.api.createAppointment).not.toHaveBeenCalled();
+  const signal = vi.mocked(props.api.releaseHold).mock.calls[0][2]!;
+  view.unmount();
+  expect(signal.aborted).toBe(true);
+  await act(async () => finish({ holdId: 'hold-1', state: 'RELEASED' }));
 });

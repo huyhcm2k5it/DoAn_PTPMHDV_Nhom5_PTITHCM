@@ -74,8 +74,10 @@ import {
 } from './runtime';
 import type { WebRuntime } from './runtime';
 import { LoginPage } from '../features/identity/LoginPage';
+import { PriceVersionsPage } from '../features/catalog/PriceVersionsPage';
 import './app.css';
 import './quan-workflow.css';
+import './quan-redesign.css';
 import { RegisterPage } from '../features/identity/RegisterPage';
 import { VerifyOtpPage } from '../features/identity/VerifyOtpPage';
 import { ForgotPasswordPage } from '../features/identity/ForgotPasswordPage';
@@ -130,18 +132,46 @@ export function homeForSession(session?: WebRuntime['session']) {
   return '/patient/home';
 }
 
-function AppLayout({ session }: { session?: WebRuntime['session'] }) {
+export function AppLayout({
+  session,
+  transport,
+}: {
+  session?: WebRuntime['session'];
+  transport: WebRuntime['transport'];
+}) {
+  const notificationApi = useMemo(
+    () => createNotificationApi(transport),
+    [transport],
+  );
+  return (
+    <NotificationProvider
+      key={session?.userId || 'public'}
+      api={notificationApi}
+      userId={session?.userId}
+    >
+      <AppLayoutContent session={session} />
+    </NotificationProvider>
+  );
+}
+
+function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
   const location = useLocation();
   const pathname = location.pathname;
   const search = location.search;
+  const doctorVisitId = new URLSearchParams(search).get('visitId');
+  const doctorVisitQuery =
+    pathname.startsWith('/doctor/') && doctorVisitId
+      ? '?' + new URLSearchParams({ visitId: doctorVisitId }).toString()
+      : '';
   const workspaceLabel: Record<string, string> = {
     '/notifications': 'Thông báo',
     '/doctor/clinical': 'Bác sĩ / Bàn khám',
     '/doctor/treatment': 'Bác sĩ / Chỉ định & kê đơn',
     '/staff/diagnostic': 'Xét nghiệm / Hàng chờ & kết quả',
     '/catalog': 'Danh mục / Dịch vụ & giá',
+    '/staff/prices': 'Quản trị / Phiên bản giá',
     '/patient/lab-results': 'Hồ sơ sức khỏe / Kết quả xét nghiệm',
-    '/patient/medical-records': 'Hồ sơ sức khỏe / Bệnh án & toa đã ký',
+    '/patient/medical-records': 'Hồ sơ sức khỏe / Đơn thuốc đã ký',
   };
 
   const isHomeActive = pathname === '/' || pathname === '/patient/home';
@@ -153,15 +183,17 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
       (/^\/patient\/appointments\/[^/]+$/.test(pathname) &&
         !pathname.includes('/new') &&
         !pathname.includes('/review'))) &&
-    !search.includes('tab=lab');
+    !search.includes('tab=lab') &&
+    !search.includes('tab=prescription');
   const isProfileActive = pathname.startsWith('/patient/profiles');
   const isLabResultsActive =
     pathname === '/patient/lab-results' ||
-    (pathname === '/patient/appointments' && search.includes('tab=lab'));
+    (pathname.startsWith('/patient/appointments/') &&
+      search.includes('tab=lab'));
   const isPrescriptionActive =
-    pathname.startsWith('/patient/medications') ||
+    pathname.startsWith('/patient/medical-records') ||
     pathname.startsWith('/patient/prescriptions') ||
-    (pathname === '/patient/appointments' &&
+    (pathname.startsWith('/patient/appointments/') &&
       search.includes('tab=prescription'));
 
   const roleCaption =
@@ -179,7 +211,16 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
         : 'CỔNG BỆNH NHÂN';
 
   return (
-    <div className="app-shell">
+    <div
+      className={
+        'app-shell' +
+        (session?.actorType === 'PATIENT'
+          ? ' patient-shell'
+          : session?.actorType === 'DOCTOR'
+            ? ' doctor-shell'
+            : '')
+      }
+    >
       <aside className="app-sidebar" aria-label="Điều hướng">
         <Link className="brand-section" to={homeForSession(session)}>
           <div className="brand-logo-icon" aria-hidden="true">
@@ -259,7 +300,7 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
                 <span>Kết quả xét nghiệm</span>
               </Link>
               <Link
-                to="/patient/medications"
+                to="/patient/medical-records"
                 className={`sidebar-nav-item ${isPrescriptionActive ? 'is-active' : ''}`}
               >
                 <img
@@ -271,12 +312,25 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
                 />
                 <span>Đơn thuốc</span>
               </Link>
+              <Link
+                to="/patient/medications"
+                className={`sidebar-nav-item ${pathname.startsWith('/patient/medications') ? 'is-active' : ''}`}
+              >
+                <img
+                  src="/images/hqh/imgPill.svg"
+                  className="sidebar-nav-icon"
+                  width="20"
+                  height="20"
+                  alt=""
+                />
+                <span>Trạng thái cấp thuốc</span>
+              </Link>
             </>
           )}
 
           {session?.actorType === 'DOCTOR' && (
             <NavLink
-              to="/doctor/clinical"
+              to={'/doctor/clinical' + doctorVisitQuery}
               className={({ isActive }) =>
                 `sidebar-nav-item ${isActive ? 'is-active' : ''}`
               }
@@ -288,7 +342,7 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
 
           {session?.actorType === 'DOCTOR' && (
             <NavLink
-              to="/doctor/treatment"
+              to={'/doctor/treatment' + doctorVisitQuery}
               className={({ isActive }) =>
                 `sidebar-nav-item ${isActive ? 'is-active' : ''}`
               }
@@ -369,6 +423,15 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
                     <span>Quản trị ca khám</span>
                   </NavLink>
                   <NavLink
+                    to="/staff/prices"
+                    className={({ isActive }) =>
+                      `sidebar-nav-item ${isActive ? 'is-active' : ''}`
+                    }
+                  >
+                    <LayoutDashboard className="sidebar-nav-icon" />
+                    <span>Phiên bản giá</span>
+                  </NavLink>
+                  <NavLink
                     to="/staff/summary"
                     className={({ isActive }) =>
                       `sidebar-nav-item ${isActive ? 'is-active' : ''}`
@@ -434,10 +497,7 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
         </header>
 
         <main className="app-content">
-          <div
-            key={location.pathname + location.search}
-            className="page-transition-enter"
-          >
+          <div key={location.pathname} className="page-transition-enter">
             <Outlet />
           </div>
         </main>
@@ -564,7 +624,7 @@ function AppRoutes({
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/forgot-password/reset" element={<ResetPasswordPage />} />
 
-      <Route element={<AppLayout session={session} />}>
+      <Route element={<AppLayout session={session} transport={transport} />}>
         <Route
           path="/notifications"
           element={
@@ -653,7 +713,11 @@ function AppRoutes({
         />
         <Route
           path="/staff/schedules"
-          element={<ScheduleAdmin api={appointmentApi} />}
+          element={<ScheduleAdmin api={appointmentApi} catalog={catalogApi} />}
+        />
+        <Route
+          path="/staff/prices"
+          element={<PriceVersionsPage api={catalogApi} session={session} />}
         />
         <Route
           path="/staff/summary"
@@ -703,7 +767,12 @@ function AppRoutes({
           path="/patient/medications"
           element={
             session?.actorType === 'PATIENT' ? (
-              <PatientMedicationStatus key={session.userId} api={pharmacyApi} />
+              <PatientMedicationStatus
+                key={session.userId}
+                api={pharmacyApi}
+                patientApi={patientApi}
+                clinicalApi={clinicalApi}
+              />
             ) : (
               <section role="alert">
                 Vui lòng đăng nhập bằng tài khoản bệnh nhân.
@@ -717,6 +786,7 @@ function AppRoutes({
             <ClinicalRoute
               api={clinicalApi}
               diagnosticApi={diagnosticApi}
+              patientApi={patientApi}
               session={session}
               view="treatment"
             />
@@ -758,6 +828,7 @@ function AppRoutes({
             <ClinicalRoute
               api={clinicalApi}
               diagnosticApi={diagnosticApi}
+              patientApi={patientApi}
               session={
                 session
                   ? { userId: session.userId, actorType: session.actorType }
@@ -771,6 +842,7 @@ function AppRoutes({
           element={
             <DiagnosticFeature
               api={diagnosticApi}
+              patientApi={patientApi}
               session={
                 session
                   ? {
@@ -857,8 +929,11 @@ export function App({ runtime: propRuntime }: { runtime?: WebRuntime } = {}) {
     [apiTransport, runtime?.session?.lease],
   );
   const catalogApi = useMemo(
-    () => createCatalogApi(apiTransport),
-    [apiTransport],
+    () =>
+      createCatalogApi(apiTransport, {
+        authorizationLease: runtime?.session?.lease,
+      }),
+    [apiTransport, runtime?.session?.lease],
   );
   const clinicalApi = useMemo(
     () =>
@@ -887,30 +962,20 @@ export function App({ runtime: propRuntime }: { runtime?: WebRuntime } = {}) {
     () => createBillingApi(apiTransport, runtime?.session?.lease),
     [apiTransport, runtime?.session?.lease],
   );
-  const notificationApi = useMemo(
-    () => createNotificationApi(apiTransport),
-    [apiTransport],
-  );
   return (
     <BrowserRouter>
-      <NotificationProvider
+      <AppRoutes
         key={runtime?.session?.userId || 'public'}
-        api={notificationApi}
-        userId={runtime?.session?.userId}
-      >
-        <AppRoutes
-          key={runtime?.session?.userId || 'public'}
-          patientApi={patientApi}
-          appointmentApi={appointmentApi}
-          catalogApi={catalogApi}
-          clinicalApi={clinicalApi}
-          diagnosticApi={diagnosticApi}
-          pharmacyApi={pharmacyApi}
-          billingApi={billingApi}
-          transport={apiTransport}
-          session={runtime?.session}
-        />
-      </NotificationProvider>
+        patientApi={patientApi}
+        appointmentApi={appointmentApi}
+        catalogApi={catalogApi}
+        clinicalApi={clinicalApi}
+        diagnosticApi={diagnosticApi}
+        pharmacyApi={pharmacyApi}
+        billingApi={billingApi}
+        transport={apiTransport}
+        session={runtime?.session}
+      />
     </BrowserRouter>
   );
 }

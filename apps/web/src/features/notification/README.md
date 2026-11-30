@@ -1,5 +1,8 @@
 # Thông báo · Hưng · màn 13
 
+Phạm vi **U-08**, phối hợp shell **Q-01**, theo [phân công thống nhất](../../../PHAN_CONG_VA_QUY_DINH_FRONTEND.md).
+Hợp đồng backend NO-001/002: [Notification OpenAPI](../../../../../contracts/http/notification.openapi.json).
+
 `/notifications` dùng chung cho tài khoản bệnh nhân, bác sĩ và nhân viên. Chuông trên header mở hộp thư và lấy tổng số chưa đọc từ server. `App.tsx` chỉ tích hợp provider, route và chuông; CSS nằm trong phạm vi `.hqh-notifications` / `.hn-bell`.
 
 ## Hợp đồng backend

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CatalogApi, ItemType, PriceInput } from './types';
+import { itemTypeLabels } from './types';
 import { errorMessage } from './api';
 export type PriceChoice = { type: ItemType; id: string; name: string };
 function localDate(date: Date) {
@@ -109,7 +110,7 @@ export function PriceForm({
           >
             {choices.map((c) => (
               <option key={`${c.type}:${c.id}`} value={`${c.type}:${c.id}`}>
-                {c.name} ({c.type})
+                {c.name} ({itemTypeLabels[c.type]})
               </option>
             ))}
           </select>

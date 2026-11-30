@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { TreatmentPanel } from '../src/features/clinical/TreatmentPanel';
 import { DiagnosticFeature } from '../src/features/diagnostic/DiagnosticFeature';
+import { ResultEditor } from '../src/features/diagnostic/ResultEditor';
 import { createClinicalApi, ApiError } from '../src/features/clinical/api';
 import { ClinicalFeature } from '../src/features/clinical/ClinicalFeature';
 import { act } from '@testing-library/react';
@@ -28,6 +29,50 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+it('shows the reviewer reason while editing a result returned for rework', () => {
+  render(
+    <ResultEditor
+      api={
+        {
+          createResult: vi.fn(),
+          updateResult: vi.fn(),
+          transitionResult: vi.fn(),
+        } as any
+      }
+      order={
+        {
+          id: 'order',
+          state: 'SPECIMEN_COLLECTED',
+          tests: [
+            { testId: 'test', code: 'GLU', name: 'Đường huyết', revision: 1 },
+          ],
+        } as any
+      }
+      result={{
+        id: 'result',
+        orderId: 'order',
+        specimenId: 'specimen',
+        revision: 1,
+        state: 'REWORK',
+        enteredBy: 'tech',
+        version: 3,
+        items: [],
+        reworkReason: 'Đối chiếu lại đơn vị trên máy xét nghiệm.',
+      }}
+      session={{
+        userId: 'tech',
+        actorType: 'STAFF',
+        capabilities: ['LAB_TECH'],
+      }}
+      onChanged={() => {}}
+      onDirty={() => {}}
+      unavailable={false}
+    />,
+  );
+  expect(
+    screen.getByText(/Đối chiếu lại đơn vị trên máy xét nghiệm/),
+  ).toBeTruthy();
+});
 async function addMedicine() {
   fireEvent.change(
     screen.getByPlaceholderText('Nhập tên hoặc mã thuốc để thêm vào đơn…'),

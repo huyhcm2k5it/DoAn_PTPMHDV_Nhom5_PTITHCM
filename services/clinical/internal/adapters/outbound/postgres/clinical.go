@@ -160,7 +160,7 @@ func (t clinicalTx) Notes(ctx context.Context, id string) (items []domain.VisitN
 }
 func (t clinicalTx) Worklist(ctx context.Context, actor string, q domain.WorklistQuery) (result domain.Worklist, e error) {
 	result.Items = []domain.Visit{}
-	const filter = `doctor_user_id=$1 AND ($2='' OR (started_at AT TIME ZONE 'UTC')::date=NULLIF($2,'')::date) AND ($3='' OR state=$3)
+	const filter = `doctor_user_id=$1 AND ($2='' OR (started_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=NULLIF($2,'')::date) AND ($3='' OR state=$3)
 		AND EXISTS(SELECT 1 FROM visit_doctor_grants g WHERE g.visit_id=visits.id AND g.active)`
 	if e = t.tx.QueryRow(ctx, `SELECT count(*) FROM visits WHERE `+filter, actor, q.Date, q.State).Scan(&result.Total); e != nil {
 		return
@@ -178,6 +178,29 @@ func (t clinicalTx) Worklist(ctx context.Context, actor string, q domain.Worklis
 		result.Items = append(result.Items, v)
 	}
 	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return result, e
+	}
+	const waitingFilter = `doctor_user_id=$1 AND state IN ('WAITING','CALLED')
+		AND EXISTS(SELECT 1 FROM patient_access_projection p WHERE p.patient_id=ticket_projection.patient_id AND p.active)`
+	if e = t.tx.QueryRow(ctx, `SELECT count(*) FROM ticket_projection WHERE `+waitingFilter, actor).Scan(&result.WaitingTotal); e != nil {
+		return result, e
+	}
+	queued, e := t.tx.Query(ctx, `SELECT ticket_id::text,appointment_id::text,patient_id::text,doctor_id::text,doctor_user_id::text,department_id::text,ticket_type,state,version,COALESCE(visit_id::text,'')
+		FROM ticket_projection WHERE `+waitingFilter+` ORDER BY CASE WHEN state='CALLED' THEN 0 ELSE 1 END,ticket_id LIMIT $2 OFFSET $3`, actor, q.Limit, (q.Page-1)*q.Limit)
+	if e != nil {
+		return result, e
+	}
+	defer queued.Close()
+	for queued.Next() {
+		var ticket domain.Ticket
+		if e = queued.Scan(&ticket.ID, &ticket.AppointmentID, &ticket.PatientID, &ticket.DoctorID, &ticket.DoctorUserID, &ticket.DepartmentID, &ticket.TicketType, &ticket.State, &ticket.Version, &ticket.VisitID); e != nil {
+			return result, e
+		}
+		result.WaitingTickets = append(result.WaitingTickets, ticket)
+	}
+	e = queued.Err()
 	return
 }
 func (t clinicalTx) SeenMessage(ctx context.Context, id, hash, leaseID string) (seen bool, e error) {

@@ -1,0 +1,105 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HQH Care private patient summary authorization",
+    "version": "1.0.0",
+    "description": "Private, read-only permission decision used by Patient PT-004. Not a public HTTP operation. Each verifier rechecks current local permission data; the original Identity access token identifies the reader."
+  },
+  "servers": [
+    {
+      "url": "http://clinical:8008",
+      "description": "DOCTOR with an active attending-visit read grant or an own WAITING/CALLED ticket for an active patient"
+    },
+    {
+      "url": "http://diagnostic:8009",
+      "description": "STAFF with current LAB capability and a matching patient order"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/internal/patients/{patientId}/care-access": {
+      "get": {
+        "operationId": "verifyPatientSummaryCareAccess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patientId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative decision; false denies access. No demographics or medical records are returned. Cache-Control: no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "allowed"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "correlationId"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "correlationId": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid patient UUID or unsupported query"
+          },
+          "401": {
+            "description": "Invalid or missing Identity access token"
+          },
+          "403": {
+            "description": "Account, role or token revoked"
+          },
+          "503": {
+            "description": "Required current evidence or storage unavailable; access is not granted"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

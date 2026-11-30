@@ -30,6 +30,16 @@ func (m *memory) Put(c context.Context, k, id string, v any) error {
 	return e
 }
 func (m *memory) Orders(context.Context) ([]domain.Order, error) { return m.orders, nil }
+func (m *memory) OrderForSpecimen(_ context.Context, id string) (domain.Order, error) {
+	for _, order := range m.orders {
+		for _, specimen := range order.Specimens {
+			if specimen.ID == id {
+				return order, nil
+			}
+		}
+	}
+	return domain.Order{}, domain.Fail("NOT_FOUND", "Specimen not found")
+}
 func (m *memory) OrderPage(_ context.Context, q domain.Query) (domain.List, error) {
 	out := domain.List{Items: []domain.Order{}}
 	for _, order := range m.orders {

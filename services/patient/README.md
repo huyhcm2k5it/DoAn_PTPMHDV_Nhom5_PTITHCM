@@ -29,3 +29,13 @@ From `tests/mongo`: `npm ci --ignore-scripts`, `npm test`. `patient-identity-pro
 `patient-broker.integration.js` additionally requires a real broker URL in `TEST_AMQP_URL` selecting an isolated `quan-ci-*` vhost. It verifies live delivery, consumer restart and quarantine. CI gives Patient and Pharmacy separate vhosts; never point these tests at the shared application vhost.
 
 The isolated nine-service stack is started from the repository root with `python tools/be/start_test_stack.py`; it derives local test credentials and keys without reading owner env files. Its gateway listens on `127.0.0.1:18080`. Health readiness alone does not prove all business journeys.
+
+## PT-004 care authorization handoff
+
+`createApp({ authorizeCareRead })` accepts the trusted Clinical/Diagnostic adapter with signature `async ({ authContext, patientId, authorization }) => boolean`. `authorization` is taken from the original request only after Patient verifies its access token. Caller-supplied user IDs, roles or custom care headers are never evidence.
+
+The production entrypoint wires `createCareReadClient`. Each care read makes one bounded read-only request to the owning service's private `/internal/patients/{patientId}/care-access` endpoint with the same bearer token. Clinical checks its current account/patient projections and the attending doctor's active visit grant, including signed visits whose read grant remains active. Diagnostic checks current LAB capability and an order belonging to that patient. Neither verifier calls Patient or another service; no cross-service database queries, permission cache or synchronous business-operation chain is introduced. Timeout, unavailable service, invalid response or redirect fails closed with generic 503; explicit denial returns 403.
+
+Compose configures `CARE_CLINICAL_BASE_URL` and `CARE_DIAGNOSTIC_BASE_URL` from the group's service names and ports. These are private API addresses, not database URLs. When running Patient outside Compose, set both URLs to the reachable Clinical/Diagnostic API origins. The request deadline is six seconds. The gateway does not expose `/internal` routes. See [private care-read contract](../../contracts/internal/patient-care-access.openapi.json).
+
+Patient rechecks current Identity status/tokenVersion and intersects token/projection capabilities before invoking the adapter. Allowed DOCTOR/LAB reads receive only id/fullName/birthDate/sex. Owner and current RECEPTION readers retain their existing full-profile response; removed RECEPTION capability cannot expose those full fields through a remaining LAB capability. The profile must still be active in Patient when it is fetched. No new database, migration, queue or JWT key is required.

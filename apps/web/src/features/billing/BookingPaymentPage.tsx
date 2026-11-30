@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   CircleCheck,
   Clock3,
@@ -124,6 +129,13 @@ function PaymentScreen({
   details: BookingSelection;
 }) {
   const payment = useBookingPayment({ api, billingApi, patientId, holdId });
+  const navigate = useNavigate();
+  const releaseKey = useRef(crypto.randomUUID());
+  const releasing = useRef(false);
+  const releaseRequest = useRef<AbortController | null>(null);
+  const [releaseBusy, setReleaseBusy] = useState(false);
+  const [releaseError, setReleaseError] = useState<unknown>();
+  useEffect(() => () => releaseRequest.current?.abort(), []);
   const [agreed, setAgreed] = useState(false);
   const [now, setNow] = useState(Date.now);
   // Appointment has its own payment deadline; a consumed hold no longer controls it.
@@ -160,9 +172,35 @@ function PaymentScreen({
   const amountLabel =
     amount === undefined ? 'Chưa có số tiền xác minh' : money(amount);
   useEffect(() => setAgreed(false), [amount]);
-  const back = details.returnTo?.startsWith('/patient/appointments/new?')
-    ? details.returnTo
-    : '/patient/appointments/new';
+  const back =
+    details.returnTo === '/patient/appointments/new' ||
+    details.returnTo?.startsWith('/patient/appointments/new?') ||
+    details.returnTo === '/staff/reception?tab=r02'
+      ? details.returnTo
+      : '/patient/appointments/new';
+  async function changeSelection() {
+    if (
+      releasing.current ||
+      payment.working ||
+      payment.appointmentId ||
+      payment.creationPending
+    )
+      return;
+    releasing.current = true;
+    setReleaseBusy(true);
+    setReleaseError(undefined);
+    const controller = new AbortController();
+    releaseRequest.current = controller;
+    try {
+      await api.releaseHold(holdId, releaseKey.current, controller.signal);
+      if (!controller.signal.aborted) navigate(back);
+    } catch (error) {
+      if (!controller.signal.aborted) setReleaseError(error);
+    } finally {
+      releasing.current = false;
+      if (!controller.signal.aborted) setReleaseBusy(false);
+    }
+  }
   const appointmentUrl = payment.appointmentId
     ? `/patient/appointments/${encodeURIComponent(payment.appointmentId)}`
     : undefined;
@@ -180,7 +218,7 @@ function PaymentScreen({
           : pending
             ? Clock3
             : Info;
-  const failure = payment.error as
+  const failure = (releaseError ?? payment.error) as
     { status?: number; message?: string; correlationId?: string } | undefined;
   const failureMessage =
     failure?.status === 403
@@ -256,7 +294,10 @@ function PaymentScreen({
           </article>
           <article className="hp-card" aria-labelledby="hp-method-heading">
             <h2 id="hp-method-heading">Chọn phương thức thanh toán</h2>
-            <fieldset className="hp-methods" disabled={!canChoose}>
+            <fieldset
+              className="hp-methods"
+              disabled={!canChoose || releaseBusy}
+            >
               <legend className="hp-sr-only">Phương thức thanh toán</legend>
               <label
                 className={`hp-method ${payment.method === 'simulate' ? 'is-selected' : ''}`}
@@ -412,7 +453,7 @@ function PaymentScreen({
             <button
               className="hp-button"
               type="button"
-              disabled={!agreed}
+              disabled={!agreed || releaseBusy}
               onClick={() => void payment.pay(amount)}
             >
               {payment.method === 'counter'
@@ -457,10 +498,17 @@ function PaymentScreen({
                 Theo dõi chi tiết lịch →
               </Link>
             )}
-          {!payment.appointmentId && !busy && (
-            <Link className="hp-text-button hp-check" to={back}>
-              Chọn lại thông tin khám
-            </Link>
+          {!payment.appointmentId && !busy && !payment.creationPending && (
+            <button
+              type="button"
+              className="hp-text-button hp-check"
+              disabled={releaseBusy}
+              onClick={() => void changeSelection()}
+            >
+              {releaseBusy
+                ? 'Đang giải phóng khung giờ…'
+                : 'Chọn lại thông tin khám'}
+            </button>
           )}
           <p className="hp-security">
             <ShieldCheck size={15} aria-hidden="true" /> Không yêu cầu OTP ví

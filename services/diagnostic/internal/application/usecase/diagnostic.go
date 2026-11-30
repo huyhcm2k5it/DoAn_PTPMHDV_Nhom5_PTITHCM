@@ -198,36 +198,34 @@ func (s *Service) Reject(ctx context.Context, p domain.Principal, id, key string
 		if e != nil || found {
 			return e
 		}
-		xs, e := t.Orders(ctx)
+		o, e := t.OrderForSpecimen(ctx, domain.ID(id))
 		if e != nil {
 			return e
 		}
-		for _, o := range xs {
-			for n, sp := range o.Specimens {
-				if sp.ID != domain.ID(id) {
-					continue
-				}
-				if o.State != "SPECIMEN_COLLECTED" || sp.State != "COLLECTED" || sp.Version != in.ExpectedVersion || n != len(o.Specimens)-1 {
-					return domain.Fail("SPECIMEN_ALREADY_PROCESSED", "Specimen changed or was processed")
-				}
-				var resultID string
-				if e = load(ctx, t, "result-order", o.ID, &resultID); e == nil {
-					return domain.Fail("SPECIMEN_ALREADY_PROCESSED", "Specimen has a result")
-				} else if domain.Code(e) != "NOT_FOUND" {
-					return e
-				}
-				sp.State = "REJECTED"
-				sp.ReasonCode = in.ReasonCode
-				sp.Version++
-				o.Specimens[n] = sp
-				o.State = "SPECIMEN_REJECTED"
-				o.Version++
-				out = sp
-				if e = t.SaveOrder(ctx, o); e != nil {
-					return e
-				}
-				return saveReplay(ctx, t, rk, hash, out)
+		for n, sp := range o.Specimens {
+			if sp.ID != domain.ID(id) {
+				continue
 			}
+			if o.State != "SPECIMEN_COLLECTED" || sp.State != "COLLECTED" || sp.Version != in.ExpectedVersion || n != len(o.Specimens)-1 {
+				return domain.Fail("SPECIMEN_ALREADY_PROCESSED", "Specimen changed or was processed")
+			}
+			var resultID string
+			if e = load(ctx, t, "result-order", o.ID, &resultID); e == nil {
+				return domain.Fail("SPECIMEN_ALREADY_PROCESSED", "Specimen has a result")
+			} else if domain.Code(e) != "NOT_FOUND" {
+				return e
+			}
+			sp.State = "REJECTED"
+			sp.ReasonCode = in.ReasonCode
+			sp.Version++
+			o.Specimens[n] = sp
+			o.State = "SPECIMEN_REJECTED"
+			o.Version++
+			out = sp
+			if e = t.SaveOrder(ctx, o); e != nil {
+				return e
+			}
+			return saveReplay(ctx, t, rk, hash, out)
 		}
 		return domain.Fail("NOT_FOUND", "Specimen not found")
 	})
