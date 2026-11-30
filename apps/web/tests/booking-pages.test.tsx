@@ -16,7 +16,10 @@ import { useAppointmentPolling } from '../src/features/appointment/hooks/useAppo
 import type { AppointmentApi } from '../src/features/appointment/types';
 import type { BillingApi } from '../src/features/billing/types';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+});
 
 function api(overrides: Partial<AppointmentApi> = {}): AppointmentApi {
   return {
@@ -57,7 +60,7 @@ function mockBillingApi(overrides: Partial<BillingApi> = {}): BillingApi {
           sourceType: 'APPOINTMENT',
           sourceId: 'apt-1',
           sourceRevision: 1,
-          amountVnd: 150000,
+          amountVnd: 175000,
           state: 'OPEN',
           settlementState: 'UNSETTLED',
           createdAt: new Date().toISOString(),
@@ -66,7 +69,19 @@ function mockBillingApi(overrides: Partial<BillingApi> = {}): BillingApi {
       total: 1,
     }),
     getCharges: vi.fn().mockResolvedValue({ items: [], total: 0 }),
-    getCharge: vi.fn(),
+    getCharge: vi.fn().mockResolvedValue({
+      charge: {
+        id: 'charge-1',
+        patientId: 'patient-1',
+        sourceType: 'APPOINTMENT',
+        sourceId: 'apt-1',
+        sourceRevision: 1,
+        amountVnd: 175000,
+        state: 'OPEN',
+        settlementState: 'NONE',
+        createdAt: null,
+      },
+    }),
     simulatePayment: vi.fn().mockResolvedValue({
       requestId: 'req-1',
       paymentId: 'pay-1',
@@ -80,6 +95,7 @@ function mockBillingApi(overrides: Partial<BillingApi> = {}): BillingApi {
     getReceipt: vi.fn(),
     createRefund: vi.fn(),
     executeRefund: vi.fn(),
+    getRefund: vi.fn(),
     listRefunds: vi.fn().mockResolvedValue({ items: [], total: 0 }),
     getReportSummary: vi.fn(),
     ...overrides,
@@ -108,14 +124,19 @@ describe('appointment booking screens', () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận tạo lịch' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+    );
     await waitFor(() =>
       expect(appointmentApi.createAppointment).toHaveBeenCalledWith(
         { patientId: 'patient-1', holdId: 'hold-1' },
         expect.any(String),
+        expect.any(AbortSignal),
       ),
     );
-    expect(await screen.findByText(/Đã tạo lịch chờ thanh toán/)).toBeTruthy();
+    expect(
+      (await screen.findAllByText(/Đã tạo lịch chờ thanh toán/)).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText(/Phí khám đã thanh toán/)).toBeNull();
   });
 
@@ -132,12 +153,16 @@ describe('appointment booking screens', () => {
     );
     expect(screen.getByText('Thiếu thông tin giữ chỗ')).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: 'Xác nhận tạo lịch' }),
+      screen.queryByRole('button', { name: 'Thanh toán mô phỏng' }),
     ).toBeNull();
   });
 
   it('handles simulate payment flow with BillingApi and confirms appointment', async () => {
     const appointmentApi = api();
+    vi.mocked(appointmentApi.getAppointment).mockResolvedValueOnce({
+      appointmentId: 'apt-1',
+      state: 'PENDING_PAYMENT',
+    });
     const billing = mockBillingApi();
     render(
       <MemoryRouter
@@ -159,23 +184,31 @@ describe('appointment booking screens', () => {
     );
 
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận tạo lịch' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+    );
 
     await waitFor(() => {
       expect(appointmentApi.createAppointment).toHaveBeenCalledTimes(1);
       expect(billing.simulatePayment).toHaveBeenCalledWith(
         { chargeId: 'charge-1', transactionId: expect.any(String) },
         expect.any(String),
+        expect.any(AbortSignal),
       );
     });
 
     expect(
-      await screen.findByRole('button', { name: 'Xem lịch khám của tôi →' }),
+      await screen.findByRole('link', { name: 'Xem lịch khám của tôi →' }),
     ).toBeTruthy();
   });
 
   it('handles counter payment method: creates appointment in waiting counter state', async () => {
-    const appointmentApi = api();
+    const appointmentApi = api({
+      getAppointment: vi.fn().mockResolvedValue({
+        appointmentId: 'apt-1',
+        state: 'PENDING_PAYMENT',
+      }),
+    });
     const billing = mockBillingApi();
     render(
       <MemoryRouter
@@ -201,12 +234,15 @@ describe('appointment booking screens', () => {
     fireEvent.click(screen.getByRole('checkbox'));
 
     // Bấm Tạo lịch chờ thanh toán
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận tạo lịch' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tạo lịch chờ thanh toán' }),
+    );
 
     await waitFor(() => {
       expect(appointmentApi.createAppointment).toHaveBeenCalledWith(
         { patientId: 'patient-1', holdId: 'hold-1' },
         expect.any(String),
+        expect.any(AbortSignal),
       );
     });
 
@@ -215,12 +251,16 @@ describe('appointment booking screens', () => {
 
     // Hiển thị nút Xem lịch chờ thanh toán
     expect(
-      await screen.findByRole('button', { name: 'Xem lịch chờ thanh toán →' }),
+      await screen.findByRole('link', { name: 'Xem lịch chờ thanh toán →' }),
     ).toBeTruthy();
   });
 
   it('handles simulate payment failure and allows retry', async () => {
     const appointmentApi = api();
+    vi.mocked(appointmentApi.getAppointment).mockResolvedValueOnce({
+      appointmentId: 'apt-1',
+      state: 'PENDING_PAYMENT',
+    });
     const billing = mockBillingApi({
       simulatePayment: vi.fn().mockResolvedValue({
         requestId: 'req-1',
@@ -249,7 +289,9 @@ describe('appointment booking screens', () => {
     );
 
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận tạo lịch' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+    );
 
     expect(
       await screen.findByRole('button', { name: 'Thử lại thanh toán' }),

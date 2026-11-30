@@ -5,9 +5,11 @@ export type ChargeState = 'OPEN' | 'PAID' | 'VOID';
 export type PriceSnapshotItem = {
   itemId?: string;
   name?: string;
+  itemName?: string;
   code?: string;
   quantity?: number;
   unitAmountVnd?: number;
+  unitPriceVnd?: number;
   amountVnd?: number;
   currency?: string;
   priceVersionId?: string;
@@ -48,7 +50,7 @@ export type Receipt = {
   issuedAt: string | null;
 };
 
-export type RefundState = 'REQUESTED' | 'EXECUTED' | 'FAILED';
+export type RefundState = 'REQUESTED' | 'SUCCEEDED' | 'FAILED';
 
 export type Refund = {
   id: string;
@@ -92,15 +94,34 @@ export type AdminReportSummary = {
   asOf: string;
 };
 
+export type BillingListQuery = {
+  state?: string;
+  page?: number;
+  limit?: number;
+  from?: string;
+  to?: string;
+};
+export type CreateRefundInput = {
+  chargeId: string;
+  sourceId: string;
+  reasonCode: string;
+  amountVnd: number;
+};
+export type ExecuteRefundInput = {
+  transactionId: string;
+  scenario: 'SUCCESS' | 'FAIL';
+  expectedVersion: number;
+};
+
 export type BillingApi = {
   getPatientCharges(
     patientId: string,
-    query?: { state?: string; page?: number; limit?: number },
+    query?: Omit<BillingListQuery, 'from' | 'to'>,
     signal?: AbortSignal,
   ): Promise<{ items: Charge[]; total: number }>;
 
   getCharges(
-    query?: { state?: string; page?: number; limit?: number },
+    query?: BillingListQuery,
     signal?: AbortSignal,
   ): Promise<{ items: Charge[]; total: number }>;
 
@@ -125,21 +146,24 @@ export type BillingApi = {
   getReceipt(receiptId: string, signal?: AbortSignal): Promise<Receipt>;
 
   createRefund(
-    input: { chargeId: string; reasonCode: string; cancellationId?: string },
+    input: CreateRefundInput,
     idempotencyKey: string,
     signal?: AbortSignal,
   ): Promise<Refund>;
 
   executeRefund(
     refundId: string,
+    input: ExecuteRefundInput,
     idempotencyKey: string,
     signal?: AbortSignal,
   ): Promise<Refund>;
 
   listRefunds(
-    query?: { state?: string; page?: number; limit?: number },
+    query?: BillingListQuery,
     signal?: AbortSignal,
   ): Promise<{ items: Refund[]; total: number }>;
+
+  getRefund(refundId: string, signal?: AbortSignal): Promise<Refund>;
 
   getReportSummary(signal?: AbortSignal): Promise<AdminReportSummary>;
 };

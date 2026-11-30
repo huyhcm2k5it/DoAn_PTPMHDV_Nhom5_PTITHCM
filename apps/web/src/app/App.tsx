@@ -55,6 +55,13 @@ import { createPharmacyApi } from '../features/pharmacy/api';
 import type { PharmacyApi } from '../features/pharmacy/types';
 import { createBillingApi } from '../features/billing/api';
 import type { BillingApi } from '../features/billing/types';
+import { CashierPage } from '../features/billing/CashierPage';
+import { createNotificationApi } from '../features/notification/api';
+import {
+  NotificationProvider,
+  NotificationBell,
+} from '../features/notification/NotificationProvider';
+import { NotificationsPage } from '../features/notification/NotificationsPage';
 import { StockPage } from '../features/pharmacy/pages/StockPage';
 import { PrescriptionQueue } from '../features/pharmacy/pages/PrescriptionQueue';
 import { PrescriptionDetail } from '../features/pharmacy/pages/PrescriptionDetail';
@@ -128,6 +135,7 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
   const pathname = location.pathname;
   const search = location.search;
   const workspaceLabel: Record<string, string> = {
+    '/notifications': 'Thông báo',
     '/doctor/clinical': 'Bác sĩ / Bàn khám',
     '/doctor/treatment': 'Bác sĩ / Chỉ định & kê đơn',
     '/staff/diagnostic': 'Xét nghiệm / Hàng chờ & kết quả',
@@ -413,18 +421,7 @@ function AppLayout({ session }: { session?: WebRuntime['session'] }) {
           </span>
           <div className="header-right">
             <span className="header-date">{formatCurrentDateVi()}</span>
-            <button
-              type="button"
-              className="header-bell-btn"
-              aria-label="Thông báo"
-            >
-              <img
-                src="/images/hqh/imgBell.svg"
-                width="20"
-                height="20"
-                alt=""
-              />
-            </button>
+            <NotificationBell />
             <div className="header-user-profile">
               <span className="header-user-name">
                 {session?.userId
@@ -507,58 +504,6 @@ function PharmacyDetailRoute({ api }: { api: PharmacyApi }) {
   );
 }
 
-function CashierQueueRoute({ session }: { session?: WebRuntime['session'] }) {
-  if (session && !session.capabilities.includes('CASHIER')) {
-    return (
-      <section role="alert" className="error-panel" style={{ margin: '24px' }}>
-        Tài khoản nhân viên không có quyền truy cập module Thu ngân & viện phí
-        (CASHIER).
-      </section>
-    );
-  }
-
-  return (
-    <section className="patient-page-layout" aria-labelledby="cashier-heading">
-      <div className="patient-header-banner">
-        <span className="page-eyebrow">QUẦY THU NGÂN</span>
-        <h1 id="cashier-heading" className="page-title">
-          Thu ngân & viện phí
-        </h1>
-        <p className="page-subtitle">
-          Quản lý hàng chờ khoản thu, xác nhận thanh toán tại quầy và xuất biên
-          nhận viện phí.
-        </p>
-      </div>
-
-      <div className="patient-master-detail">
-        <aside className="family-panel" aria-label="Hàng chờ viện phí">
-          <h2 className="family-panel-title">Hàng chờ khoản thu</h2>
-          <p className="family-panel-subtitle">0 khoản thu chờ thanh toán</p>
-          <div className="empty-state" style={{ padding: '24px 12px' }}>
-            <p style={{ fontSize: '13px', color: 'var(--muted)' }}>
-              Hiện không có khoản thu nào đang chờ xử lý tại quầy.
-            </p>
-          </div>
-        </aside>
-
-        <main className="profile-detail-panel" aria-label="Chi tiết giao dịch">
-          <div className="profile-detail-header">
-            <div>
-              <h2 className="profile-detail-title">
-                Xử lý thanh toán viện phí
-              </h2>
-              <p className="profile-detail-subtitle">
-                Chọn khoản thu từ hàng chờ bên trái để kiểm tra chi tiết và thực
-                hiện thu tiền.
-              </p>
-            </div>
-          </div>
-        </main>
-      </div>
-    </section>
-  );
-}
-
 function CatalogRoute({
   api,
   session,
@@ -620,6 +565,16 @@ function AppRoutes({
       <Route path="/forgot-password/reset" element={<ResetPasswordPage />} />
 
       <Route element={<AppLayout session={session} />}>
+        <Route
+          path="/notifications"
+          element={
+            <NotificationsPage
+              session={session}
+              billingApi={billingApi}
+              homePath={homeForSession(session)}
+            />
+          }
+        />
         <Route
           path="/"
           element={<Navigate to={homeForSession(session)} replace />}
@@ -712,7 +667,13 @@ function AppRoutes({
         />
         <Route
           path="/staff/cashier"
-          element={<CashierQueueRoute session={session} />}
+          element={
+            <CashierPage
+              api={billingApi}
+              appointmentApi={appointmentApi}
+              session={session}
+            />
+          }
         />
         <Route element={<PharmacyAccess session={session} />}>
           <Route
@@ -926,20 +887,30 @@ export function App({ runtime: propRuntime }: { runtime?: WebRuntime } = {}) {
     () => createBillingApi(apiTransport, runtime?.session?.lease),
     [apiTransport, runtime?.session?.lease],
   );
+  const notificationApi = useMemo(
+    () => createNotificationApi(apiTransport),
+    [apiTransport],
+  );
   return (
     <BrowserRouter>
-      <AppRoutes
+      <NotificationProvider
         key={runtime?.session?.userId || 'public'}
-        patientApi={patientApi}
-        appointmentApi={appointmentApi}
-        catalogApi={catalogApi}
-        clinicalApi={clinicalApi}
-        diagnosticApi={diagnosticApi}
-        pharmacyApi={pharmacyApi}
-        billingApi={billingApi}
-        transport={apiTransport}
-        session={runtime?.session}
-      />
+        api={notificationApi}
+        userId={runtime?.session?.userId}
+      >
+        <AppRoutes
+          key={runtime?.session?.userId || 'public'}
+          patientApi={patientApi}
+          appointmentApi={appointmentApi}
+          catalogApi={catalogApi}
+          clinicalApi={clinicalApi}
+          diagnosticApi={diagnosticApi}
+          pharmacyApi={pharmacyApi}
+          billingApi={billingApi}
+          transport={apiTransport}
+          session={runtime?.session}
+        />
+      </NotificationProvider>
     </BrowserRouter>
   );
 }
