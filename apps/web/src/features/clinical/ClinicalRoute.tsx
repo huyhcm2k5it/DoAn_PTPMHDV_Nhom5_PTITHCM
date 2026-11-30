@@ -3,15 +3,18 @@ import { ClinicalFeature } from './ClinicalFeature';
 import type { ClinicalApi, ClinicalSession, StartInput } from './types';
 import type { DiagnosticApi } from '../diagnostic/types';
 import { Notice } from './ClinicalUI';
+import type { PatientReader } from './usePatientSummaries';
 
 export function ClinicalRoute({
   api,
   diagnosticApi,
+  patientApi,
   session,
   view = 'exam',
 }: {
   api: ClinicalApi;
   diagnosticApi: DiagnosticApi;
+  patientApi?: PatientReader;
   session?: ClinicalSession;
   view?: 'exam' | 'treatment';
 }) {
@@ -54,9 +57,10 @@ export function ClinicalRoute({
     );
   return (
     <ClinicalFeature
-      key={[view, visitId, ticketId ?? '', version ?? ''].join(':')}
+      key={[view, ticketId ?? '', version ?? ''].join(':')}
       api={api}
       diagnosticApi={diagnosticApi}
+      patientApi={patientApi}
       session={session}
       selectedTicket={ticket}
       initialView={view}

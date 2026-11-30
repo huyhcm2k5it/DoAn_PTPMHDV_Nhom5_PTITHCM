@@ -29,3 +29,5 @@ Kiểm thử nằm trong `apps/web/tests/huy-catalog-api.test.ts`, `huy-catalog-
 ## Phiên bản giá 12.01 / 12.06
 
 `PriceVersionsPage` tại `/staff/prices` dành cho STAFF ADMIN, tái dùng PriceForm. `PriceHistory` đọc GET `/api/v1/prices` (CA-007), lọc itemType/itemId, phân trang cả quá khứ/hiện tại/tương lai. Mỗi request kiểm ADMIN từ token và projection hiện tại; không đọc lịch sử từ cache public hoặc localStorage. POST giữ cùng intent/key khi retry nhưng lấy lease mới; sau tạo chỉ reload bảng lịch sử, giữ phản hồi lưu thành công trong form. Dữ liệu là từ Catalog DB online hiện có; không seed runtime hoặc thay lịch sử giá cũ.
+
+Khi vào màn giá chỉ tải lịch sử. Ba danh mục dùng để tạo giá chỉ được tải khi mở biểu mẫu; đóng biểu mẫu hủy request đang chờ, mở lại đọc dữ liệu mới. Các API vẫn kiểm quyền như trước.

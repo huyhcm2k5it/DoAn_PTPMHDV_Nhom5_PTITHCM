@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CatalogApi, ItemType, PriceVersion } from './types';
+import { itemTypeLabels } from './types';
 import { errorMessage } from './api';
 
 function dateLabel(value?: string | null) {
@@ -103,7 +104,7 @@ export function PriceHistory({
                     <br />
                     {item.itemName}
                   </td>
-                  <td>{item.itemType}</td>
+                  <td>{itemTypeLabels[item.itemType]}</td>
                   <td>v{item.revision}</td>
                   <td>
                     {Number.isSafeInteger(item.amountVnd)

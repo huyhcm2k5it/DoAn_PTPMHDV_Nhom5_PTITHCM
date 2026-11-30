@@ -7,7 +7,7 @@ function unavailable() {
   );
 }
 function createScopedReadPolicy(connection, { authorizeCareRead } = {}) {
-  return async ({ authContext, patientId }) => {
+  return async ({ authContext, patientId, authorization }) => {
     let current;
     try {
       current = await connection
@@ -44,6 +44,7 @@ function createScopedReadPolicy(connection, { authorizeCareRead } = {}) {
       allowed = await authorizeCareRead({
         authContext: Object.freeze({ ...authContext, capabilities }),
         patientId,
+        authorization,
       });
     } catch {
       throw unavailable();

@@ -230,7 +230,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CA-002
                 match: &id008
                   path: /api/v1/doctors
@@ -240,7 +240,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CA-003
                 match: &id009
                   path: /api/v1/medical-services
@@ -250,7 +250,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - name: AP-004
                 match: &id010
                   path: /api/v1/slots/available
@@ -301,7 +301,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CA-004
                 match:
                   path: /api/v1/prices
@@ -311,7 +311,7 @@ static_resources:
                       exact: POST
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - name: AP-008
                 match:
                   path: /api/v1/appointment-holds
@@ -448,7 +448,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-002
                 match:
                   path: /api/v1/visits/start
@@ -458,7 +458,7 @@ static_resources:
                       exact: POST
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-003
                 match:
                   safe_regex:
@@ -469,7 +469,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-004
                 match:
                   safe_regex:
@@ -480,7 +480,7 @@ static_resources:
                       exact: PUT
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-005
                 match:
                   safe_regex:
@@ -491,7 +491,7 @@ static_resources:
                       exact: POST
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-006
                 match:
                   safe_regex:
@@ -502,7 +502,7 @@ static_resources:
                       exact: POST
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-007
                 match:
                   safe_regex:
@@ -513,7 +513,7 @@ static_resources:
                       exact: PUT
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-008
                 match:
                   safe_regex:
@@ -524,7 +524,7 @@ static_resources:
                       exact: DELETE
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-009
                 match:
                   safe_regex:
@@ -535,7 +535,7 @@ static_resources:
                       exact: POST
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-010
                 match:
                   safe_regex:
@@ -546,7 +546,7 @@ static_resources:
                       exact: POST
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CL-011
                 match:
                   safe_regex:
@@ -557,7 +557,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: clinical_service
-                  timeout: 15s
+                  timeout: 25s
               - name: DI-001
                 match:
                   path: /api/v1/diagnostic-orders
@@ -937,7 +937,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - name: CA-006
                 match:
                   path: /api/v1/catalog/lab-tests
@@ -947,7 +947,7 @@ static_resources:
                       exact: GET
                 route:
                   cluster: catalog_service
-                  timeout: 15s
+                  timeout: 25s
               - match:
                   prefix: /
                 direct_response:

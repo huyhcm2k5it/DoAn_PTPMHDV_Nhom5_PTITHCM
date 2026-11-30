@@ -23,7 +23,8 @@ export function PriceVersionsPage({
   }>({ pending: true, choices: [] });
   const allowed = can(session, 'ADMIN');
   useEffect(() => {
-    if (!allowed) return;
+    // Load the three protected catalogs only when the creation form is needed.
+    if (!allowed || !showForm) return;
     const abort = new AbortController();
     setState({ pending: true, choices: [] });
     Promise.all([
@@ -60,7 +61,7 @@ export function PriceVersionsPage({
       },
     );
     return () => abort.abort();
-  }, [api, allowed, reload]);
+  }, [api, allowed, showForm, reload]);
   if (!allowed)
     return (
       <section className="umc-catalog" role="alert">

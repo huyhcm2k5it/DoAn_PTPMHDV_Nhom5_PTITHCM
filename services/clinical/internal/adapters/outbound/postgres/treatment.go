@@ -121,6 +121,16 @@ func (t clinicalTx) NextPrescriptionRevision(ctx context.Context, visitID, curre
 }
 
 func (t clinicalTx) SavePrescription(ctx context.Context, p domain.Prescription) error {
+	// Finalizing an existing draft preserves its immutable item snapshots and IDs.
+	if p.State == "FINAL" {
+		tag, err := t.tx.Exec(ctx, `UPDATE prescriptions SET state=$3,version=$4,revision=$5,finalized_at=$6,finalized_by=NULLIF($7,'')::uuid WHERE id=$1 AND visit_id=$2`, p.ID, p.VisitID, p.State, p.Version, p.Revision, p.FinalizedAt, p.FinalizedBy)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 1 {
+			return nil
+		}
+	}
 	tag, err := t.tx.Exec(ctx, `INSERT INTO prescriptions(id,visit_id,state,version,revision,finalized_at,finalized_by)VALUES($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid) ON CONFLICT(id) DO UPDATE SET state=EXCLUDED.state,version=EXCLUDED.version,revision=EXCLUDED.revision,finalized_at=EXCLUDED.finalized_at,finalized_by=EXCLUDED.finalized_by WHERE prescriptions.visit_id=EXCLUDED.visit_id`, p.ID, p.VisitID, p.State, p.Version, p.Revision, p.FinalizedAt, p.FinalizedBy)
 	if err != nil {
 		return err

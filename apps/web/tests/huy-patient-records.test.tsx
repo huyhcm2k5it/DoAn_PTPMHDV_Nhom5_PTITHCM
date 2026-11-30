@@ -9,13 +9,66 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PatientRecordsRoute } from '../src/features/clinical/PatientRecordsRoute';
+import { SignedPrescription } from '../src/features/clinical/MedicalHistory';
 import { PriceVersionsPage } from '../src/features/catalog/PriceVersionsPage';
 import type { PatientApi } from '../src/features/patient/types';
 import type { ClinicalApi } from '../src/features/clinical/types';
 import type { DiagnosticApi } from '../src/features/diagnostic/types';
 import type { CatalogApi } from '../src/features/catalog/types';
+import { ResultTable } from '../src/features/diagnostic/PublishedLabResults';
 
 afterEach(cleanup);
+
+it('shows the laboratory name supplied by the order snapshot, with its code', () => {
+  render(
+    <ResultTable
+      result={{
+        id: 'result',
+        orderId: 'order',
+        specimenId: 'sample',
+        revision: 1,
+        state: 'PUBLISHED',
+        enteredBy: 'lab-user',
+        version: 3,
+        items: [
+          {
+            id: 'item',
+            testCode: 'LAB-105',
+            testName: 'Cholesterol toàn phần',
+            valueText: '4.8',
+            unit: 'mmol/L',
+          },
+        ],
+      }}
+    />,
+  );
+  expect(screen.getByText('Cholesterol toàn phần')).toBeTruthy();
+  expect(screen.getByText('LAB-105')).toBeTruthy();
+  expect(screen.getByText('4.8')).toBeTruthy();
+});
+
+it('opens medication status for the exact signed prescription and patient', () => {
+  render(
+    <SignedPrescription
+      showMedicationStatus
+      prescription={{
+        id: 'rx-final',
+        visitId: 'visit',
+        patientId: 'other',
+        state: 'FINAL',
+        version: 2,
+        revision: 2,
+        lines: [{ medicineCode: 'MED-01', doseText: 'Demo', quantity: 1 }],
+      }}
+    />,
+  );
+  expect(
+    screen
+      .getByRole('link', { name: 'Xem trạng thái cấp thuốc của toa này' })
+      .getAttribute('href'),
+  ).toBe('/patient/medications?prescriptionId=rx-final&patientId=other');
+  expect(screen.queryByRole('textbox')).toBeNull();
+});
 const profiles = [
   { id: 'self', fullName: 'Hồ sơ bản thân', relation: 'SELF', active: true },
   {

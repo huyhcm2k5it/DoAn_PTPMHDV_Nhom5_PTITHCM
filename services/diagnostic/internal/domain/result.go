@@ -10,20 +10,22 @@ type ResultItemInput struct {
 	Flag           string `json:"flag,omitempty"`
 }
 type ResultItem struct {
-	ID string `json:"id"`
+	ID       string `json:"id"`
+	TestName string `json:"testName,omitempty"`
 	ResultItemInput
 }
 type Result struct {
-	ID          string       `json:"id"`
-	OrderID     string       `json:"orderId"`
-	SpecimenID  string       `json:"specimenId"`
-	Revision    int          `json:"revision"`
-	State       string       `json:"state"`
-	EnteredBy   string       `json:"enteredBy"`
-	SubmittedAt *time.Time   `json:"submittedAt,omitempty"`
-	PublishedAt *time.Time   `json:"publishedAt,omitempty"`
-	Version     int          `json:"version"`
-	Items       []ResultItem `json:"items"`
+	ID           string       `json:"id"`
+	OrderID      string       `json:"orderId"`
+	SpecimenID   string       `json:"specimenId"`
+	Revision     int          `json:"revision"`
+	State        string       `json:"state"`
+	ReworkReason string       `json:"reworkReason,omitempty"`
+	EnteredBy    string       `json:"enteredBy"`
+	SubmittedAt  *time.Time   `json:"submittedAt,omitempty"`
+	PublishedAt  *time.Time   `json:"publishedAt,omitempty"`
+	Version      int          `json:"version"`
+	Items        []ResultItem `json:"items"`
 }
 type ResultCreateInput struct {
 	Items []ResultItemInput `json:"items"`

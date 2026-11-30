@@ -68,7 +68,7 @@ func New(cfg Config, app ports.Catalog, auth Authenticator) *echo.Echo {
 			c.Set("correlationId", id)
 			c.Response().Header().Set("X-Correlation-ID", id)
 			c.Response().Header().Set("Cache-Control", "no-store")
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 5*time.Second)
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 20*time.Second)
 			defer cancel()
 			c.SetRequest(c.Request().WithContext(ctx))
 			defer func() {

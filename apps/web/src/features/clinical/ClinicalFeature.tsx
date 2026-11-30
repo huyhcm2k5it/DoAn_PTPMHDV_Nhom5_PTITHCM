@@ -8,6 +8,7 @@ import type {
   StartResult,
   VisitDetail,
   Worklist,
+  WaitingTicket,
 } from './types';
 import './clinical.css';
 import { TreatmentPanel } from './TreatmentPanel';
@@ -30,6 +31,11 @@ import { MedicalHistory } from './MedicalHistory';
 import { PublishedLabResults } from '../diagnostic/PublishedLabResults';
 import type { DiagnosticApi } from '../diagnostic/types';
 import type { PatientSummary } from './types';
+import {
+  usePatientSummaries,
+  patientDemographics,
+  type PatientReader,
+} from './usePatientSummaries';
 
 export type ClinicalFeatureProps = {
   api: ClinicalApi;
@@ -39,6 +45,7 @@ export type ClinicalFeatureProps = {
   initialVisitId?: string;
   diagnosticApi?: DiagnosticApi;
   patients?: Record<string, PatientSummary>;
+  patientApi?: PatientReader;
   onNavigate?: (view: 'exam' | 'treatment', visitId: string) => void;
 };
 const labels: Record<string, string> = {
@@ -61,6 +68,7 @@ export function ClinicalFeature({
   initialView,
   initialVisitId,
   diagnosticApi,
+  patientApi,
   patients,
   onNavigate,
 }: ClinicalFeatureProps) {
@@ -79,6 +87,7 @@ export function ClinicalFeature({
       initialView={initialView}
       initialVisitId={initialVisitId}
       diagnosticApi={diagnosticApi}
+      patientApi={patientApi}
       patients={patients}
       onNavigate={onNavigate}
     />
@@ -86,14 +95,29 @@ export function ClinicalFeature({
 }
 function Workbench({
   api,
-  selectedTicket,
+  selectedTicket: transferredTicket,
   initialView = 'exam',
   initialVisitId = '',
   diagnosticApi,
-  patients,
+  patients: suppliedPatients,
+  patientApi,
   onNavigate,
 }: Omit<ClinicalFeatureProps, 'session'>) {
   const [view, setView] = useState(initialView);
+  const [queueTab, setQueueTab] = useState<'waiting' | 'assigned'>(
+    initialVisitId ? 'assigned' : 'waiting',
+  );
+  const [chosenTicket, setChosenTicket] = useState<WaitingTicket | null>(null);
+  const [acceptedTicketId, setAcceptedTicketId] = useState('');
+  const ticketInput = chosenTicket
+    ? {
+        ticketId: chosenTicket.ticketId,
+        doctorId: chosenTicket.doctorId,
+        expectedTicketVersion: chosenTicket.version,
+      }
+    : transferredTicket;
+  const selectedTicket =
+    ticketInput?.ticketId === acceptedTicketId ? undefined : ticketInput;
   const [tab, setTab] = useState<'exam' | 'history' | 'results'>('exam');
   const [dirty, setDirty] = useState(false);
   const [draftPending, setDraftPending] = useState(false);
@@ -112,7 +136,27 @@ function Workbench({
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<unknown>();
   const [selected, setSelected] = useState(initialVisitId);
+  // Keep URL navigation in sync without remounting the worklist and its filters.
+  useEffect(() => {
+    setSelected(initialVisitId);
+    if (initialVisitId) setQueueTab('assigned');
+  }, [initialVisitId]);
   const [detail, setDetail] = useState<VisitDetail | null>(null);
+  const showingWaiting =
+    queueTab === 'waiting' && list.waitingTotal !== undefined;
+  const { patients, unavailable: unavailablePatients } = usePatientSummaries(
+    patientApi,
+    [
+      detail?.visit.patientId ?? '',
+      ...(view === 'exam' || !selected
+        ? showingWaiting
+          ? (list.waitingTickets ?? []).map((ticket) => ticket.patientId)
+          : list.items.map((visit) => visit.patientId)
+        : []),
+    ],
+    suppliedPatients,
+    reload,
+  );
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<unknown>();
   const [detailReload, setDetailReload] = useState(0);
@@ -141,7 +185,13 @@ function Workbench({
           setSelected(
             (current) =>
               current ||
-              (initialView === 'exam' ? data.items[0]?.id : '') ||
+              (initialView === 'exam' && data.waitingTotal === undefined
+                ? (
+                    data.items.find((visit) => visit.state === 'IN_PROGRESS') ??
+                    data.items.find((visit) => visit.state !== 'SIGNED') ??
+                    data.items[0]
+                  )?.id
+                : '') ||
               '',
           );
         }
@@ -156,7 +206,7 @@ function Workbench({
       active = false;
       controller.abort();
     };
-  }, [date, state, page, reload]);
+  }, [date, state, page, reload, queueTab]);
   useEffect(() => {
     if (!selected) {
       setDetail(null);
@@ -251,11 +301,17 @@ function Workbench({
             'Lượt khám chưa có mã hợp lệ',
           );
         setOperation(result);
+        if (result.state === 'ACCEPTED') {
+          setAcceptedTicketId(intent.current?.input.ticketId ?? '');
+          setChosenTicket(null);
+          setQueueTab('assigned');
+        }
         intent.current = null;
         if (result.state === 'ACCEPTED' && result.visitId) {
           setSelected(result.visitId);
           setDetailReload((n) => n + 1);
           setReload((n) => n + 1);
+          onNavigate?.('exam', result.visitId);
         }
       } catch (error) {
         if (!active) return;
@@ -308,6 +364,23 @@ function Workbench({
     }
   }
   const patient = detail ? patients?.[detail.visit.patientId] : undefined;
+  const waitingTickets = (list.waitingTickets ?? []).filter(
+    (ticket) => ticket.ticketId !== acceptedTicketId,
+  );
+  const receivingLocked =
+    draftPending ||
+    starting ||
+    operation?.state === 'PENDING' ||
+    Boolean(intent.current);
+  const queueLocked = dirty || receivingLocked;
+  const previewTicket =
+    chosenTicket ??
+    list.waitingTickets?.find(
+      (ticket) => ticket.ticketId === selectedTicket?.ticketId,
+    );
+  const waitingPatient = previewTicket
+    ? patients[previewTicket.patientId]
+    : undefined;
   function changeView(next: 'exam' | 'treatment') {
     if (onNavigate) onNavigate(next, selected);
     else setView(next);
@@ -329,7 +402,7 @@ function Workbench({
           </h1>
           <p>
             {view === 'exam'
-              ? 'Theo dõi lượt khám và thông tin điều trị.'
+              ? 'Tiếp nhận đúng người bệnh, ghi nhận khám và theo dõi điều trị.'
               : 'Hoàn thiện chỉ định, đơn thuốc và kết luận điều trị.'}
           </p>
         </div>
@@ -406,43 +479,151 @@ function Workbench({
             }
           >
             <div className="huy-section-title">
-              <h2>Lượt khám được phân công</h2>
-              <span className="huy-count">{list.total}</span>
+              <h2>Lượt khám của bạn</h2>
+              <span className="huy-count">
+                {showingWaiting ? list.waitingTotal : list.total}
+              </span>
             </div>
-            <div className="huy-filter-pair">
-              <label>
-                Ngày khám (UTC)
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => {
-                    setDate(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
-              <label>
-                Trạng thái
-                <select
-                  value={state}
-                  onChange={(e) => {
-                    setState(e.target.value);
-                    setPage(1);
-                  }}
+            {list.waitingTotal !== undefined && (
+              <>
+                <div
+                  className="huy-queue-summary"
+                  aria-label="Số lượt theo dữ liệu máy chủ"
                 >
-                  <option value="">Tất cả</option>
-                  {Object.entries(labels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
+                  <div>
+                    <strong>{list.waitingTotal}</strong>
+                    <span>Chờ nhận khám</span>
+                  </div>
+                  <div>
+                    <strong>{list.total}</strong>
+                    <span>Đã nhận · Theo bộ lọc</span>
+                  </div>
+                </div>
+                <div
+                  className="huy-queue-tabs"
+                  aria-label="Loại danh sách khám"
+                >
+                  {(['waiting', 'assigned'] as const).map((tab) => (
+                    <button
+                      type="button"
+                      key={tab}
+                      aria-pressed={showingWaiting === (tab === 'waiting')}
+                      disabled={queueLocked}
+                      onClick={() => {
+                        setQueueTab(tab);
+                        setPage(1);
+                        if (tab === 'waiting') {
+                          setSelected('');
+                          onNavigate?.('exam', '');
+                        } else setChosenTicket(null);
+                      }}
+                    >
+                      {tab === 'waiting' ? 'Chờ nhận' : 'Đã nhận'}
+                    </button>
                   ))}
-                </select>
-              </label>
-            </div>
+                </div>
+              </>
+            )}
+            {!showingWaiting && (
+              <div className="huy-filter-pair">
+                <label>
+                  Ngày bắt đầu khám
+                  <input
+                    type="date"
+                    disabled={queueLocked}
+                    value={date}
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </label>
+                <label>
+                  Trạng thái
+                  <select
+                    disabled={queueLocked}
+                    value={state}
+                    onChange={(e) => {
+                      setState(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">Tất cả</option>
+                    {Object.entries(labels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             {loading ? (
               <Loading />
             ) : listError ? (
               <Notice tone="error">{errorMessage(listError)}</Notice>
+            ) : showingWaiting ? (
+              waitingTickets.length ? (
+                <ul className="huy-queue-list">
+                  {waitingTickets.map((ticket) => (
+                    <li key={ticket.ticketId}>
+                      <button
+                        type="button"
+                        aria-pressed={
+                          chosenTicket?.ticketId === ticket.ticketId
+                        }
+                        className={
+                          chosenTicket?.ticketId === ticket.ticketId
+                            ? 'selected'
+                            : ''
+                        }
+                        disabled={queueLocked}
+                        aria-label={'Chọn vé ' + ticket.ticketId}
+                        onClick={() => {
+                          setChosenTicket(ticket);
+                          setSelected('');
+                          setStartError(undefined);
+                          setOperation(null);
+                          onNavigate?.('exam', '');
+                        }}
+                      >
+                        <span className="huy-queue-number" aria-hidden="true">
+                          <Stethoscope size={20} />
+                        </span>
+                        <span>
+                          <strong>
+                            {patients[ticket.patientId]?.fullName ||
+                              'Đang xác minh người bệnh'}
+                          </strong>
+                          <small>
+                            {patientDemographics(patients[ticket.patientId])}
+                          </small>
+                          <small>
+                            {ticket.ticketType === 'RETURN'
+                              ? 'Quay lại sau xét nghiệm'
+                              : 'Khám lần đầu'}
+                          </small>
+                          <span
+                            className={
+                              'huy-badge ' +
+                              (ticket.state === 'CALLED' ? 'success' : 'info')
+                            }
+                          >
+                            {ticket.state === 'CALLED'
+                              ? 'Tiếp nhận đã gọi'
+                              : 'Đang chờ'}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Empty>
+                  Chưa có vé chờ nhận đã đồng bộ. Chọn Đã nhận để tiếp tục các
+                  lượt đang xử lý.
+                </Empty>
+              )
             ) : !list.items.length ? (
               <Empty>
                 Chưa có lượt khám được phân công phù hợp với bộ lọc. Lượt khám
@@ -456,21 +637,30 @@ function Workbench({
                       type="button"
                       className={selected === v.id ? 'selected' : ''}
                       aria-pressed={selected === v.id}
-                      disabled={draftPending}
+                      disabled={receivingLocked}
                       aria-label={
                         'Mở lượt ' + (patients?.[v.patientId]?.fullName || v.id)
                       }
                       onClick={() => choose(v.id)}
                     >
-                      <span className="huy-queue-number">
+                      <span
+                        className="huy-queue-number"
+                        title="Thứ tự dòng, không phải số gọi khám"
+                      >
                         {String((page - 1) * 20 + i + 1).padStart(2, '0')}
                       </span>
                       <span>
                         <strong>
                           {patients?.[v.patientId]?.fullName ||
-                            'Hồ sơ ' + shortId(v.patientId)}
+                            'Thông tin người bệnh'}
                         </strong>
                         <small>
+                          {patientDemographics(patients[v.patientId]) && (
+                            <>
+                              {patientDemographics(patients[v.patientId])}
+                              <br />
+                            </>
+                          )}
                           {v.returnRound
                             ? 'Quay lại sau xét nghiệm'
                             : 'Khám lần đầu'}
@@ -492,7 +682,7 @@ function Workbench({
             <nav className="huy-pagination" aria-label="Phân trang">
               <button
                 type="button"
-                disabled={loading || page <= 1}
+                disabled={loading || queueLocked || page <= 1}
                 onClick={() => setPage((p) => p - 1)}
               >
                 Trước
@@ -500,7 +690,12 @@ function Workbench({
               <span>Trang {page}</span>
               <button
                 type="button"
-                disabled={loading || page * 20 >= list.total}
+                disabled={
+                  loading ||
+                  queueLocked ||
+                  page * 20 >=
+                    (showingWaiting ? list.waitingTotal! : list.total)
+                }
                 onClick={() => setPage((p) => p + 1)}
               >
                 Sau
@@ -509,14 +704,18 @@ function Workbench({
             <div className="huy-queue-bottom">
               <p>
                 {selectedTicket
-                  ? 'Vé đã được chọn từ tiếp nhận.'
-                  : 'Chưa có vé được chuyển sang. Nhân viên tiếp nhận cần gửi đúng vé khám cho bác sĩ.'}
+                  ? 'Đối chiếu người bệnh trước khi nhận. Hàng chờ sẽ xác nhận lượt khám.'
+                  : 'Chọn vé ở Chờ nhận để bắt đầu, hoặc mở lượt Đã nhận để tiếp tục khám.'}
               </p>
               <button
                 className="huy-button"
                 type="button"
                 disabled={
                   starting ||
+                  dirty ||
+                  draftPending ||
+                  (Boolean(patientApi && selectedTicket) &&
+                    !waitingPatient?.fullName) ||
                   operation?.state === 'PENDING' ||
                   (!selectedTicket && !intent.current)
                 }
@@ -561,29 +760,20 @@ function Workbench({
                       'Hồ sơ ' + shortId(detail.visit.patientId)}
                   </h2>
                   <p>
-                    {patient?.sex && (
-                      <>
-                        {patient.sex === 'MALE'
-                          ? 'Nam'
-                          : patient.sex === 'FEMALE'
-                            ? 'Nữ'
-                            : patient.sex}{' '}
-                        ·{' '}
-                      </>
-                    )}
-                    {patient?.birthDate && (
-                      <>
-                        {new Date(patient.birthDate).toLocaleDateString(
-                          'vi-VN',
-                        )}{' '}
-                        ·{' '}
-                      </>
+                    {patientDemographics(patient) && (
+                      <>{patientDemographics(patient)} · </>
                     )}
                     Lượt {shortId(detail.visit.id)} ·{' '}
                     {detail.visit.returnRound
                       ? 'Quay lại sau xét nghiệm'
                       : 'Khám lần đầu'}
                   </p>
+                  {unavailablePatients.includes(detail.visit.patientId) && (
+                    <p role="status" className="huy-muted">
+                      Chưa lấy được họ tên từ hồ sơ người bệnh. Cần đối chiếu
+                      danh tính trước khi thao tác.
+                    </p>
+                  )}
                 </div>
                 <span
                   className={
@@ -599,7 +789,20 @@ function Workbench({
                   </span>
                 )}
               </section>
-              {view === 'exam' ? (
+              {patientApi && !patient?.fullName ? (
+                <Notice>
+                  Đang xác minh thông tin người bệnh. Chỉ mở biểu mẫu khám khi
+                  đã đối chiếu được họ tên.
+                  {unavailablePatients.includes(detail.visit.patientId) && (
+                    <button
+                      type="button"
+                      onClick={() => setReload((n) => n + 1)}
+                    >
+                      Tải lại thông tin người bệnh
+                    </button>
+                  )}
+                </Notice>
+              ) : view === 'exam' ? (
                 <section className="huy-paper huy-exam-panel">
                   <div className="huy-visit-facts">
                     <div>
@@ -713,6 +916,31 @@ function Workbench({
                 <Empty>Kết nối chỉ định và kê đơn chưa sẵn sàng.</Empty>
               )}
             </>
+          ) : previewTicket ? (
+            <section className="huy-paper huy-route-empty">
+              <p className="huy-eyebrow">VÉ CHỜ NHẬN KHÁM</p>
+              <h2>{waitingPatient?.fullName || 'Đang xác minh người bệnh'}</h2>
+              <p>{patientDemographics(waitingPatient)}</p>
+              <p>
+                {previewTicket.ticketType === 'RETURN'
+                  ? 'Quay lại sau xét nghiệm'
+                  : 'Khám lần đầu'}{' '}
+                ·{' '}
+                {previewTicket.state === 'CALLED'
+                  ? 'Tiếp nhận đã gọi'
+                  : 'Đang chờ nhận'}
+              </p>
+              <p>
+                Đối chiếu họ tên và ngày sinh với người bệnh, sau đó chọn “Nhận
+                lượt khám” bên trái để mở bệnh án.
+              </p>
+              {unavailablePatients.includes(previewTicket.patientId) && (
+                <Notice tone="error">
+                  Chưa đọc được thông tin người bệnh. Hãy làm mới và kiểm tra
+                  quyền truy cập trước khi nhận lượt.
+                </Notice>
+              )}
+            </section>
           ) : (
             <section className="huy-paper huy-route-empty">
               <h2>
@@ -725,7 +953,9 @@ function Workbench({
                 đúng người bệnh.
               </p>
               <ol>
-                <li>Nhận vé khám do nhân viên tiếp nhận chuyển sang.</li>
+                <li>
+                  Chọn đúng người bệnh trong Chờ nhận, sau đó nhận lượt khám.
+                </li>
                 <li>Mở lượt khám, ghi nhận triệu chứng và lưu bệnh án.</li>
                 <li>
                   Chuyển sang chỉ định xét nghiệm hoặc kê đơn cho lượt đang mở.

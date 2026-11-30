@@ -1,12 +1,17 @@
 const { createApp } = require('./app.js');
 const { connectDatabase } = require('./configs/database.js');
 const { createJwtVerifier } = require('./auth/jwt-verifier.js');
+const { createCareReadClient } = require('./auth/care-read.client.js');
 async function main() {
   const connection = await connectDatabase(process.env.MONGODB_URI);
   const app = createApp({
     connection,
     verifyBearerToken: createJwtVerifier(),
     verifyAuthorizationLease: createJwtVerifier(),
+    authorizeCareRead: createCareReadClient({
+      clinicalUrl: process.env.CARE_CLINICAL_BASE_URL,
+      diagnosticUrl: process.env.CARE_DIAGNOSTIC_BASE_URL,
+    }),
   });
   const server = app.listen(Number(process.env.PORT || 8001), '0.0.0.0');
   let shuttingDown = false;

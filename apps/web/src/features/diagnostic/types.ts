@@ -32,6 +32,7 @@ export type ResultItemInput = {
 };
 export type ResultItem = ResultItemInput & {
   id: string;
+  testName?: string;
   unit?: string;
   referenceRange?: string;
 };
@@ -41,6 +42,7 @@ export type LabResult = {
   specimenId: string;
   revision: number;
   state: 'DRAFT' | 'REVIEW' | 'REWORK' | 'PUBLISHED';
+  reworkReason?: string;
   enteredBy: string;
   version: number;
   items: ResultItem[];

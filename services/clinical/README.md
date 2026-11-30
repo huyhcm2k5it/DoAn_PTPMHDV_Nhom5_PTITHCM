@@ -4,7 +4,7 @@ Owner: Huy. Go/Echo/pgx, with domain and application ports independent from driv
 
 | Operation | Behavior |
 | --- | --- |
-| CL-001 `GET /api/v1/clinical/worklist` | Own doctor's visits, UTC date/state filters and pagination. `operationId` reads that doctor's start request even before a visit exists. |
+| CL-001 `GET /api/v1/clinical/worklist` | Own doctor's visits with Asia/Ho_Chi_Minh date/state filters and pagination. `waitingTickets`/`waitingTotal` separately expose that doctor's WAITING/CALLED ticket snapshots for active patients. Date/state filters apply to visits only. Called tickets appear first; row order is not a queue number. `operationId` reads that doctor's start request even before a visit exists. Appointment remains the authority for accepting a claim. |
 | CL-002 `POST /api/v1/visits/start` | Atomically writes PENDING start request, idempotency response and ClaimQueueTicket outbox. Returns `202`, `Location` and `statusUrl`; no visit exists yet. |
 | CL-003 `GET /api/v1/visits/{visitId}` | Assigned doctor reads drafts. A patient can read only their owned SIGNED visit and its latest saved note. |
 | CL-004 `PUT /api/v1/visits/{visitId}/draft` | Replaces all four fields using expectedVersion and Idempotency-Key, creates an immutable note revision and increments visit version. |
@@ -100,3 +100,7 @@ The API applies pending migrations at startup only when `MIGRATE_ON_START=1`, th
 Retries are durable RabbitMQ deliveries handed off through outbox, with bounded prefetch and NotBefore/token/attempt validation. Failure handoff goes to RabbitMQ DLQ through outbox. The new runtime does not query retry_jobs or dead_letters. Stop old binaries before applying the broker delivery migration. Legacy orphaned retry inbox entries are preserved as LEGACY_RETRY_ORPHANED DLQ handoffs; when the old job/body is missing, historicalBodyUnavailable is explicit. They are not automatically replayed.
 
 `REDIS_URL` (or native fallback `UMC_REDIS_URL`) configures the shared Redis endpoint. Clinical cache uses `umc:clinical:v1:*`, TTL 15 seconds and a database-derived record version. Current database permissions and authorization leases are checked before every cache read. Redis failure or malformed cached data falls back to PostgreSQL. Draft data, tokens and settlement decisions are never cached.
+
+## Private patient summary authorization
+
+`GET /internal/patients/{patientId}/care-access` verifies the original Identity access token and current local permission data on every request; it returns only `data.allowed`, never patient demographics or medical data. Patient calls it to authorize PT-004 minimal profile reads. Clinical requires an active patient and either an active attending-visit read grant or an own WAITING/CALLED ticket; Diagnostic requires current LAB capability and an order for the exact patient. No lease is minted and no permission result is cached. The route is not exposed by the gateway; see [internal contract](../../contracts/internal/patient-care-access.openapi.json).

@@ -1,4 +1,101 @@
 @import './workspace.css';
+.doctor-shell {
+  flex-direction: column;
+}
+.doctor-shell .app-sidebar {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 32px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+.doctor-shell .brand-section,
+.doctor-shell .sidebar-nav {
+  margin: 0;
+}
+.doctor-shell .sidebar-nav {
+  flex-direction: row;
+  flex: 1;
+  gap: 8px;
+}
+.doctor-shell .sidebar-caption,
+.doctor-shell .sidebar-support-card {
+  display: none;
+}
+.doctor-shell .sidebar-nav-item:hover,
+.doctor-shell .sidebar-nav-item.is-active {
+  transform: none;
+}
+.doctor-shell .app-header {
+  position: static;
+  height: auto;
+  min-height: 56px;
+  gap: 20px;
+}
+.doctor-shell .app-content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+.huy-queue-summary,
+.huy-queue-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.huy-queue-summary > div {
+  background: var(--huy-soft);
+  padding: 12px;
+  border-radius: 8px;
+}
+.huy-queue-summary strong {
+  display: block;
+  color: var(--huy-primary);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.huy-queue-summary span {
+  display: block;
+  font-size: 12px;
+  color: var(--huy-muted);
+}
+.huy-queue-tabs button {
+  min-height: 44px;
+  border: 1px solid var(--huy-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--huy-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.huy-queue-tabs button[aria-pressed='true'] {
+  background: var(--huy-primary);
+  border-color: var(--huy-primary);
+  color: white;
+}
+@media (max-width: 900px) {
+  .doctor-shell .app-sidebar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+  .doctor-shell .sidebar-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .doctor-shell .sidebar-logout-btn {
+    margin-left: auto;
+  }
+  .doctor-shell .app-header {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+}
 .huy-doctor-grid {
   display: grid;
   grid-template-columns: minmax(260px, 0.85fr) minmax(0, 2fr);
@@ -252,14 +349,14 @@
   padding: 12px 8px;
 }
 .huy-prescription-table td input {
-  font-size: 12px;
+  font-size: 14px;
 }
 .huy-line-instruction {
   margin-top: 12px;
   gap: 4px !important;
 }
 .huy-line-instruction > span {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--huy-muted);
 }
 .huy-prescription-actions {
@@ -272,7 +369,7 @@
 .huy-prescription-actions .huy-button {
   flex: 1;
   white-space: normal;
-  font-size: 12px;
+  font-size: 14px;
   min-width: 130px;
 }
 @media (min-width: 1100px) {
@@ -376,4 +473,32 @@
 .huy-route-empty ol {
   padding-left: 22px;
   margin: 18px 0 24px;
+}
+
+.huy-note-readonly h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.huy-note-readonly p {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.huy-signed-prescription .huy-table td {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.huy-signed-prescription .huy-table th:first-child,
+.huy-signed-prescription .huy-table td:first-child {
+  min-width: 145px;
+}
+.huy-signed-prescription .huy-table th:nth-child(3),
+.huy-signed-prescription .huy-table td:nth-child(3) {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.huy-signed-prescription .huy-button {
+  margin: 8px 8px 0 0;
 }

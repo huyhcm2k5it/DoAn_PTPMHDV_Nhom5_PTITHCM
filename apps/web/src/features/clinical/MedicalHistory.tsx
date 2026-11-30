@@ -6,8 +6,10 @@ import { errorMessage } from './api';
 
 export function SignedPrescription({
   prescription,
+  showMedicationStatus = false,
 }: {
   prescription: Prescription;
+  showMedicationStatus?: boolean;
 }) {
   if (prescription.state !== 'FINAL')
     return <Empty>Toa thuốc chưa được ký.</Empty>;
@@ -17,7 +19,7 @@ export function SignedPrescription({
         <div>
           <h3>Toa thuốc đã ký</h3>
           <p className="huy-muted">
-            #{shortId(prescription.id)} · Lần kê {prescription.revision}
+            #{shortId(prescription.id)} · Phiên bản {prescription.revision}
           </p>
         </div>
         <span className="huy-badge success">Đã ký · Chỉ đọc</span>
@@ -51,6 +53,20 @@ export function SignedPrescription({
         <p className="huy-muted">
           Ký lúc {timeLabel(prescription.finalizedAt)}
         </p>
+      )}
+      {showMedicationStatus && (
+        <a
+          className="huy-button secondary huy-no-print"
+          href={
+            '/patient/medications?' +
+            new URLSearchParams({
+              prescriptionId: prescription.id,
+              patientId: prescription.patientId,
+            })
+          }
+        >
+          Xem trạng thái cấp thuốc của toa này
+        </a>
       )}
       <button
         type="button"
@@ -174,7 +190,11 @@ export function MedicalHistory({
             {record.prescriptions
               .filter((p) => p.state === 'FINAL')
               .map((p) => (
-                <SignedPrescription key={p.id} prescription={p} />
+                <SignedPrescription
+                  key={p.id}
+                  prescription={p}
+                  showMedicationStatus={prescriptionsOnly}
+                />
               ))}
           </article>
         ))

@@ -30,6 +30,7 @@ func New(p ports.Readiness, options ...Options) *echo.Echo {
 	if len(options) > 0 {
 		opts = options[0]
 	}
+	registerCareAccess(e, opts)
 	e.HTTPErrorHandler = func(c *echo.Context, err error) {
 		code := domain.Code(err)
 		status := http.StatusServiceUnavailable
@@ -70,7 +71,8 @@ func New(p ports.Readiness, options ...Options) *echo.Echo {
 			c.Set("correlationId", id)
 			c.Response().Header().Set("X-Correlation-ID", id)
 			c.Response().Header().Set("Cache-Control", "no-store")
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 5*time.Second)
+			started := time.Now()
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 10*time.Second)
 			defer cancel()
 			c.SetRequest(c.Request().WithContext(ctx))
 			defer func() {
@@ -78,7 +80,7 @@ func New(p ports.Readiness, options ...Options) *echo.Echo {
 					slog.Error("diagnostic request panic", "correlationId", id)
 					err = domain.Fail("SERVICE_UNAVAILABLE", "Request could not be processed")
 				}
-				slog.Info("diagnostic request completed", "route", c.Path(), "correlationId", id, "errorCode", domain.Code(err))
+				slog.Info("diagnostic request completed", "route", c.Path(), "correlationId", id, "errorCode", domain.Code(err), "durationMs", time.Since(started).Milliseconds(), "deadlineExceeded", errors.Is(ctx.Err(), context.DeadlineExceeded))
 			}()
 			return next(c)
 		}

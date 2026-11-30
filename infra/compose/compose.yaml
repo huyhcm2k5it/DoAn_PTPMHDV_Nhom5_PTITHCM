@@ -11,6 +11,8 @@ services:
       NODE_ENV: production
       PORT: ${PATIENT_PORT:?set PATIENT_PORT}
       MONGODB_URI: $PATIENT_MONGO_URI
+      CARE_CLINICAL_BASE_URL: http://clinical:${CLINICAL_PORT:?set CLINICAL_PORT}
+      CARE_DIAGNOSTIC_BASE_URL: http://diagnostic:${DIAGNOSTIC_PORT:?set DIAGNOSTIC_PORT}
       JWT_PUBLIC_KEY_FILE: /run/config/jwt_public.pem
       JWT_ISSUER: umc-care-identity
       JWT_AUDIENCE: umc-care-services

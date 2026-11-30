@@ -1,5 +1,10 @@
 export type Status = 'ACTIVE' | 'INACTIVE';
 export type ItemType = 'EXAM' | 'MEDICINE' | 'LAB';
+export const itemTypeLabels: Record<ItemType, string> = {
+  EXAM: 'Khám bệnh',
+  MEDICINE: 'Thuốc',
+  LAB: 'Xét nghiệm',
+};
 export type Department = {
   id: string;
   code: string;

@@ -2,6 +2,8 @@
 
 Route `/staff/diagnostic` triển khai nhóm 10 của Web UI. DiagnosticFeature nhận API, phiên Identity và tùy chọn bản đồ nhân khẩu patients có nguồn hợp lệ. Chỉ STAFF có LAB_TECH/LAB_REVIEW tải hàng chờ; backend quyết định quyền từng request.
 
+Host truyền thêm `patientApi` để đọc tên/ngày sinh/giới tính từ PT-004 cho patientId của các chỉ định trong trang hiện tại. Dữ liệu chỉ giữ trong phiên component; đổi tài khoản hủy và bỏ dữ liệu cũ. API Patient cần cấp scoped read hợp lệ cho nhân viên có chỉ định LAB tương ứng. FE không mở rộng quyền, không dùng fixture để bù lỗi 403 và không tự tạo mã xét nghiệm/sinh hiệu theo PDF. Nút Làm mới thử lại cả thông tin người bệnh.
+
 ## Luồng và API
 
 | Thao tác           | Điều kiện trên màn                                                                          | API                                       |
@@ -18,6 +20,8 @@ Route `/staff/diagnostic` triển khai nhóm 10 của Web UI. DiagnosticFeature 
 | Xem kết quả        | Bác sĩ/bệnh nhân được backend cấp quyền                                                     | DI-013, chỉ PUBLISHED                     |
 
 REVIEW/REWORK là trạng thái result tại chi tiết, không gửi làm bộ lọc order DI-002. Thanh toán lấy từ Diagnostic projection của Billing; không tự đánh dấu đã thu để mở lấy mẫu. Làm mới tải hàng chờ; chi tiết cập nhật định kỳ, tạm dừng khi có nội dung chưa lưu hoặc write chưa xác định kết quả.
+
+Đổi bộ lọc trạng thái hoặc trang hàng chờ xóa lựa chọn cũ và mở một chỉ định thuộc kết quả mới. Không giữ chi tiết của chỉ định ở trang/bộ lọc trước. Khi có nội dung chưa lưu hoặc thao tác chưa rõ kết quả, bộ lọc và phân trang bị khóa để giữ ngữ cảnh xử lý.
 
 DI-007/008 gửi testCode/valueText/flag theo snapshot chỉ định. Đơn vị/tham chiếu hiển thị từ snapshot; server xác minh và gắn vào kết quả. Không tự tạo chỉ số, kết quả hay khoảng tham chiếu. Gửi duyệt chưa công bố; chỉ DI-011 trả PUBLISHED mới hiển thị đã công bố.
 
@@ -37,6 +41,8 @@ const api = createDiagnosticApi(runtime.transport, {
 DI-008/009/011/012/013 dùng lease đúng action. DI-007/010 không bị adapter áp đặt lease ngoài hợp đồng hiện tại. Mỗi write có Idempotency-Key; retry giữ key/body, chỉ làm mới lease. 409 cần xử lý phiên bản; bản poll cũ không thay kết quả mới vừa lưu. Write chưa rõ kết quả khóa sửa và chuyển chỉ định.
 
 PublishedLabResults bàn giao khối 05.06; ResultTable dùng chung bảng. Bệnh nhân chỉ thấy PUBLISHED với giá trị, đơn vị, tham chiếu và in. JWT do transport chung của Hưng cung cấp; không có bí mật backend hoặc kết nối trực tiếp DB/RabbitMQ/Redis trong feature.
+
+Tên chỉ số `items[].testName` do Diagnostic lấy từ snapshot của chỉ định, kèm `testCode`. Màn bệnh nhân hiển thị tên và mã, không tra lại danh mục hiện tại để sửa tên của kết quả lịch sử. Nếu dữ liệu cũ không có tên trong snapshot thì giữ mã được API cung cấp.
 
 DI-002/003 chưa có tên bệnh nhân, dị ứng, sinh hiệu. Khi host chưa cung cấp dữ liệu có quyền, màn hiện mã hồ sơ; không dựng thông tin theo PDF. Kiểm thử ở `apps/web/tests/huy-workspaces.test.tsx` và `apps/web/tests/huy-treatment-regression.test.tsx`. Chạy online cần tài khoản, grant/projection và dữ liệu thật; fixture UI không thay thế nghiệm thu tích hợp.
 

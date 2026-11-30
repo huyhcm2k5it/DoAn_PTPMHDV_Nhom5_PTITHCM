@@ -4,12 +4,17 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
 import { ClinicalFeature } from '../src/features/clinical/ClinicalFeature';
 import { ApiError, createClinicalApi } from '../src/features/clinical/api';
 import type { ClinicalApi, Visit } from '../src/features/clinical/types';
+import {
+  usePatientSummaries,
+  patientDemographics,
+} from '../src/features/clinical/usePatientSummaries';
 
 afterEach(cleanup);
 const uid = '11111111-0000-0000-0000-000000000001';
@@ -51,6 +56,262 @@ function api(): ClinicalApi {
 }
 
 describe('clinical doctor workflow', () => {
+  it('waits for an explicit visit selection after switching to the assigned list', async () => {
+    const client = api();
+    vi.mocked(client.worklist).mockResolvedValue({
+      items: [visit],
+      total: 1,
+      startRequest: null,
+      waitingTotal: 0,
+    });
+    render(<ClinicalFeature api={client} session={session} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Đã nhận$/ }));
+    await screen.findByRole('button', { name: /Mở lượt/ });
+    expect(client.detail).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Mở lượt/ }));
+    await waitFor(() =>
+      expect(client.detail).toHaveBeenCalledWith(id, expect.any(AbortSignal)),
+    );
+  });
+
+  it('loads only the selected patient identity on treatment instead of every worklist patient', async () => {
+    const client = api();
+    vi.mocked(client.worklist).mockResolvedValue({
+      items: [{ ...visit, patientId: 'other' }],
+      total: 1,
+      startRequest: null,
+      waitingTotal: 0,
+    });
+    const patientApi = {
+      getById: vi
+        .fn()
+        .mockResolvedValue({ id: 'p', fullName: 'Nguyễn Minh An' }),
+    };
+    render(
+      <ClinicalFeature
+        api={client}
+        session={session}
+        patientApi={patientApi}
+        initialVisitId={id}
+        initialView="treatment"
+      />,
+    );
+    await screen.findByRole('heading', { name: 'Nguyễn Minh An' });
+    expect(patientApi.getById).toHaveBeenCalledTimes(1);
+    expect(patientApi.getById.mock.calls[0][0]).toBe('p');
+  });
+
+  it('separates waiting tickets from assigned visits and submits the exact selected ticket version', async () => {
+    const client = api();
+    const queued = {
+      ticketId: ticket.ticketId,
+      appointmentId: 'a',
+      patientId: 'p',
+      doctorId: ticket.doctorId,
+      doctorUserId: uid,
+      departmentId: 'd',
+      ticketType: 'FIRST' as const,
+      state: 'WAITING' as const,
+      version: 7,
+    };
+    vi.mocked(client.worklist).mockResolvedValue({
+      items: [visit],
+      total: 1,
+      startRequest: null,
+      waitingTickets: [queued],
+      waitingTotal: 21,
+    });
+    vi.mocked(client.start).mockResolvedValue({
+      requestId: id,
+      operationId: id,
+      state: 'PENDING',
+      statusUrl: '/status',
+    });
+    render(
+      <ClinicalFeature
+        api={client}
+        session={session}
+        patients={{
+          p: { id: 'p', fullName: 'Nguyễn Minh An', birthDate: '1998-06-15' },
+        }}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Chọn vé ' + ticket.ticketId }),
+    );
+    expect(client.detail).not.toHaveBeenCalled();
+    expect(
+      (screen.getByRole('button', { name: 'Sau' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(screen.getByText(/Đối chiếu họ tên và ngày sinh/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Nhận lượt khám/ }));
+    await waitFor(() => expect(client.start).toHaveBeenCalled());
+    expect(vi.mocked(client.start).mock.calls[0][0]).toEqual({
+      ticketId: ticket.ticketId,
+      doctorId: ticket.doctorId,
+      expectedTicketVersion: 7,
+    });
+  });
+
+  it('blocks receiving a waiting patient when the actual identity API denies the read', async () => {
+    const client = api();
+    vi.mocked(client.worklist).mockResolvedValue({
+      items: [],
+      total: 0,
+      startRequest: null,
+      waitingTickets: [
+        {
+          ticketId: ticket.ticketId,
+          appointmentId: 'a',
+          patientId: 'p',
+          doctorId: ticket.doctorId,
+          doctorUserId: uid,
+          departmentId: 'd',
+          ticketType: 'FIRST',
+          state: 'WAITING',
+          version: 1,
+        },
+      ],
+      waitingTotal: 1,
+    });
+    const patientApi = {
+      getById: vi.fn().mockRejectedValue(new Error('Forbidden')),
+    };
+    render(
+      <ClinicalFeature
+        api={client}
+        session={session}
+        patientApi={patientApi}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Chọn vé ' + ticket.ticketId }),
+    );
+    await screen.findByText(/Chưa đọc được thông tin người bệnh/);
+    expect(
+      (
+        screen.getByRole('button', {
+          name: /Nhận lượt khám/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(client.start).not.toHaveBeenCalled();
+  });
+
+  it('keeps the visit identifiable before exposing editable medical forms', async () => {
+    const client = api();
+    render(
+      <ClinicalFeature
+        api={client}
+        session={session}
+        initialVisitId={id}
+        patientApi={{
+          getById: vi.fn().mockRejectedValue(new Error('Unavailable')),
+        }}
+      />,
+    );
+    await screen.findByText(/Chỉ mở biểu mẫu khám khi/);
+    expect(screen.queryByLabelText('Lý do khám & bệnh sử')).toBeNull();
+    expect(client.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it('retries demographics on refresh and clears names when access is revoked', async () => {
+    const patientApi = {
+      getById: vi
+        .fn()
+        .mockResolvedValue({ id: 'patient-a', fullName: 'Nguyễn Hoàng Nam' }),
+    };
+    const { result, rerender } = renderHook(
+      ({ refresh }) =>
+        usePatientSummaries(patientApi, ['patient-a'], undefined, refresh),
+      { initialProps: { refresh: 0 } },
+    );
+    await waitFor(() =>
+      expect(result.current.patients['patient-a']?.fullName).toBe(
+        'Nguyễn Hoàng Nam',
+      ),
+    );
+    patientApi.getById.mockRejectedValueOnce(
+      Object.assign(new Error('Forbidden'), { status: 403 }),
+    );
+    rerender({ refresh: 1 });
+    await waitFor(() =>
+      expect(result.current.unavailable).toEqual(['patient-a']),
+    );
+    expect(result.current.patients['patient-a']).toBeUndefined();
+    rerender({ refresh: 2 });
+    await waitFor(() =>
+      expect(result.current.patients['patient-a']?.fullName).toBe(
+        'Nguyễn Hoàng Nam',
+      ),
+    );
+    expect(result.current.unavailable).toEqual([]);
+  });
+
+  it('rejects a response containing another patient ID', async () => {
+    const patientApi = {
+      getById: vi
+        .fn()
+        .mockResolvedValue({ id: 'patient-b', fullName: 'Wrong patient' }),
+    };
+    const { result } = renderHook(() =>
+      usePatientSummaries(patientApi, ['patient-a']),
+    );
+    await waitFor(() =>
+      expect(result.current.unavailable).toEqual(['patient-a']),
+    );
+    expect(result.current.patients).toEqual({});
+  });
+
+  it('loads real demographics only for patients in the authorized worklist', async () => {
+    const patientApi = {
+      getById: vi.fn().mockResolvedValue({
+        id: 'patient-a',
+        fullName: 'Nguyễn Hoàng Nam',
+        birthDate: '1988-06-14',
+        sex: 'MALE',
+      }),
+    };
+    const { result } = renderHook(() =>
+      usePatientSummaries(patientApi, ['patient-a', 'patient-a']),
+    );
+    await waitFor(() =>
+      expect(result.current.patients['patient-a']?.fullName).toBe(
+        'Nguyễn Hoàng Nam',
+      ),
+    );
+    expect(patientApi.getById).toHaveBeenCalledTimes(1);
+    expect(patientApi.getById).toHaveBeenCalledWith(
+      'patient-a',
+      expect.any(AbortSignal),
+    );
+    expect(patientDemographics(result.current.patients['patient-a'])).toContain(
+      '14/06/1988',
+    );
+  });
+
+  it('does not substitute another patient or invented demographics after a denied read', async () => {
+    const patientApi = {
+      getById: vi
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error('Forbidden'), { status: 403 }),
+        ),
+    };
+    const { result } = renderHook(() =>
+      usePatientSummaries(patientApi, ['patient-a']),
+    );
+    await waitFor(() =>
+      expect(result.current.unavailable).toEqual(['patient-a']),
+    );
+    expect(result.current.patients).toEqual({});
+    expect(patientDemographics()).toBe('');
+    expect(
+      patientDemographics({ id: 'patient-a', birthDate: '2026-02-31' }),
+    ).toBe('');
+  });
+
   it('uses the corrected ticket selection after a definitive start conflict', async () => {
     const client = api();
     vi.mocked(client.start).mockRejectedValueOnce(
