@@ -160,7 +160,7 @@
             }
           }
         },
-        "description": "Doctor worklist includes visits with active Clinical-owned grants. Operation status is returned separately when operationId is supplied."
+        "description": "items/total contain the authenticated doctor's assigned visits. The date filter uses Asia/Ho_Chi_Minh; date/state filters apply only to visits. waitingTickets/waitingTotal separately contain that doctor's WAITING/CALLED ticket snapshots for active patients, paginated with the same page/limit. CALLED appears first; other ordering is deterministic and is not a queue call number. Appointment remains the claim authority."
       }
     },
     "/api/v1/visits/start": {
@@ -2074,6 +2074,70 @@
         ],
         "additionalProperties": false
       },
+      "WaitingTicket": {
+        "type": "object",
+        "properties": {
+          "ticketId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctorUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "departmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ticketType": {
+            "type": "string",
+            "enum": [
+              "FIRST",
+              "RETURN"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "WAITING",
+              "CALLED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "visitId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "ticketId",
+          "appointmentId",
+          "patientId",
+          "doctorId",
+          "doctorUserId",
+          "departmentId",
+          "ticketType",
+          "state",
+          "version"
+        ],
+        "additionalProperties": false
+      },
       "Worklist": {
         "type": "object",
         "properties": {
@@ -2096,12 +2160,23 @@
                 "type": "null"
               }
             ]
+          },
+          "waitingTickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingTicket"
+            }
+          },
+          "waitingTotal": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
           "items",
           "total",
-          "startRequest"
+          "startRequest",
+          "waitingTotal"
         ],
         "additionalProperties": false
       },

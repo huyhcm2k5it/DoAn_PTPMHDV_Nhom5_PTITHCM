@@ -201,9 +201,11 @@ func (q *WorklistQuery) Validate() error {
 }
 
 type Worklist struct {
-	Items        []Visit       `json:"items"`
-	Total        int           `json:"total"`
-	StartRequest *StartRequest `json:"startRequest"`
+	Items          []Visit       `json:"items"`
+	Total          int           `json:"total"`
+	StartRequest   *StartRequest `json:"startRequest"`
+	WaitingTickets []Ticket      `json:"waitingTickets,omitempty"`
+	WaitingTotal   int           `json:"waitingTotal"`
 }
 type Meta struct{ CorrelationID, RequestID string }
 type Envelope struct {

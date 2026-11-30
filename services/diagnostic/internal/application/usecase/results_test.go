@@ -23,7 +23,7 @@ func TestResultLifecycleRequiresIndependentReviewerAndPublishesIdentifiersOnly(t
 	if err := m.Put(ctx, "patient", patient, map[string]any{"ownerUserId": owner, "active": true}); err != nil {
 		t.Fatal(err)
 	}
-	o := domain.Order{ID: domain.NewID(), RequestID: domain.NewID(), VisitID: domain.NewID(), PatientID: patient, State: "SPECIMEN_COLLECTED", Version: 1, Tests: []domain.TestSnapshot{{Code: "CBC", Unit: "g/L", ReferenceRange: "10-20"}}, Specimens: []domain.Specimen{{ID: domain.NewID(), State: "COLLECTED"}}}
+	o := domain.Order{ID: domain.NewID(), RequestID: domain.NewID(), VisitID: domain.NewID(), PatientID: patient, State: "SPECIMEN_COLLECTED", Version: 1, Tests: []domain.TestSnapshot{{Code: "CBC", Name: "Blood count at order time", Unit: "g/L", ReferenceRange: "10-20"}}, Specimens: []domain.Specimen{{ID: domain.NewID(), State: "COLLECTED"}}}
 	m.orders = []domain.Order{o}
 	s := New(m, func() time.Time { return now })
 	p := domain.Principal{UserID: a, ActorType: "STAFF", TokenVersion: 1, Capabilities: []string{"LAB_TECH", "LAB_REVIEW"}, LeaseAction: "DI-007", LeaseExpiresAt: now.Add(time.Second)}
@@ -33,7 +33,7 @@ func TestResultLifecycleRequiresIndependentReviewerAndPublishesIdentifiersOnly(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Items[0].Unit != "g/L" || r.SpecimenID != o.Specimens[0].ID {
+	if r.Items[0].Unit != "g/L" || r.Items[0].TestName != "Blood count at order time" || r.SpecimenID != o.Specimens[0].ID {
 		t.Fatal("missing test snapshot or specimen")
 	}
 	replay, err := s.CreateResult(ctx, p, o.ID, key, in)
@@ -50,6 +50,17 @@ func TestResultLifecycleRequiresIndependentReviewerAndPublishesIdentifiersOnly(t
 		t.Fatalf("self review accepted: %v", err)
 	}
 	p.UserID = b
+	p.LeaseAction = "DI-010"
+	r, err = s.TransitionResult(ctx, p, r.ID, domain.NewID(), "DI-010", r.Version, "  Check the specimen unit  ", domain.ResultMeta{CorrelationID: "test"})
+	if err != nil || r.ReworkReason != "Check the specimen unit" {
+		t.Fatalf("rework reason unavailable: %+v %v", r, err)
+	}
+	p.UserID, p.LeaseAction = a, "DI-009"
+	r, err = s.TransitionResult(ctx, p, r.ID, domain.NewID(), "DI-009", r.Version, "", domain.ResultMeta{CorrelationID: "test"})
+	if err != nil || r.ReworkReason != "" {
+		t.Fatalf("resubmission retained obsolete reason: %+v %v", r, err)
+	}
+	p.UserID, p.LeaseAction = b, "DI-011"
 	r, err = s.TransitionResult(ctx, p, r.ID, domain.NewID(), "DI-011", r.Version, "", domain.ResultMeta{CorrelationID: "test"})
 	if err != nil {
 		t.Fatal(err)

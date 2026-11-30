@@ -78,6 +78,7 @@ function createPatientsController(dependencies) {
             : req.authContext,
           patientId: req.params.patientId,
           authorizeScopedRead: dependencies.authorizeScopedRead,
+          authorization: req.get('authorization'),
         });
         res.status(200).json({
           data: { patient },

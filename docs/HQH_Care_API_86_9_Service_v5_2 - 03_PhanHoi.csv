@@ -213,7 +213,7 @@ AP-019,400,Lỗi,VALIDATION_ERROR,"VALIDATION_ERROR: Request sai kiểu, thiếu
 AP-019,401,Lỗi,UNAUTHENTICATED,UNAUTHENTICATED: Thiếu hoặc hết hạn thông tin xác thực.,ErrorResponse
 AP-019,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có quyền trên tài nguyên.,ErrorResponse
 AP-019,503,Lỗi,SERVICE_UNAVAILABLE,SERVICE_UNAVAILABLE: Dependency hoặc projection cần thiết chưa sẵn sàng; không xác nhận nghiệp vụ thành công.,ErrorResponse
-CL-001,200,Thành công,,Hoàn tất thao tác danh sách lượt bác sĩ. Kết quả nằm trong data; meta.correlationId dùng để truy vết yêu cầu.,"items: Visit[], total: integer:int32, startRequest: StartRequestStatus"
+CL-001,200,Thành công,,Danh sách riêng bác sĩ: items/total là lượt đã nhận; waitingTickets/waitingTotal là vé WAITING/CALLED đã đồng bộ. Appointment xác nhận nhận vé. Thứ tự dòng không phải số gọi khám.,"items: Visit[], total: integer:int32, startRequest: StartRequestStatus|null, waitingTickets?: WaitingTicket[], waitingTotal: integer:int32"
 CL-001,400,Lỗi,VALIDATION_ERROR,"VALIDATION_ERROR: Request sai kiểu, thiếu trường hoặc vi phạm ràng buộc đầu vào.",ErrorResponse
 CL-001,401,Lỗi,UNAUTHENTICATED,UNAUTHENTICATED: Thiếu hoặc hết hạn thông tin xác thực.,ErrorResponse
 CL-001,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có quyền trên tài nguyên.,ErrorResponse
@@ -369,7 +369,7 @@ DI-012,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có
 DI-012,404,Lỗi,NOT_FOUND,NOT_FOUND: Tài nguyên không tồn tại hoặc không được phép thấy.,ErrorResponse
 DI-012,409,Lỗi,"STATE_CONFLICT, IDEMPOTENCY_CONFLICT",Trạng thái hoặc phiên bản đã đổi; tải lại dữ liệu trước khi tạo ý định mới.,ErrorResponse
 DI-012,503,Lỗi,SERVICE_UNAVAILABLE,SERVICE_UNAVAILABLE: Dependency hoặc projection cần thiết chưa sẵn sàng; không xác nhận nghiệp vụ thành công.,ErrorResponse
-DI-013,200,Thành công,,Hoàn tất thao tác kết quả đã công bố. Kết quả nằm trong data; meta.correlationId dùng để truy vết yêu cầu.,"items: LabResult[], total: integer:int32"
+DI-013,200,Thành công,,"Kết quả đã công bố. items[].items[].testName tùy chọn lấy từ snapshot chỉ định; không tra tên hiện tại từ Catalog. meta.correlationId dùng để truy vết.","items: LabResult[], total: integer:int32"
 DI-013,400,Lỗi,VALIDATION_ERROR,"VALIDATION_ERROR: Request sai kiểu, thiếu trường hoặc vi phạm ràng buộc đầu vào.",ErrorResponse
 DI-013,401,Lỗi,"UNAUTHENTICATED, AUTHZ_LEASE_EXPIRED",Access token hoặc lease không hợp lệ/hết hạn; lấy lease mới khi cần.,ErrorResponse
 DI-013,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có quyền trên tài nguyên.,ErrorResponse

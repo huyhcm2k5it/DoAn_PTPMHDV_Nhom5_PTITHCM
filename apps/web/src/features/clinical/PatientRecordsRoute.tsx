@@ -81,7 +81,7 @@ export function PatientRecordsRoute({
             {patient ? `${patient.fullName} · ` : ''}
             {kind === 'results'
               ? 'Chỉ hiển thị kết quả đã được duyệt và công bố.'
-              : 'Chỉ hiển thị toa FINAL, không chỉnh sửa nội dung đã ký.'}
+              : 'Xem lại thuốc, liều dùng và lời dặn trên toa đã ký.'}
           </p>
         </div>
       </header>
@@ -167,7 +167,7 @@ export function PatientRecordsRoute({
                 <h2>
                   {kind === 'results'
                     ? 'Thông tin công bố'
-                    : 'Xác thực toa thuốc'}
+                    : 'Thông tin toa thuốc'}
                 </h2>
                 <strong>{patient.fullName}</strong>
                 <p>
@@ -187,14 +187,6 @@ export function PatientRecordsRoute({
                 <Link className="huy-button secondary" to={appointments}>
                   Quay lại lịch khám
                 </Link>
-                {kind === 'records' && (
-                  <Link
-                    className="huy-button secondary"
-                    to="/patient/medications"
-                  >
-                    Xem trạng thái cấp thuốc
-                  </Link>
-                )}
               </aside>
             </div>
           )}

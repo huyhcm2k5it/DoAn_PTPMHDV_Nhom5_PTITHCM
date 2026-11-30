@@ -6,6 +6,7 @@ async function getPatient({
   authContext,
   patientId,
   authorizeScopedRead,
+  authorization,
 }) {
   if (!UUID.test(patientId))
     throw new ApiError(400, 'VALIDATION_ERROR', 'patientId must be a UUID.');
@@ -16,7 +17,11 @@ async function getPatient({
     typeof authorizeScopedRead === 'function'
   )
     try {
-      allowed = await authorizeScopedRead({ authContext, patientId });
+      allowed = await authorizeScopedRead({
+        authContext,
+        patientId,
+        authorization,
+      });
     } catch (error) {
       if (error instanceof ApiError && error.status === 503) throw error;
       throw new ApiError(

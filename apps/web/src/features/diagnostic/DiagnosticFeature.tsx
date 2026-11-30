@@ -10,6 +10,11 @@ import type {
 } from './types';
 import type { PatientSummary } from '../clinical/types';
 import {
+  usePatientSummaries,
+  patientDemographics,
+  type PatientReader,
+} from '../clinical/usePatientSummaries';
+import {
   ConfirmDialog,
   Empty,
   Loading,
@@ -34,10 +39,12 @@ export function DiagnosticFeature({
   api,
   session,
   patients,
+  patientApi,
 }: {
   api: DiagnosticApi;
   session?: DiagnosticSession;
   patients?: Record<string, PatientSummary>;
+  patientApi?: PatientReader;
 }) {
   if (
     !session ||
@@ -68,6 +75,7 @@ export function DiagnosticFeature({
       api={api}
       session={session}
       patients={patients}
+      patientApi={patientApi}
     />
   );
 }
@@ -75,11 +83,13 @@ export function DiagnosticFeature({
 function Queue({
   api,
   session,
-  patients,
+  patients: suppliedPatients,
+  patientApi,
 }: {
   api: DiagnosticApi;
   session: DiagnosticSession;
   patients?: Record<string, PatientSummary>;
+  patientApi?: PatientReader;
 }) {
   const [pending, setPending] = useState(false);
   const [state, setState] = useState(''),
@@ -89,6 +99,12 @@ function Queue({
     [query, setQuery] = useState('');
   const [list, setList] = useState<{ items: DiagnosticOrder[]; total: number }>(
     { items: [], total: 0 },
+  );
+  const { patients } = usePatientSummaries(
+    patientApi,
+    list.items.map((order) => order.patientId),
+    suppliedPatients,
+    reload,
   );
   const [loading, setLoading] = useState(true),
     [error, setError] = useState<unknown>(),
@@ -153,7 +169,9 @@ function Queue({
           Trạng thái xét nghiệm
           <select
             value={state}
+            disabled={dirty || pending}
             onChange={(e) => {
+              setSelected('');
               setState(e.target.value);
               setPage(1);
             }}
@@ -182,7 +200,7 @@ function Queue({
       <div className="huy-diagnostic-grid">
         <aside className="huy-paper huy-queue">
           <div className="huy-section-title">
-            <h2>Mẫu bệnh phẩm</h2>
+            <h2>Chỉ định xét nghiệm</h2>
             <span className="huy-count">{list.total}</span>
           </div>
           <label>
@@ -192,7 +210,7 @@ function Queue({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm mã chỉ định / hồ sơ trong trang…"
+                placeholder="Tìm tên / mã chỉ định trong trang…"
               />
             </div>
           </label>
@@ -248,16 +266,22 @@ function Queue({
           <nav className="huy-pagination" aria-label="Phân trang xét nghiệm">
             <button
               type="button"
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((n) => n - 1)}
+              disabled={page <= 1 || loading || dirty || pending}
+              onClick={() => {
+                setSelected('');
+                setPage((n) => n - 1);
+              }}
             >
               Trước
             </button>
             <span>Trang {page}</span>
             <button
               type="button"
-              disabled={page * 20 >= list.total || loading}
-              onClick={() => setPage((n) => n + 1)}
+              disabled={page * 20 >= list.total || loading || dirty || pending}
+              onClick={() => {
+                setSelected('');
+                setPage((n) => n + 1);
+              }}
             >
               Sau
             </button>
@@ -328,6 +352,7 @@ function Order({
   const [barcode, setBarcode] = useState(''),
     [reason, setReason] = useState(''),
     [rejecting, setRejecting] = useState<Specimen | null>(null);
+  const [confirmedSample, setConfirmedSample] = useState<Specimen>();
   const mutation = useMutation();
   const [resultDirty, setResultDirty] = useState(false);
   const [resultPending, setResultPending] = useState(false);
@@ -404,6 +429,13 @@ function Order({
       </section>
     );
   const order = detail.order;
+  const refreshingSample =
+    confirmedSample &&
+    !detail.specimens.some(
+      (sample) =>
+        sample.id === confirmedSample.id &&
+        sample.version >= confirmedSample.version,
+    );
   const canCollect = session.capabilities.includes('LAB_TECH');
   const paid = order.chargeState === 'PAID';
   const collected = detail.specimens.at(-1);
@@ -419,7 +451,8 @@ function Order({
     mutation.perform(
       (key) =>
         recollect ? api.recollect(id, input, key) : api.collect(id, input, key),
-      () => {
+      ({ specimen }) => {
+        setConfirmedSample(specimen);
         setBarcode('');
         update();
       },
@@ -442,8 +475,8 @@ function Order({
           </h2>
           <p className="huy-muted">
             {patient?.fullName || 'Hồ sơ ' + shortId(order.patientId)}
-            {patient?.birthDate
-              ? ' · ' + new Date(patient.birthDate).toLocaleDateString('vi-VN')
+            {patientDemographics(patient)
+              ? ' · ' + patientDemographics(patient)
               : ''}
           </p>
         </div>
@@ -452,16 +485,25 @@ function Order({
             'huy-badge ' + (order.state === 'PUBLISHED' ? 'success' : 'warning')
           }
         >
-          {orderLabels[order.state] ?? order.state}
+          {refreshingSample
+            ? confirmedSample.state === 'REJECTED'
+              ? 'Cần lấy lại mẫu'
+              : 'Đã lấy mẫu'
+            : (orderLabels[order.state] ?? order.state)}
         </span>
       </header>
       {error !== undefined && (
         <Notice tone="error">
-          {diagnosticMessage(error)} Trạng thái đang hiển thị là lần xác nhận
-          gần nhất.
+          {diagnosticMessage(error)}{' '}
+          <button type="button" onClick={() => setReload((n) => n + 1)}>
+            Tải lại chi tiết
+          </button>
         </Notice>
       )}
       {mutation.notice && <Notice tone="success">{mutation.notice}</Notice>}
+      {refreshingSample && (
+        <Notice>Đang đồng bộ chi tiết mẫu đã ghi nhận.</Notice>
+      )}
       {mutation.error !== undefined && (
         <Notice tone="error">
           {diagnosticMessage(mutation.error)}
@@ -522,7 +564,8 @@ function Order({
           )}
         </Notice>
       )}
-      {canCollect &&
+      {!refreshingSample &&
+        canCollect &&
         paid &&
         ['PAID', 'SPECIMEN_REJECTED'].includes(order.state) && (
           <section className="huy-sample-form">
@@ -569,7 +612,8 @@ function Order({
                 </p>
                 {specimen.reasonCode && <p>Lý do {specimen.reasonCode}</p>}
               </div>
-              {canCollect &&
+              {!refreshingSample &&
+                canCollect &&
                 specimen.id === collected?.id &&
                 specimen.state === 'COLLECTED' &&
                 !result &&
@@ -587,20 +631,21 @@ function Order({
           ))}
         </details>
       )}
-      {(order.state === 'SPECIMEN_COLLECTED' ||
-        order.state === 'PUBLISHED') && (
-        <ResultEditor
-          key={id}
-          api={api}
-          order={order}
-          result={result}
-          session={session}
-          onChanged={update}
-          onDirty={setResultDirty}
-          onPending={setResultPending}
-          unavailable={!!error || mutation.locked}
-        />
-      )}
+      {!refreshingSample &&
+        (order.state === 'SPECIMEN_COLLECTED' ||
+          order.state === 'PUBLISHED') && (
+          <ResultEditor
+            key={id}
+            api={api}
+            order={order}
+            result={result}
+            session={session}
+            onChanged={update}
+            onDirty={setResultDirty}
+            onPending={setResultPending}
+            unavailable={!!error || mutation.locked}
+          />
+        )}
       {rejecting && (
         <ConfirmDialog
           title="Từ chối mẫu bệnh phẩm?"
@@ -616,7 +661,8 @@ function Order({
             setRejecting(null);
             mutation.perform(
               (key) => api.reject(specimen.id, input, key),
-              () => {
+              ({ specimen: savedSpecimen }) => {
+                setConfirmedSample(savedSpecimen);
                 setReason('');
                 update();
               },

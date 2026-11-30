@@ -59,6 +59,20 @@ export type Worklist = {
   items: Visit[];
   total: number;
   startRequest: StartResult | null;
+  waitingTickets?: WaitingTicket[];
+  waitingTotal?: number;
+};
+export type WaitingTicket = {
+  ticketId: string;
+  appointmentId: string;
+  patientId: string;
+  doctorId: string;
+  doctorUserId: string;
+  departmentId: string;
+  ticketType: 'FIRST' | 'RETURN';
+  state: 'WAITING' | 'CALLED';
+  version: number;
+  visitId?: string;
 };
 export type DraftInput = {
   symptoms: string;

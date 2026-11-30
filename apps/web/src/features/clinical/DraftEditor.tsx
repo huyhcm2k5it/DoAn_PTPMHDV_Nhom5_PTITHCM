@@ -118,27 +118,34 @@ export function DraftEditor({
             ['assessment', 'Đánh giá lâm sàng', 3],
             ['diagnosis', 'Chẩn đoán', 2],
           ] as const
-        ).map(([name, label, rows]) => (
-          <label key={name}>
-            {label}
-            <textarea
-              aria-label={label}
-              value={fields[name]}
-              rows={rows}
-              maxLength={10000}
-              disabled={signed || mutation.locked}
-              onChange={(e) => {
-                setFields({ ...fields, [name]: e.target.value });
-                setDirty(true);
-              }}
-              placeholder={
-                signed
-                  ? 'Chưa ghi nhận'
-                  : `Nhập ${label.toLocaleLowerCase('vi-VN')}…`
-              }
-            />
-          </label>
-        ))}
+        ).map(([name, label, rows]) =>
+          signed ? (
+            <div key={name} className="huy-note-readonly">
+              <h3>{label}</h3>
+              <p>{fields[name] || 'Chưa ghi nhận'}</p>
+            </div>
+          ) : (
+            <label key={name}>
+              {label}
+              <textarea
+                aria-label={label}
+                value={fields[name]}
+                rows={rows}
+                maxLength={10000}
+                disabled={signed || mutation.locked}
+                onChange={(e) => {
+                  setFields({ ...fields, [name]: e.target.value });
+                  setDirty(true);
+                }}
+                placeholder={
+                  signed
+                    ? 'Chưa ghi nhận'
+                    : `Nhập ${label.toLocaleLowerCase('vi-VN')}…`
+                }
+              />
+            </label>
+          ),
+        )}
       </div>
       <footer className="huy-exam-actions">
         <small>
@@ -162,7 +169,7 @@ export function DraftEditor({
             disabled={mutation.locked}
             onClick={() => (dirty ? save(true) : onContinue())}
           >
-            Tiếp tục chỉ định
+            {signed ? 'Xem chỉ định và toa thuốc' : 'Tiếp tục chỉ định'}
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>

@@ -216,6 +216,9 @@ export function ResultEditor({
       )}
       {current?.state === 'REWORK' && (
         <Notice tone="warning">
+          {current.reworkReason && (
+            <p>Lý do yêu cầu làm lại: {current.reworkReason}</p>
+          )}
           Kết quả cần làm lại. Cập nhật và lưu nháp trước khi gửi duyệt lại.
         </Notice>
       )}

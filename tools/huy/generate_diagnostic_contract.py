@@ -23,7 +23,7 @@ schemas['Order'] = obj({'id':uuid,'requestId':uuid,'visitId':uuid,'patientId':uu
     ['id','requestId','visitId','patientId','doctorId','state','lifecycleState','version','sourceRevision','chargeState',
      'amountVnd','snapshotHash','linesSnapshot','tests','createdAt'])
 schemas['List'] = obj({'items':{'type':'array','items':ref('Order')},'total':{'type':'integer','minimum':0}})
-schemas['LabResultItem'] = obj({'id':uuid,'testCode':{'type':'string','minLength':1,'maxLength':100},
+schemas['LabResultItem'] = obj({'id':uuid,'testName':text,'testCode':{'type':'string','minLength':1,'maxLength':100},
     'valueText':{'type':'string','minLength':1,'maxLength':2000},'unit':{'type':'string','maxLength':100},
     'referenceRange':{'type':'string','maxLength':200},'flag':{'type':'string','maxLength':100}},
     ['id','testCode','valueText'])
@@ -33,7 +33,7 @@ schemas['LabResultItemInput'] = obj({'testCode':{'type':'string','minLength':1,'
     ['testCode','valueText'])
 schemas['Result'] = obj({'id':uuid,'orderId':uuid,'specimenId':uuid,'revision':version,
     'state':{'enum':['DRAFT','REVIEW','REWORK','PUBLISHED']},'enteredBy':uuid,
-    'submittedAt':date_time,'publishedAt':date_time,'version':version,
+    'submittedAt':date_time,'publishedAt':date_time,'version':version,'reworkReason':{'type':'string','maxLength':2000},
     'items':{'type':'array','items':ref('LabResultItem')}},
     ['id','orderId','specimenId','revision','state','enteredBy','version','items'])
 schemas['Detail'] = obj({'order':ref('Order'),'specimens':{'type':'array','items':ref('Specimen')},

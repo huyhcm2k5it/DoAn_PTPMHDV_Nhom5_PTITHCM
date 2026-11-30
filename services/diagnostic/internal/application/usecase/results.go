@@ -158,7 +158,7 @@ func resultItems(in []domain.ResultItemInput, tests []domain.TestSnapshot) ([]do
 		x.Unit = test.Unit
 		x.ReferenceRange = test.ReferenceRange
 		seen[x.TestCode] = true
-		out = append(out, domain.ResultItem{ID: domain.NewID(), ResultItemInput: x})
+		out = append(out, domain.ResultItem{ID: domain.NewID(), TestName: test.Name, ResultItemInput: x})
 	}
 	return out, nil
 }
@@ -295,6 +295,7 @@ func (s *Service) TransitionResult(ctx context.Context, p domain.Principal, id, 
 				return domain.Fail("STATE_CONFLICT", "Complete draft required")
 			}
 			r.Result.State = "REVIEW"
+			r.Result.ReworkReason = ""
 			r.Result.SubmittedAt = &now
 			if !domain.Has(r.Contributors, domain.ID(p.UserID)) {
 				r.Contributors = append(r.Contributors, domain.ID(p.UserID))
@@ -308,6 +309,7 @@ func (s *Service) TransitionResult(ctx context.Context, p domain.Principal, id, 
 			}
 			if action == "DI-010" {
 				r.Result.State = "REWORK"
+				r.Result.ReworkReason = strings.TrimSpace(reason)
 			} else {
 				r.Result.State = "PUBLISHED"
 				r.Result.PublishedAt = &now

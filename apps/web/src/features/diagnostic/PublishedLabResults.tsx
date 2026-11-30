@@ -143,7 +143,17 @@ export function ResultTable({ result }: { result: LabResult }) {
         <tbody>
           {result.items.map((item) => (
             <tr key={item.id || item.testCode}>
-              <td>{item.testCode}</td>
+              <td>
+                {item.testName ? (
+                  <>
+                    <strong>{item.testName}</strong>
+                    <br />
+                    <small>{item.testCode}</small>
+                  </>
+                ) : (
+                  item.testCode
+                )}
+              </td>
               <td
                 className={
                   item.flag && item.flag !== 'NORMAL' ? 'huy-abnormal' : ''

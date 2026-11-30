@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { CatalogPage } from '../src/features/catalog/CatalogPage';
 import { PriceForm } from '../src/features/catalog/PriceForm';
+import { PriceVersionsPage } from '../src/features/catalog/PriceVersionsPage';
 import { ApiError } from '../src/features/catalog/api';
 import type { CatalogApi, MedicalService } from '../src/features/catalog/types';
 afterEach(() => {
@@ -41,6 +42,31 @@ function api(): CatalogApi {
   };
 }
 describe('W03 catalog', () => {
+  it('loads price history without requesting hidden creation catalogs, then loads them on demand', async () => {
+    const service = api();
+    service.priceHistory = vi.fn().mockResolvedValue({ items: [], total: 0 });
+    render(
+      <PriceVersionsPage
+        api={service}
+        session={{ actorType: 'STAFF', capabilities: ['ADMIN'] }}
+      />,
+    );
+    await screen.findByText('Chưa có phiên bản giá phù hợp.');
+    expect(service.services).not.toHaveBeenCalled();
+    expect(service.medicines).not.toHaveBeenCalled();
+    expect(service.labTests).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo phiên bản giá' }));
+    await screen.findByRole('form', { name: 'Tạo phiên bản giá' });
+    expect(service.services).toHaveBeenCalledTimes(1);
+    expect(service.medicines).toHaveBeenCalledTimes(1);
+    expect(service.labTests).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng biểu mẫu' }));
+    expect(
+      screen.queryByRole('form', { name: 'Tạo phiên bản giá' }),
+    ).toBeNull();
+    expect(service.priceHistory).toHaveBeenCalledTimes(1);
+  });
   it('shows loading, real empty states, unavailable price and no public staff controls', async () => {
     render(<CatalogPage api={api()} />);
     expect(screen.getByRole('status').textContent).toContain('Đang tải');
