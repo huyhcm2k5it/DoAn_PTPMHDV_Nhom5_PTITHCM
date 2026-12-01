@@ -28,21 +28,19 @@ function createApp({
       async (req, res) => {
         const patientId = uuid(req.params.patientId, 'patientId');
         const [prescription, access] = await Promise.all([
-          connection
-            .collection('prescription_projection')
-            .findOne(
-              {
-                patientId,
-                $or: [
-                  { state: 'FINAL' },
-                  {
-                    state: { $exists: false },
-                    sourceEventId: { $exists: true },
-                  },
-                ],
-              },
-              { projection: { _id: 1 } },
-            ),
+          connection.collection('prescription_projection').findOne(
+            {
+              patientId,
+              $or: [
+                { state: 'FINAL' },
+                {
+                  state: { $exists: false },
+                  sourceEventId: { $exists: true },
+                },
+              ],
+            },
+            { projection: { _id: 1 } },
+          ),
           connection
             .collection('patient_access_projection')
             .findOne({ patientId, active: true }, { projection: { _id: 1 } }),
