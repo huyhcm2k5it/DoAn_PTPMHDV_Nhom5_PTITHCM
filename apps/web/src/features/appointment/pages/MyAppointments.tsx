@@ -279,18 +279,21 @@ export function MyAppointments({
                   </p>
                   <p>{formatAppointmentTime(item.appointment?.startAt)}</p>
                 </div>
-                <Link
-                  className="text-link"
-                  to={`/patient/appointments/${encodeURIComponent(item.appointmentId)}${detailQuery}`}
-                >
-                  Xem chi tiết
-                </Link>
-                <button
-                  className="button button-primary"
-                  onClick={() => setSelectedId(item.appointmentId)}
-                >
-                  Xem vé khám
-                </button>
+                <div className="appointment-card-actions">
+                  <Link
+                    className="button button-primary"
+                    to={`/patient/appointments/${encodeURIComponent(item.appointmentId)}${detailQuery}`}
+                  >
+                    Xem chi tiết
+                  </Link>
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => setSelectedId(item.appointmentId)}
+                  >
+                    Xem vé khám
+                  </button>
+                </div>
               </article>
             ))}
           </div>

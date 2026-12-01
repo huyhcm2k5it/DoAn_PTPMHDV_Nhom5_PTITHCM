@@ -8,10 +8,12 @@ export function AppointmentIdentity({
   appointment,
   labels,
   patientApi,
+  detailsId,
 }: {
   appointment?: Record<string, unknown>;
   labels: ReturnType<typeof useAppointmentCatalog>;
   patientApi?: PatientApi;
+  detailsId?: string;
 }) {
   const patientId =
     typeof appointment?.patientId === 'string' ? appointment.patientId : '';
@@ -69,7 +71,7 @@ export function AppointmentIdentity({
           onRetry={() => setRetry((x) => x + 1)}
         />
       )}
-      <dl className="detail-grid">
+      <dl className="detail-grid" id={detailsId}>
         <div>
           <dt>Bác sĩ phụ trách</dt>
           <dd>{doctor?.displayName ?? 'Chưa tải được tên bác sĩ'}</dd>
