@@ -2,6 +2,19 @@
 
 Owner: Quân. Node.js 24, Express 5, Mongoose 9, JavaScript CommonJS.
 
+## Patient identity for dispensing
+
+Patient calls `GET /internal/patients/:patientId/care-access` on Pharmacy using
+the verified user's bearer token. Pharmacy checks current PHARMACY access,
+a finalized prescription projection for the exact patient, and active patient
+access. The response contains only `data.allowed`; it never returns a profile.
+The same finalized evidence used by PH-003 supports existing normalized rows
+whose FINAL state is reconstructed from their trusted source event.
+
+Configure Patient's `CARE_PHARMACY_BASE_URL` (provided by Compose). PT-004 then
+returns only ID, name, birth date and sex; failures remain denied/unavailable.
+The internal endpoint is not exposed by Gateway and does not add a public API.
+
 ## Implemented
 
 - PH-001..008: stock/receipts, FINAL prescription queue/detail, atomic full-prescription hold,

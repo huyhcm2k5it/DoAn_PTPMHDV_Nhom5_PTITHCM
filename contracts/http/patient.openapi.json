@@ -520,8 +520,8 @@
     "/api/v1/patients/{patientId}": {
       "get": {
         "operationId": "PT_004",
-        "summary": "Owner and RECEPTION retain full profile reads; DOCTOR/LAB receive only identity fields after trusted patient-specific care authorization.",
-        "x-actor-policy": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]; DOCTOR/LAB require verified patient-specific care access",
+        "summary": "Owner and RECEPTION retain full profile reads; authorized DOCTOR/LAB/PHARMACY receive only patient identity fields.",
+        "x-actor-policy": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]/STAFF[PHARMACY]; DOCTOR/LAB/PHARMACY require verified patient-specific care access",
         "security": [
           {
             "BearerAuth": []
@@ -541,7 +541,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Full Patient for owner/RECEPTION; minimal PatientSummary for care-authorized DOCTOR/LAB, in data.patient.",
+            "description": "Full Patient for owner/RECEPTION; minimal PatientSummary for care-authorized DOCTOR/LAB/PHARMACY, in data.patient.",
             "content": {
               "application/json": {
                 "schema": {
@@ -645,7 +645,7 @@
             ]
           }
         },
-        "description": "DOCTOR and LAB must have current Identity access and a trusted Clinical/Diagnostic care authorization for this patient. Missing verifier/evidence or verification failure returns 503; explicit denial/revocation returns 403. A role, token scope or client header alone is insufficient. Runtime care authorization awaits the Huy integration; no HTTP inter-service chain is introduced."
+        "description": "DOCTOR, LAB and PHARMACY must have current Identity access and trusted authorization for the exact patient from Clinical, Diagnostic or Pharmacy respectively. Pharmacy additionally requires a finalized prescription and active patient access. Missing verifier/configuration or verification failure returns 503; explicit denial/revocation returns 403. A role, token scope or client header alone is insufficient. Runtime forwards the verified bearer through one bounded read-only HTTP authorization hop."
       },
       "patch": {
         "operationId": "PT_005",

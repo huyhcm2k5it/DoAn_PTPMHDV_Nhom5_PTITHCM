@@ -1,5 +1,11 @@
 import { appointmentLabels, formatAppointmentTime } from '../display';
 import { useRef, useState } from 'react';
+import type { PatientApi } from '../../patient/types';
+import type { CatalogApi } from '../../catalog/types';
+import { useAppointmentCatalog } from '../useAppointmentCatalog';
+import { AppointmentIdentity } from '../AppointmentIdentity';
+import { safePatientReturnTo } from '../../../shared/patientNavigation';
+import { chargeLabels, chargeSyncLabels } from '../display';
 import {
   Link,
   useNavigate,
@@ -27,14 +33,19 @@ export function AppointmentDetail({
   api,
   mode,
   records,
+  patientApi,
+  catalog,
 }: {
   api: AppointmentApi;
+  patientApi?: PatientApi;
+  catalog?: CatalogApi;
   mode?: 'reschedule' | 'cancel';
   records?: { clinical: ClinicalApi; diagnostic: DiagnosticApi };
 }) {
+  const labels = useAppointmentCatalog(catalog);
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const requestedBack = params.get('returnTo');
+  const requestedBack = safePatientReturnTo(params.get('returnTo'));
   const back = requestedBack?.startsWith('/patient/appointments?')
     ? requestedBack
     : '/patient/appointments';
@@ -129,7 +140,7 @@ export function AppointmentDetail({
           JSON.stringify([appointmentId, 'cancel', reasonCode, version]),
         ),
       );
-      navigate(detailPath, { replace: true });
+      navigate(detailPath + '?' + context, { replace: true });
       retry();
     } catch (caught) {
       setActionError(caught);
@@ -150,7 +161,7 @@ export function AppointmentDetail({
           JSON.stringify([appointmentId, 'reschedule', newSlotId, version]),
         ),
       );
-      navigate(detailPath, { replace: true });
+      navigate(detailPath + '?' + context, { replace: true });
       retry();
     } catch (caught) {
       setActionError(caught);
@@ -174,8 +185,7 @@ export function AppointmentDetail({
                 ? 'Đổi lịch khám'
                 : 'Chi tiết lịch khám'}
           </h1>
-          <p>{data.appointmentId}</p>
-          <p>Theo dõi trạng thái do Appointment/Billing xác nhận.</p>
+          <p>Mã lịch #{data.appointmentId.slice(0, 8).toUpperCase()}</p>
         </div>
         <span
           className="status-pill"
@@ -184,6 +194,11 @@ export function AppointmentDetail({
           {appointmentLabels[appointmentState] ?? appointmentState}
         </span>
       </div>
+      <AppointmentIdentity
+        appointment={appointment}
+        labels={labels}
+        patientApi={patientApi}
+      />
       {!mode && records && patientId && (
         <nav className="quan-record-tabs" aria-label="Nội dung lịch khám">
           <Link
@@ -217,36 +232,45 @@ export function AppointmentDetail({
         />
       ) : (
         <>
-          <dl className="detail-grid state-card">
-            <div>
-              <dt>Thời gian khám</dt>
-              <dd>{formatAppointmentTime(appointment.startAt)}</dd>
-            </div>
-            <div>
-              <dt>Đồng bộ phí</dt>
-              <dd>
-                {(typeof data.chargeSync === 'object'
-                  ? data.chargeSync?.state
-                  : data.chargeSync) ?? 'PENDING'}
-              </dd>
-            </div>
-            <div>
-              <dt>Trạng thái phí</dt>
-              <dd>{data.chargeStatus ?? 'PENDING'}</dd>
-            </div>
-            <div>
-              <dt>Trạng thái hoàn</dt>
-              <dd>
-                {appointmentState === 'CANCELLED'
-                  ? refundLabel
-                  : 'Chưa phát sinh'}
-              </dd>
-            </div>
-            <div>
-              <dt>Mã hồ sơ</dt>
-              <dd>{String(appointment.patientId ?? 'Chưa có')}</dd>
-            </div>
-          </dl>
+          <section className="state-card appointment-payment">
+            <h2>Thời gian và thanh toán</h2>
+            <dl className="detail-grid">
+              <div>
+                <dt>Thời gian khám</dt>
+                <dd>{formatAppointmentTime(appointment.startAt)}</dd>
+              </div>
+              <div>
+                <dt>Đồng bộ phí</dt>
+                <dd>
+                  {chargeSyncLabels[
+                    typeof data.chargeSync === 'object'
+                      ? data.chargeSync?.state
+                      : (data.chargeSync ?? 'PENDING')
+                  ] ?? 'Đang kiểm tra đồng bộ'}
+                </dd>
+              </div>
+              <div>
+                <dt>Trạng thái phí</dt>
+                <dd>
+                  {chargeLabels[data.chargeStatus ?? 'PENDING'] ??
+                    'Đang kiểm tra thanh toán'}
+                </dd>
+              </div>
+              <div>
+                <dt>Trạng thái hoàn</dt>
+                <dd>
+                  {appointmentState === 'CANCELLED'
+                    ? refundLabel
+                    : 'Chưa phát sinh'}
+                </dd>
+              </div>
+            </dl>
+            <details className="appointment-reference">
+              <summary>Mã đối chiếu lịch và hồ sơ</summary>
+              <p>Mã lịch: {data.appointmentId}</p>
+              <p>Mã hồ sơ: {String(appointment.patientId ?? 'Chưa có')}</p>
+            </details>
+          </section>
           {appointmentState === 'CANCELLED' &&
             ['PENDING_SYNC', 'REQUESTED', 'FAILED'].includes(refund) && (
               <button

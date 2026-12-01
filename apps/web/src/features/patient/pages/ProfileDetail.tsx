@@ -4,6 +4,7 @@ import type { PatientApi, PatientProfile } from '../types';
 import { Loading } from '../../../shared/ui/Loading';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import '../patient.css';
+import { formatBirthDate, sexLabel } from '../display';
 
 export function ProfileDetail({
   api,
@@ -73,11 +74,11 @@ export function ProfileDetail({
           <dl className="detail-grid">
             <div>
               <dt>Ngày sinh</dt>
-              <dd>{state.data.birthDate}</dd>
+              <dd>{formatBirthDate(state.data.birthDate)}</dd>
             </div>
             <div>
               <dt>Giới tính</dt>
-              <dd>{state.data.sex || 'Chưa cập nhật'}</dd>
+              <dd>{sexLabel(state.data.sex)}</dd>
             </div>
             <div>
               <dt>Quan hệ</dt>

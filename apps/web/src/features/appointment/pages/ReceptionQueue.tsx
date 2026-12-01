@@ -1,12 +1,15 @@
 import { useSearchParams } from 'react-router-dom';
 import type { PatientApi, PatientProfile } from '../../patient/types';
-import type { CatalogApi, Doctor } from '../../catalog/types';
+import type { CatalogApi } from '../../catalog/types';
 import { formatAppointmentTime } from '../display';
 import { AvailableSlots } from './AvailableSlots';
 import { useEffect, useRef, useState } from 'react';
 import type { AppointmentApi, AppointmentSummary, QueueTicket } from '../types';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import { Loading } from '../../../shared/ui/Loading';
+import { formatBirthDate, sexLabel } from '../../patient/display';
+import { appointmentLabels } from '../display';
+import { ReceptionWaitingQueue } from './ReceptionWaitingQueue';
 
 export function ReceptionQueue({
   api,
@@ -28,99 +31,8 @@ export function ReceptionQueue({
   const [checkKey, setCheckKey] = useState<string>();
   const lookupLock = useRef(false);
   const queueVisible = tab === 'r04' || tab === 'r05';
-  const [items, setItems] = useState<QueueTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<unknown>();
-  const [handoff, setHandoff] = useState('');
-  const callIntent = useRef<
-    { ticketType: QueueTicket['ticketType']; key: string } | undefined
-  >(undefined);
-  const [doctorId, setDoctorId] = useState('');
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [doctorError, setDoctorError] = useState<unknown>();
-  useEffect(() => {
-    if (!catalog) return;
-    const c = new AbortController();
-    async function load() {
-      const all: Doctor[] = [];
-      for (let p = 1; ; p++) {
-        const result = await catalog!.doctors('', p, c.signal);
-        all.push(...result.items);
-        if (!result.items.length || p * 20 >= result.total) break;
-      }
-      if (!c.signal.aborted)
-        setDoctors(all.filter((x) => x.status === 'ACTIVE'));
-    }
-    load().catch((e) => {
-      if (!c.signal.aborted) setDoctorError(e);
-    });
-    return () => c.abort();
-  }, [catalog]);
-  const [ticketType, setTicketType] = useState<'FIRST' | 'RETURN'>('FIRST');
-  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!queueVisible || !api.listQueue) return;
-    const controller = new AbortController();
-    setLoading(true);
-    setError(undefined);
-    api
-      .listQueue?.(
-        { ticketType, ...(doctorId ? { doctorId } : {}) },
-        controller.signal,
-      )
-      .then(
-        (data) => {
-          if (!controller.signal.aborted) setItems(data.items);
-        },
-        (error) => {
-          if (!controller.signal.aborted) setError(error);
-        },
-      )
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [api, ticketType, reload, queueVisible, doctorId]);
-  async function callNext() {
-    if (busy || !api.callNext) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      if (callIntent.current?.ticketType !== ticketType) {
-        callIntent.current = { ticketType, key: crypto.randomUUID() };
-      }
-      setTicket(
-        await api.callNext(
-          { ticketType, ...(doctorId ? { doctorId } : {}) },
-          callIntent.current.key,
-        ),
-      );
-      callIntent.current = undefined;
-      setHandoff('');
-      setReload((value) => value + 1);
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function noShow(ticket: QueueTicket) {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await api.noShow?.(
-        ticket.ticketId,
-        { reasonCode: 'PATIENT_ABSENT', expectedVersion: ticket.version },
-        crypto.randomUUID(),
-      );
-      setReload((value) => value + 1);
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [error, setError] = useState<unknown>();
   function openAppointment(item: AppointmentSummary) {
     setAppointment(item);
     setTicket(undefined);
@@ -173,8 +85,37 @@ export function ReceptionQueue({
     }
   }
   const version = Number(appointment?.appointment?.version);
+  const startAt = appointment?.appointment?.startAt;
+  const dayVN = (value: Date) =>
+    new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+      value,
+    );
+  const startDate = typeof startAt === 'string' ? new Date(startAt) : undefined;
+  const sameDay =
+    startDate &&
+    Number.isFinite(startDate.getTime()) &&
+    dayVN(startDate) === dayVN(new Date());
+  const canCheckIn =
+    appointment?.state === 'CONFIRMED' &&
+    appointment.chargeStatus === 'PAID' &&
+    sameDay;
+  const appointmentPatientId = appointment?.appointment?.patientId;
+  useEffect(() => {
+    if (typeof appointmentPatientId !== 'string' || !patientApi) return;
+    const controller = new AbortController();
+    setSelected(undefined);
+    patientApi.getById(appointmentPatientId, controller.signal).then(
+      (profile) => {
+        if (!controller.signal.aborted) setSelected(profile);
+      },
+      (e) => {
+        if (!controller.signal.aborted) setError(e);
+      },
+    );
+    return () => controller.abort();
+  }, [appointmentPatientId, patientApi]);
   async function checkIn() {
-    if (!api.checkIn || !appointment || busy || !version) return;
+    if (!api.checkIn || !appointment || busy || !version || !canCheckIn) return;
     const key = checkKey ?? crypto.randomUUID();
     setCheckKey(key);
     setBusy(true);
@@ -218,7 +159,16 @@ export function ReceptionQueue({
               setSelected(undefined);
               setAppointments(undefined);
               setTicket(undefined);
-              setParams({ tab: id });
+              setParams((current) => {
+                const next = new URLSearchParams(current);
+                next.set('tab', id);
+                if (!['r04', 'r05'].includes(id)) {
+                  next.delete('queuePage');
+                  next.delete('doctorId');
+                  next.delete('ticketType');
+                }
+                return next;
+              });
             }}
           >
             {label}
@@ -290,7 +240,9 @@ export function ReceptionQueue({
                             </td>
                             <td>{item.appointmentId}</td>
                             <td>{selected?.fullName}</td>
-                            <td>{item.state}</td>
+                            <td>
+                              {appointmentLabels[item.state] ?? item.state}
+                            </td>
                             <td>
                               <button
                                 className="button button-secondary"
@@ -338,7 +290,10 @@ export function ReceptionQueue({
                       </div>
                       <div>
                         <dt>Trạng thái</dt>
-                        <dd>{appointment.state}</dd>
+                        <dd>
+                          {appointmentLabels[appointment.state] ??
+                            appointment.state}
+                        </dd>
                       </div>
                       <div>
                         <dt>Hồ sơ</dt>
@@ -347,18 +302,37 @@ export function ReceptionQueue({
                         </dd>
                       </div>
                     </dl>
+                    {selected && (
+                      <p>
+                        <strong>{selected.fullName}</strong> ·{' '}
+                        {formatBirthDate(selected.birthDate)} ·{' '}
+                        {sexLabel(selected.sex)}
+                      </p>
+                    )}
                     {ticket ? (
-                      <p role="status">Đã tiếp nhận · {ticket.ticketType}</p>
+                      <p role="status">
+                        Đã tiếp nhận ·{' '}
+                        {ticket.ticketType === 'RETURN'
+                          ? 'Tái khám'
+                          : 'Khám lần đầu'}
+                      </p>
                     ) : (
                       <button
                         className="button button-primary"
-                        disabled={
-                          busy || !version || appointment.state !== 'CONFIRMED'
-                        }
+                        disabled={busy || !version || !canCheckIn}
                         onClick={() => void checkIn()}
                       >
                         Xác nhận check-in
                       </button>
+                    )}
+                    {!ticket && !canCheckIn && (
+                      <p className="field-hint">
+                        {appointment.state !== 'CONFIRMED'
+                          ? 'Chỉ tiếp nhận lịch đã xác nhận và chưa check-in.'
+                          : !sameDay
+                            ? 'Chỉ tiếp nhận người bệnh trong đúng ngày hẹn.'
+                            : 'Chưa xác nhận đã thanh toán phí khám.'}
+                      </p>
                     )}
                   </div>
                   <aside className="state-card checkin-ticket">
@@ -382,106 +356,12 @@ export function ReceptionQueue({
         </>
       )}
       {queueVisible && (
-        <>
-          <div className="page-heading">
-            <div>
-              <p className="eyebrow">QUẦY TIẾP NHẬN</p>
-              <h1>
-                {tab === 'r05' ? 'Điều phối lượt khám' : 'Hàng đợi phòng khám'}
-              </h1>
-            </div>
-            <button
-              className="button button-primary"
-              disabled={busy}
-              onClick={() => void callNext()}
-            >
-              Gọi số tiếp
-            </button>
-          </div>
-          {ticket && (
-            <p role="status" className="state-card">
-              Đã gọi lượt {ticket.ticketId} ·{' '}
-              {ticket.ticketType === 'RETURN'
-                ? 'Quay lại sau xét nghiệm'
-                : 'Khám lần đầu'}
-              {ticket.ticketType === 'RETURN' &&
-                ticket.returnRound != null &&
-                ' · Lần quay lại ' + ticket.returnRound}
-              {' · Lịch ' + ticket.appointmentId}
-            </p>
-          )}
-          {ticket?.state === 'CALLED' && ticket.doctorId && (
-            <div className="quan-actions">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={async () => {
-                  if (!ticket.doctorId) return;
-                  const url = new URL(
-                    '/doctor/clinical',
-                    window.location.origin,
-                  );
-                  url.search = new URLSearchParams({
-                    ticketId: ticket.ticketId,
-                    doctorId: ticket.doctorId,
-                    ticketVersion: String(ticket.version),
-                  }).toString();
-                  try {
-                    await navigator.clipboard.writeText(url.toString());
-                    setHandoff('Đã sao chép liên kết để chuyển cho bác sĩ.');
-                  } catch {
-                    setHandoff(url.toString());
-                  }
-                }}
-              >
-                Sao chép liên kết bàn khám
-              </button>
-              {handoff && <output>{handoff}</output>}
-            </div>
-          )}
-          <label>
-            Loại lượt khám
-            <select
-              value={ticketType}
-              onChange={(event) =>
-                setTicketType(event.target.value as 'FIRST' | 'RETURN')
-              }
-            >
-              <option value="FIRST">Khám lần đầu</option>
-              <option value="RETURN">Tái khám</option>
-            </select>
-          </label>
-          {error != null && (
-            <ErrorPanel
-              error={error}
-              onRetry={() => setReload((value) => value + 1)}
-            />
-          )}
-          {loading ? (
-            <Loading label="Đang tải hàng chờ" />
-          ) : items.length === 0 ? (
-            <p>Hàng chờ đang trống.</p>
-          ) : (
-            <ul className="quan-list quan-queue">
-              {items.map((ticket) => (
-                <li className="state-card quan-actions" key={ticket.ticketId}>
-                  <strong>{ticket.ticketId.slice(0, 8)}</strong>
-                  <span>{ticket.state}</span>
-                  <span>{ticket.appointmentId}</span>
-                  {['WAITING', 'CALLED'].includes(ticket.state) && (
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() => void noShow(ticket)}
-                    >
-                      Đánh dấu vắng
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <ReceptionWaitingQueue
+          api={api}
+          catalog={catalog}
+          patientApi={patientApi}
+          dispatch={tab === 'r05'}
+        />
       )}
     </section>
   );

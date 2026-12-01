@@ -6,14 +6,18 @@ import { useMedicationPolling } from '../hooks/useMedicationPolling';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import { Loading } from '../../../shared/ui/Loading';
 import '../pharmacy.css';
+import type { PatientProfile } from '../../patient/types';
+import { formatBirthDate, sexLabel } from '../../patient/display';
 export function PrescriptionDetail({
   api,
   prescriptionId,
   onChanged,
+  patient,
 }: {
   api: PharmacyApi;
   prescriptionId: string;
   onChanged?: (data: Detail) => void;
+  patient?: PatientProfile;
 }) {
   const { data, error, reload } = useMedicationPolling(api, prescriptionId);
   useEffect(() => {
@@ -45,7 +49,7 @@ export function PrescriptionDetail({
   const shortage =
     data.prescription?.itemsSnapshot.filter((item) => {
       const stock = matchedStock(item.medicineCode);
-      return stock != null && stock.available < item.quantity;
+      return !stock || stock.available < item.quantity;
     }) ?? [];
   async function act(action: 'hold' | 'release' | 'reconcile' | 'dispense') {
     if (busy || !data) return;
@@ -98,6 +102,12 @@ export function PrescriptionDetail({
                   : 'Kiểm tra khả dụng và giữ thuốc'}
           </h1>
           <p className="pharmacy-id">{prescriptionId}</p>
+          {patient && patient.id === data.prescription?.patientId && (
+            <p>
+              <strong>{patient.fullName}</strong> · {sexLabel(patient.sex)} ·{' '}
+              {formatBirthDate(patient.birthDate)}
+            </p>
+          )}
         </div>
         <span className="status-pill" role="status">
           {statusLabel[data.latestHoldState]}
@@ -258,12 +268,14 @@ export function PrescriptionDetail({
       {shortage.length > 0 &&
         ['NOT_HELD', 'RELEASED', 'EXPIRED'].includes(data.latestHoldState) && (
           <aside className="state-card quan-shortage" role="alert">
-            <h2>Không đủ tồn kho để giữ toàn toa</h2>
+            <h2>Chưa đủ tồn kho xác nhận để giữ toàn toa</h2>
             <ul>
               {shortage.map((item) => (
                 <li key={item.medicineCode}>
                   {item.nameSnapshot ?? item.medicineCode} · Cần {item.quantity}
-                  , khả dụng {matchedStock(item.medicineCode)?.available}
+                  , khả dụng{' '}
+                  {matchedStock(item.medicineCode)?.available ??
+                    'chưa xác nhận'}
                 </li>
               ))}
             </ul>
@@ -278,7 +290,7 @@ export function PrescriptionDetail({
       {(actionError as { code?: string } | undefined)?.code ===
       'INSUFFICIENT_STOCK' ? (
         <aside className="state-card quan-shortage" role="alert">
-          <h2>Không đủ tồn kho để giữ toàn toa</h2>
+          <h2>Chưa đủ tồn kho xác nhận để giữ toàn toa</h2>
           <p>Kiểm tra các thuốc còn thiếu rồi thử giữ toa lại.</p>
           <Link to="/staff/pharmacy/stock" className="button button-secondary">
             Xem tồn kho

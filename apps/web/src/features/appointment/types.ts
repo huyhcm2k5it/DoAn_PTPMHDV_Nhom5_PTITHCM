@@ -103,7 +103,13 @@ export interface AppointmentApi {
     signal?: AbortSignal,
   ): Promise<AppointmentSummary>;
   listQueue?(
-    input: { date?: string; ticketType: 'FIRST' | 'RETURN'; doctorId?: string },
+    input: {
+      date?: string;
+      ticketType: 'FIRST' | 'RETURN';
+      doctorId?: string;
+      page?: number;
+      limit?: number;
+    },
     signal?: AbortSignal,
   ): Promise<{ items: QueueTicket[]; total: number }>;
   checkIn?(
@@ -136,7 +142,7 @@ export interface AppointmentApi {
   ): Promise<ScheduleResult['schedule']>;
   getAdminSummary?(date: string, signal?: AbortSignal): Promise<AdminSummary>;
   listSchedules?(
-    input?: { from?: string; to?: string },
+    input?: { from?: string; to?: string; page?: number; limit?: number },
     signal?: AbortSignal,
   ): Promise<{ items: Array<ScheduleResult['schedule']>; total: number }>;
 }
