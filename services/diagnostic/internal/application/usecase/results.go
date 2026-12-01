@@ -24,7 +24,7 @@ func (s *Service) PublishedResults(ctx context.Context, p domain.Principal, pati
 	err = s.store.Within(ctx, "", func(t ports.Tx) error {
 		var e error
 		var access domain.Access
-		if e := load(ctx, t, "access", domain.ID(p.UserID), &access); e != nil {
+		if e := loadProjection(ctx, t, "access", domain.ID(p.UserID), &access); e != nil {
 			return domain.Fail("SERVICE_UNAVAILABLE", "Identity projection unavailable")
 		}
 		if access.Status != "ACTIVE" || access.ActorType != p.ActorType || access.TokenVersion != p.TokenVersion {
@@ -41,7 +41,7 @@ func (s *Service) PublishedResults(ctx context.Context, p domain.Principal, pati
 			OwnerUserID string `json:"ownerUserId"`
 			Active      bool   `json:"active"`
 		}
-		if e := load(ctx, t, "patient", domain.ID(patientID), &patient); domain.Code(e) == "NOT_FOUND" {
+		if e := loadProjection(ctx, t, "patient", domain.ID(patientID), &patient); domain.Code(e) == "NOT_FOUND" {
 			return domain.Fail("NOT_FOUND", "Patient not found")
 		} else if e != nil {
 			return domain.Fail("SERVICE_UNAVAILABLE", "Patient access projection unavailable")

@@ -136,6 +136,13 @@ export function AppLayout({
   const location = useLocation();
   const pathname = location.pathname;
   const search = location.search;
+  // These sibling routes are views of the same Huy workspace. Remounting the
+  // outlet for each pathname discards names, filters and already loaded visits.
+  const workspace = ['/doctor/clinical', '/doctor/treatment'].includes(pathname)
+    ? 'doctor-care'
+    : ['/patient/lab-results', '/patient/medical-records'].includes(pathname)
+      ? 'patient-records'
+      : pathname;
   const userId = session?.userId;
   const actorType = session?.actorType;
   const [doctorProfile, setDoctorProfile] = useState<{
@@ -514,7 +521,10 @@ export function AppLayout({
         </header>
 
         <main className="app-content">
-          <div key={location.pathname} className="page-transition-enter">
+          <div
+            key={[session?.userId, session?.actorType, workspace].join(':')}
+            className="page-transition-enter"
+          >
             <Outlet />
           </div>
         </main>

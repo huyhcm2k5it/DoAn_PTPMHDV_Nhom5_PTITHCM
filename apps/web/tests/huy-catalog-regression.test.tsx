@@ -42,6 +42,15 @@ function api(): CatalogApi {
   };
 }
 describe('W03 catalog', () => {
+  it('shows services immediately while the independent doctor page is still loading', async () => {
+    const service = api();
+    vi.mocked(service.doctors).mockImplementation(() => new Promise(() => {}));
+    render(<CatalogPage api={service} />);
+    await screen.findByText('Khám tổng quát');
+    expect(screen.getByText('Đang tải danh sách bác sĩ…')).toBeTruthy();
+    expect(screen.queryByText('Chưa có bác sĩ trong danh mục này.')).toBeNull();
+    expect(screen.getByText('Chưa có giá hiệu lực')).toBeTruthy();
+  });
   it('does not reload services or departments when only the doctor page changes', async () => {
     const service = api();
     vi.mocked(service.doctors).mockResolvedValue({ items: [], total: 30 });
@@ -80,7 +89,11 @@ describe('W03 catalog', () => {
   });
   it('shows loading, real empty states, unavailable price and no public staff controls', async () => {
     render(<CatalogPage api={api()} />);
-    expect(screen.getByRole('status').textContent).toContain('Đang tải');
+    expect(
+      screen
+        .getAllByRole('status')
+        .every((status) => status.textContent?.includes('Đang tải')),
+    ).toBe(true);
     await screen.findByText('Khám tổng quát');
     expect(screen.getByText('Chưa có giá hiệu lực')).toBeTruthy();
     expect(screen.getByText('Chưa có bác sĩ trong danh mục này.')).toBeTruthy();

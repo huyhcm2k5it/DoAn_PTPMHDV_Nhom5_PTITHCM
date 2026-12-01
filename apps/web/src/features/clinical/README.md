@@ -66,6 +66,10 @@ Fixture chỉ dành cho kiểm thử. Nghiệm thu online cần tài khoản th�
 
 Đổi lượt trong cùng màn giữ bộ lọc và phân trang, chỉ tải chi tiết lượt mới; không dựng lại toàn bộ worklist. Back/forward đồng bộ lựa chọn theo `visitId` trên URL. Khi chỉ xem toa FINAL của lượt SIGNED, dùng snapshot thuốc trên toa, không gọi thêm danh mục thuốc/xét nghiệm phục vụ chỉnh sửa.
 
+Lưu/xóa/ký toa chỉ cập nhật chi tiết lượt; không tải lại hàng chờ vì các thao tác này không đổi trạng thái lượt khám. Gửi LAB hoặc ký kết luận vẫn cập nhật cả hàng chờ. Lịch sử khám lấy trang, tổng số và các nội dung đã ký trong cùng một câu SQL; kiểm tra chủ hồ sơ/quyền bác sĩ và lease vẫn chạy trước khi đọc hoặc dùng cache.
+
+Mỗi nút ký có hướng dẫn gắn bằng `aria-describedby`: chẩn đoán chưa lưu, LAB chưa kết thúc, chưa nhận lượt quay lại, toa chưa lưu, kết luận chưa ký hoặc yêu cầu chưa được xác nhận. Luồng có thuốc: soạn thuốc/liều/số lượng → lưu toa nháp → ký kết luận → ký toa. Không mở khóa ký khi còn thiếu điều kiện backend.
+
 ## Dữ liệu và điều hướng 25/11/2026
 
 Clinical/Diagnostic chỉ hiển thị thông tin API cung cấp. Không tự điền dị ứng/sinh hiệu hay tên bác sĩ mẫu. Chọn SELF/OTHER giữ trên URL, hồ sơ không thuộc danh sách owner không tự đổi sang người khác. Parent AppointmentRecords của Quân cung cấp view theo lịch; các trang riêng đọc tất cả dữ liệu đã ký/công bố theo hồ sơ. Migration Clinical không còn cờ seed-demo; importer chỉ nhận export có căn cứ từ owner.

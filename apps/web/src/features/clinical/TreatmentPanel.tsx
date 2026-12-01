@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { FileCheck2, Plus, Search, Send, Trash2 } from 'lucide-react';
 import { errorMessage } from './api';
 import type {
@@ -78,7 +78,7 @@ export function TreatmentPanel({
   api: ClinicalTreatmentApi;
   diagnosticApi?: DiagnosticApi;
   detail: VisitDetail;
-  onChanged: () => void;
+  onChanged: (change?: 'prescription') => void;
   onDirty?: (dirty: boolean) => void;
 }) {
   const [medicines, setMedicines] = useState<TreatmentCatalogMedicine[]>([]);
@@ -114,6 +114,8 @@ export function TreatmentPanel({
     rxVersion: number;
   } | null>(null);
   const mutation = useMutation();
+  const signingHelpId = useId();
+  const prescriptionHelpId = useId();
   const [acknowledgedSigned, setAcknowledgedSigned] = useState(false);
   const unfinished =
     dirty || selectedTests.length > 0 || mutation.busy || mutation.uncertain;
@@ -208,7 +210,7 @@ export function TreatmentPanel({
       setAcknowledgedRx(result.prescription);
       setLines(result.prescription.lines);
       setDirty(false);
-      onChanged();
+      onChanged('prescription');
     };
     if (rx)
       mutation.perform(
@@ -280,7 +282,7 @@ export function TreatmentPanel({
         (result) => {
           setAcknowledgedRx(result.prescription);
           setDirty(false);
-          onChanged();
+          onChanged('prescription');
         },
         'Đã ký toa thuốc.',
       );
@@ -291,7 +293,7 @@ export function TreatmentPanel({
           setRxId('');
           setLines([]);
           setDirty(false);
-          onChanged();
+          onChanged('prescription');
         },
         'Đã xóa toa nháp.',
       );
@@ -319,6 +321,45 @@ export function TreatmentPanel({
             : canSign
               ? 'Đủ điều kiện ký kết luận'
               : 'Cần hoàn thiện bệnh án trước khi ký';
+  const requestBlocker = mutation.busy
+    ? 'Đang xử lý yêu cầu. Vui lòng chờ xác nhận.'
+    : mutation.uncertain
+      ? 'Chưa xác nhận được kết quả thao tác. Chọn “Thử lại cùng yêu cầu” ở trên.'
+      : mutation.conflict
+        ? 'Dữ liệu đã thay đổi. Tải lại phiên bản mới trước khi ký.'
+        : '';
+  const conclusionHelp =
+    requestBlocker ||
+    (signed
+      ? 'Kết luận khám đã ký và đang ở chế độ chỉ đọc.'
+      : returning
+        ? 'Nhận lại vé khám sau xét nghiệm ở bàn khám, rồi kiểm tra kết quả và ký kết luận.'
+        : selectedTests.length
+          ? 'Gửi các xét nghiệm đã chọn hoặc bỏ chọn trước khi ký kết luận.'
+          : unresolved
+            ? 'Chờ tất cả xét nghiệm được công bố hoặc hủy hợp lệ; sau đó nhận lại lượt khám.'
+            : dirty
+              ? 'Lưu toa nháp đang soạn trước khi ký kết luận.'
+              : !detail.notes.at(-1)?.diagnosis.trim()
+                ? 'Về Bàn khám bác sĩ, nhập chẩn đoán và lưu bệnh án trước khi ký kết luận.'
+                : detail.visit.state !== 'IN_PROGRESS'
+                  ? 'Lượt khám phải ở trạng thái đang khám trước khi ký kết luận.'
+                  : 'Bệnh án đã có chẩn đoán. Có thể ký kết luận khám.');
+  const prescriptionHelp =
+    requestBlocker ||
+    (finalized
+      ? 'Toa thuốc này đã ký và đang ở chế độ chỉ đọc. Theo dõi tiếp nhận tại nhà thuốc.'
+      : anotherFinal
+        ? 'Lượt khám đã có một toa khác được ký. Chọn toa đã ký để xem.'
+        : !lines.length
+          ? signed
+            ? 'Lượt khám đã ký kết luận và không có toa thuốc để ký.'
+            : 'Thêm thuốc, nhập liều dùng và số lượng, rồi lưu toa nháp.'
+          : dirty || !rx
+            ? 'Lưu toa nháp trước. Thông tin thuốc chưa lưu sẽ không được ký.'
+            : !signed
+              ? 'Toa nháp đã lưu. Ký kết luận khám trước, rồi ký toa thuốc.'
+              : 'Toa nháp đã lưu và kết luận đã ký. Có thể ký toa thuốc.');
   return (
     <div className="huy-treatment">
       <LeaveGuard
@@ -767,6 +808,7 @@ export function TreatmentPanel({
                   className="huy-button teal"
                   type="button"
                   disabled={mutation.locked || !canSign}
+                  aria-describedby={signingHelpId}
                   onClick={() => ask('complete')}
                 >
                   <FileCheck2 size={16} aria-hidden="true" />
@@ -803,10 +845,19 @@ export function TreatmentPanel({
                     !lines.length ||
                     dirty
                   }
+                  aria-describedby={prescriptionHelpId}
                   onClick={() => ask('finalize')}
                 >
                   {finalized ? 'Toa đã ký' : 'Ký toa thuốc'}
                 </button>
+              </div>
+              <div className="huy-signing-help">
+                <p id={signingHelpId} className="huy-muted">
+                  <strong>Ký kết luận:</strong> {conclusionHelp}
+                </p>
+                <p id={prescriptionHelpId} className="huy-muted">
+                  <strong>Ký toa thuốc:</strong> {prescriptionHelp}
+                </p>
               </div>
               {rx?.state === 'DRAFT' && !signed && (
                 <button

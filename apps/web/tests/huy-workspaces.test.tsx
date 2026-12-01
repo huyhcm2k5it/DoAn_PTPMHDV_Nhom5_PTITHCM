@@ -772,7 +772,7 @@ it('keeps the doctor route and workspace in sync when returning from an empty tr
   expect(api.start).not.toHaveBeenCalled();
 });
 
-it('preserves worklist filters and avoids refetching the list when selecting a visit or using browser back', async () => {
+it('preserves worklist filters through visit selection, browser back and the real sidebar between sibling routes', async () => {
   const firstId = '00000000-0000-4000-8000-000000000101';
   const secondId = '00000000-0000-4000-8000-000000000102';
   const visits = [firstId, secondId].map((id) => ({
@@ -830,6 +830,17 @@ it('preserves worklist filters and avoids refetching the list when selecting a v
               />
             }
           />
+          <Route
+            path="/doctor/treatment"
+            element={
+              <ClinicalRoute
+                api={api}
+                diagnosticApi={{} as DiagnosticApi}
+                session={{ userId: 'doctor', actorType: 'DOCTOR' }}
+                view="treatment"
+              />
+            }
+          />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -861,6 +872,23 @@ it('preserves worklist filters and avoids refetching the list when selecting a v
   expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
     'SIGNED',
   );
+  const detailReads = vi.mocked(api.detail).mock.calls.length;
+  fireEvent.click(
+    screen.getByRole('link', { name: 'Chỉ định & kê đơn' }),
+  );
+  await screen.findByRole('heading', {
+    name: 'Chỉ định & kê đơn thuốc',
+    level: 1,
+  });
+  fireEvent.click(
+    screen.getByRole('link', { name: 'Bàn khám bác sĩ' }),
+  );
+  await screen.findByLabelText('Trạng thái');
+  expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
+    'SIGNED',
+  );
+  expect(api.worklist).toHaveBeenCalledTimes(2);
+  expect(api.detail).toHaveBeenCalledTimes(detailReads);
 });
 
 it('returns each actor to their own workspace instead of the patient portal', () => {

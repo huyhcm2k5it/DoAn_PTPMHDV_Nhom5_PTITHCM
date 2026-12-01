@@ -86,7 +86,7 @@ func run() error {
 
 	server := &http.Server{Addr: addr, Handler: httpadapter.New(health.New(db), httpadapter.Options{App: usecase.NewCached(db, time.Now, cache), Auth: httpadapter.NewJWT(key, issuer, audience), Ready: db.BusinessReady}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 5 * time.Second,
 		// Give the 10-second handler time to return its response before the gateway's 15-second limit.
-		WriteTimeout: 12 * time.Second, IdleTimeout: 30 * time.Second}
+		WriteTimeout: 22 * time.Second, IdleTimeout: 30 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)

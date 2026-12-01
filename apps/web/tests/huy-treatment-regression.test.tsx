@@ -181,6 +181,39 @@ it('signing visit does not silently finalize a prescription', async () => {
   await waitFor(() => expect(api.complete).toHaveBeenCalledTimes(1));
   expect(api.finalizePrescription).not.toHaveBeenCalled();
 });
+it('explains both disabled signatures for a visit waiting for LAB with no prescription', async () => {
+  const api = treatment();
+  render(
+    <TreatmentPanel
+      api={api}
+      detail={{
+        ...detail,
+        visit: { ...detail.visit, state: 'WAITING_LAB' },
+        labRequests: [{ requestId: 'request', state: 'CREATED', tests: [] }],
+      }}
+      onChanged={() => {}}
+    />,
+  );
+  const conclusion = screen.getByRole('button', { name: 'Ký kết luận khám' });
+  const prescription = screen.getByRole('button', { name: 'Ký toa thuốc' });
+  expect(conclusion.hasAttribute('disabled')).toBe(true);
+  expect(prescription.hasAttribute('disabled')).toBe(true);
+  expect(
+    document.getElementById(conclusion.getAttribute('aria-describedby')!)
+      ?.textContent,
+  ).toMatch(/Chờ tất cả xét nghiệm/);
+  expect(
+    document.getElementById(prescription.getAttribute('aria-describedby')!)
+      ?.textContent,
+  ).toMatch(/Thêm thuốc, nhập liều dùng và số lượng/);
+  await addMedicine();
+  expect(
+    document.getElementById(prescription.getAttribute('aria-describedby')!)
+      ?.textContent,
+  ).toMatch(/Lưu toa nháp trước/);
+  expect(api.complete).not.toHaveBeenCalled();
+  expect(api.finalizePrescription).not.toHaveBeenCalled();
+});
 function lab() {
   return {
     list: vi.fn().mockResolvedValue({

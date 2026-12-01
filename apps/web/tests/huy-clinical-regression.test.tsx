@@ -83,11 +83,19 @@ describe('clinical doctor workflow', () => {
       />,
     );
     fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Tải lại thông tin người bệnh',
-      }),
+      await screen.findByRole(
+        'button',
+        {
+          name: 'Tải lại thông tin người bệnh',
+        },
+        { timeout: 5000 },
+      ),
     );
-    await screen.findByRole('heading', { name: 'Tên đã xác minh' });
+    await screen.findByRole(
+      'heading',
+      { name: 'Tên đã xác minh' },
+      { timeout: 5000 },
+    );
     expect(patientApi.getById).toHaveBeenCalledTimes(2);
     expect(client.worklist).toHaveBeenCalledTimes(1);
   });

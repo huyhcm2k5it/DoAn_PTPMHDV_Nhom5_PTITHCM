@@ -105,12 +105,12 @@ export function CatalogPage({
     [api, department, refresh],
   );
   const publicData = {
-    pending: doctors.pending || services.pending,
-    error: doctors.error ?? services.error,
-    data:
-      doctors.data && services.data
-        ? { doctors: doctors.data, services: services.data }
-        : undefined,
+    pending: false,
+    error: undefined,
+    data: {
+      doctors: doctors.data ?? { items: [], total: 0 },
+      services: services.data ?? [],
+    },
   };
   const privateData = useLoad<(Medicine | LabTest)[]>(
     async (signal) =>
@@ -223,6 +223,15 @@ export function CatalogPage({
           <button type="submit">Tìm kiếm</button>
         </form>
       )}
+      {allowedTab === 'public' &&
+        (doctors.error != null || services.error != null) && (
+          <button
+            type="button"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Thử lại
+          </button>
+        )}
       {active.pending ? (
         <p role="status">Đang tải danh mục…</p>
       ) : active.error != null ? (
@@ -234,8 +243,12 @@ export function CatalogPage({
         <>
           <div className="catalog-section-title">
             <h2>Bác sĩ theo chuyên khoa</h2>
-            <span>{data?.doctors.total ?? 0} bác sĩ</span>
+            {!doctors.pending && <span>{data.doctors.total} bác sĩ</span>}
           </div>
+          {doctors.pending && <p role="status">Đang tải danh sách bác sĩ…</p>}
+          {doctors.error != null && (
+            <p role="alert">{errorMessage(doctors.error)}</p>
+          )}
           <div className="catalog-grid">
             {data?.doctors.items.map((d) => (
               <article className="catalog-card" key={d.id}>
@@ -260,9 +273,13 @@ export function CatalogPage({
               </article>
             ))}
           </div>
-          {!data?.doctors.items.length && (
-            <p className="catalog-empty">Chưa có bác sĩ trong danh mục này.</p>
-          )}
+          {!doctors.pending &&
+            doctors.error == null &&
+            !data.doctors.items.length && (
+              <p className="catalog-empty">
+                Chưa có bác sĩ trong danh mục này.
+              </p>
+            )}
           {(data?.doctors.total ?? 0) > 20 && (
             <nav aria-label="Phân trang bác sĩ">
               <button
@@ -284,6 +301,10 @@ export function CatalogPage({
             <h2>Dịch vụ & giá tham khảo</h2>
             <span>VND</span>
           </div>
+          {services.pending && <p role="status">Đang tải dịch vụ và giá…</p>}
+          {services.error != null && (
+            <p role="alert">{errorMessage(services.error)}</p>
+          )}
           <p className="catalog-note">
             Giá hiển thị theo thời điểm tra cứu; phí được xác định lại khi thực
             hiện giao dịch.
@@ -307,11 +328,13 @@ export function CatalogPage({
               </article>
             ))}
           </div>
-          {!data?.services.length && (
-            <p className="catalog-empty">
-              Chưa có dịch vụ trong chuyên khoa này.
-            </p>
-          )}
+          {!services.pending &&
+            services.error == null &&
+            !data.services.length && (
+              <p className="catalog-empty">
+                Chưa có dịch vụ trong chuyên khoa này.
+              </p>
+            )}
         </>
       ) : (
         <>

@@ -919,9 +919,9 @@ function Workbench({
                   diagnosticApi={diagnosticApi}
                   detail={detail}
                   onDirty={setDirty}
-                  onChanged={() => {
+                  onChanged={(change) => {
                     setDetailReload((n) => n + 1);
-                    setReload((n) => n + 1);
+                    if (change !== 'prescription') setReload((n) => n + 1);
                   }}
                 />
               ) : (

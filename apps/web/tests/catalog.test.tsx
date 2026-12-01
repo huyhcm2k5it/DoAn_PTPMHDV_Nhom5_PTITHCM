@@ -68,7 +68,11 @@ describe('Catalog Screen', () => {
       />,
     );
 
-    expect(screen.getByRole('status').textContent).toContain('Đang tải');
+    expect(
+      screen
+        .getAllByRole('status')
+        .every((status) => status.textContent?.includes('Đang tải')),
+    ).toBe(true);
 
     await screen.findByText('BS. Nguyễn Văn A');
     expect(screen.getByText('Khám tổng quát')).toBeTruthy();
