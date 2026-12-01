@@ -116,7 +116,7 @@ def require_lease(request, user, action):
             "AUTHZ_LEASE_EXPIRED",
             "Authorization lease đã hết hạn.",
         )
-    except jwt.InvalidTokenError:
+    except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError):
         return error_response(
             request,
             403,

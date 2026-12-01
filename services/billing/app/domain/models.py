@@ -247,6 +247,19 @@ class PatientAccessProjection(models.Model):
     body_hash = models.CharField(max_length=64)
 
 
+class IdentityAccessProjection(models.Model):
+    """Minimal account authority published by Identity; never read its database."""
+    user_id = models.UUIDField(primary_key=True)
+    version = models.PositiveBigIntegerField(default=0)
+    token_version = models.PositiveBigIntegerField(default=1)
+    status = models.CharField(max_length=16, default="BLOCKED")
+    actor_type = models.CharField(max_length=16, default="PATIENT")
+    capabilities = models.JSONField(default=list)
+    phone_verified = models.BooleanField(default=False)
+    body_hash = models.CharField(max_length=64, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class CancellationEvidence(models.Model):
     cancellation_id = models.UUIDField(primary_key=True)
     source_type = models.CharField(max_length=50)

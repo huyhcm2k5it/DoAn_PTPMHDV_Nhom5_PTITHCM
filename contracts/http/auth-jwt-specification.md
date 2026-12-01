@@ -21,6 +21,7 @@
     "typ": "JWT"
   }
   ```
+
 - **Payload (Claims):**
   ```json
   {
@@ -93,3 +94,60 @@ Khi tài khoản thay đổi quyền hoặc tăng `tokenVersion`, Identity bắn
     "version": 2
   }
   ```
+
+---
+
+## 6. SERVICE token cho BI-007
+
+POST `/api/v1/refunds` nhận một trong hai cặp header: access token của
+STAFF[CASHIER] cùng lease BI-007, hoặc SERVICE token cùng lease BI-007.
+Các API Billing khác từ chối SERVICE token. Định dạng body và response giữ nguyên.
+
+SERVICE token được Identity ký RS256 với issuer `umc-care-identity`, audience
+`umc-care-services`, `tokenType=SERVICE`, `actorType=SERVICE`,
+`serviceName=appointment|diagnostic|pharmacy`, `scope=["BI-007"]`, `iat`, `exp`
+nguyên và `tokenVersion` nguyên dương. `sub` là UUIDv5 theo NAMESPACE_URL với
+tên `umc-care:service:<serviceName>`; thời hạn tối đa 300 giây.
+Lease tách riêng có `tokenType=LEASE`, `action=BI-007`, cùng `sub` và
+`tokenVersion`; thời hạn tối đa 30 giây và không có leeway. Không dùng SERVICE
+token làm access token hoặc lease.
+
+Quản trị viên owner chạy trong thư mục Identity:
+
+```powershell
+python manage.py issue_refund_service_token appointment
+```
+
+Lệnh trả JSON chứa `serviceToken`, `authorizationLease`, `expiresInSeconds`
+và `leaseExpiresInSeconds`. Chỉ cấp tại máy quản trị giữ khóa Identity;
+không có endpoint cấp công khai, không chia sẻ private key và không ghi token
+vào Git/log. Lệnh không tạo tài khoản SERVICE trong bảng User.
+Chạy lại lệnh khi cần cặp token mới, giữ nguyên Idempotency-Key và payload
+của ý định retry. CLI chỉ cấp tokenVersion 1; việc đổi giá trị này không phải
+cơ chế thu hồi service token. Token nội bộ tự hết hạn trong tối đa 300 giây.
+
+Billing đối chiếu serviceName với owner của sourceType và kiểm bằng chứng hủy
+cùng sourceId/sourceRevision/cancellationId trước khi tạo refund. SERVICE chỉ
+được yêu cầu hoàn cho nguồn do mình sở hữu; không được thực hiện BI-008.
+
+## 7. Projection quyền và bootstrap Billing
+
+Billing nhận IdentityAccessChanged qua `evt.billing.v1`, lưu projection và
+inbox trong cùng transaction. Event cũ không ghi đè phiên bản mới; message
+trùng khác nội dung hoặc cùng phiên bản khác payload bị quarantine.
+Với người dùng, tài khoản phải ACTIVE, actor và tokenVersion phải khớp;
+capability hiệu lực là giao của JWT và projection. Thiếu projection hoặc lỗi
+DB trả `503 ACCESS_PROJECTION_UNAVAILABLE`; không dùng JWT làm fallback.
+
+Sau khi áp dụng migration Billing `0009_identity_access_projection` và khởi
+động Billing worker, quản trị viên Identity chạy:
+
+```powershell
+python manage.py republish_identity_access
+```
+
+Lệnh tăng accessVersion và ghi event hiện tại của mỗi tài khoản vào outbox;
+Identity worker đảm nhiệm phát. Chạy lại an toàn theo cơ chế version tăng.
+Chờ đồng bộ projection trước khi nghiệm thu API người dùng; không đọc chéo DB.
+Lease IA-012 bắt buộc iat/exp nguyên, tokenVersion nguyên dương và
+`0 < exp - iat <= 30`; lease hết hạn trả `401 AUTHZ_LEASE_EXPIRED`.
