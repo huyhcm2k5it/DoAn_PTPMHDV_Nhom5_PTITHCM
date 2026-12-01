@@ -4,6 +4,33 @@ const { randomUUID } = require('node:crypto');
 const { createCareReadClient } = require('../src/auth/care-read.client');
 const { createScopedReadPolicy } = require('../src/auth/scoped-read.policy');
 
+test('combined LAB and PHARMACY capabilities still require an exact grant from an eligible owner', async () => {
+  let lab = true,
+    pharmacy = false;
+  const calls = [];
+  const read = createCareReadClient({
+    pharmacyUrl: 'http://pharmacy:8003',
+    diagnosticUrl: 'http://diagnostic:8009',
+    fetchImpl: async (url) => {
+      calls.push(url.hostname);
+      return Response.json({
+        data: { allowed: url.hostname === 'pharmacy' ? pharmacy : lab },
+      });
+    },
+  });
+  const input = {
+    authContext: { actorType: 'STAFF', capabilities: ['LAB_TECH', 'PHARMACY'] },
+    patientId: randomUUID(),
+    authorization: 'Bearer verified-access',
+  };
+  assert.equal(await read(input), true);
+  lab = false;
+  assert.equal(await read(input), false);
+  pharmacy = true;
+  assert.equal(await read(input), true);
+  assert.equal(calls.length, 6);
+});
+
 test('care verifier forwards the verified bearer and exact patient; it does not cache grants', async () => {
   const calls = [];
   let allowed = true;
