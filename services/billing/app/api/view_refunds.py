@@ -315,6 +315,8 @@ def execute_refund_view(request, refund_id):
             "Các trường transactionId, scenario (SUCCESS hoặc FAIL) và expectedVersion là bắt buộc."
         )
 
+    if isinstance(expected_version, (bool, float)):
+        return validation_error(request, "Trường expectedVersion phải là số nguyên hợp lệ.")
     try:
         expected_version = int(expected_version)
     except (ValueError, TypeError):
@@ -355,6 +357,16 @@ def execute_refund_view(request, refund_id):
                 },
                 "meta": {"correlationId": correlation_id}
             }, status=404)
+
+        # Kiểm tra lại Idempotency-Key sau khi đã khóa charge/refund để tránh race condition
+        data, conflict = idempotency.replay(scope, idempotency_key, payload)
+        if conflict:
+            return idempotency.conflict_response(request, correlation_id)
+        if data is not None:
+            return Response({
+                "data": data,
+                "meta": {"correlationId": correlation_id}
+            }, status=200)
 
         # Replay idempotent: cùng transactionId đã hoàn thành trước đó
         if refund.state == "SUCCEEDED":

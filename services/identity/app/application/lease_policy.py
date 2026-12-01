@@ -13,7 +13,7 @@ POLICY = {
     "AP-013": {"PATIENT": set(), "STAFF": {"RECEPTION"}},
     "AP-014": {"PATIENT": set(), "STAFF": {"RECEPTION"}},
     "AP-015": {"STAFF": {"RECEPTION"}},
-    "AP-017": {"STAFF": {"RECEPTION"}},
+    "AP-017": {"STAFF": {"RECEPTION"}, "DOCTOR": set()},
     "AP-018": {"STAFF": {"RECEPTION"}},
     "PH-002": {"STAFF": {"PHARMACY"}},
     "PH-003": {"STAFF": {"PHARMACY"}},
