@@ -70,3 +70,19 @@ def generate_authorization_lease(user_id: str, action: str, token_version: int =
         "exp": now + 30,  # Tối đa 30 giây
     }
     return jwt.encode(payload, get_private_key(), algorithm="RS256")
+
+
+def verify_authorization_lease(token: str, expected_action: str) -> dict:
+    """Xác thực Authorization Lease RS256 với leeway=0 và đúng action."""
+    payload = jwt.decode(
+        token,
+        get_public_key(),
+        algorithms=["RS256"],
+        issuer="umc-care-identity",
+        audience="umc-care-services",
+        leeway=0,
+        options={"require": ["exp", "iss", "aud", "sub", "action"]},
+    )
+    if payload.get("tokenType") != "LEASE" or payload.get("action") != expected_action:
+        raise jwt.InvalidTokenError("Authorization lease invalid")
+    return payload

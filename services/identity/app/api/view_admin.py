@@ -4,21 +4,28 @@ import uuid
 from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.dateparse import parse_date
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from app.api import idempotency
 from app.api.audit import record_audit
-from app.api.authz import error_response, require_capability
-from app.api.authz import correlation_id as get_correlation_id, error_response, require_capability
+from app.api.authz import correlation_id as get_correlation_id, error_response, require_capability, require_lease
 from app.domain.models import AuditEvent, StaffCapability, User
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 MAX_IDEMPOTENCY_KEY = 100
 MAX_CAPABILITY = 50
 MAX_SCOPE_KEY = 50
+ALLOWED_CAPABILITIES = frozenset({
+    "ADMIN",
+    "RECEPTION",
+    "CASHIER",
+    "LAB_TECH",
+    "LAB_REVIEW",
+    "PHARMACY",
+})
 
 
 
@@ -119,6 +126,9 @@ def staff_list_view(request):
 def staff_roles_view(request, staff_id):
     """IA-012: STAFF[ADMIN] cấp/thu hồi capability cho một tài khoản STAFF."""
     correlation_id = get_correlation_id(request)
+    lease_error = require_lease(request, request.principal, "IA-012")
+    if lease_error is not None:
+        return lease_error
 
     idempotency_key = request.headers.get("Idempotency-Key", "").strip()
     if not idempotency_key:
@@ -170,6 +180,11 @@ def staff_roles_view(request, staff_id):
                 request, 400, "VALIDATION_ERROR",
                 f"capability tối đa {MAX_CAPABILITY} và scopeKey tối đa {MAX_SCOPE_KEY} ký tự.",
             )
+        if capability not in ALLOWED_CAPABILITIES:
+            return error_response(
+                request, 400, "VALIDATION_ERROR",
+                f"capability '{capability}' không hợp lệ.",
+            )
         parsed.append((capability, scope_key, enabled))
 
     if isinstance(expected_version, bool) or isinstance(expected_version, float):
@@ -201,18 +216,104 @@ def staff_roles_view(request, staff_id):
             "meta": {"correlationId": correlation_id},
         }, status=200)
 
-    with transaction.atomic():
-        staff = (
-            User.objects.select_for_update()
-            .filter(id=staff_id, actor_type="STAFF")
-            .first()
-        )
-        if not staff:
-            return error_response(
-                request, 404, "NOT_FOUND", f"Nhân viên {staff_id} không tồn tại."
+    try:
+        with transaction.atomic():
+            staff = (
+                User.objects.select_for_update()
+                .filter(id=staff_id, actor_type="STAFF")
+                .first()
             )
+            if not staff:
+                return error_response(
+                    request, 404, "NOT_FOUND", f"Nhân viên {staff_id} không tồn tại."
+                )
 
-        # Re-check idempotency inside atomic lock
+            # Re-check idempotency inside atomic lock
+            data, conflict = idempotency.replay("IA-012", idempotency_key, payload)
+            if conflict:
+                return idempotency.conflict_response(request, correlation_id)
+            if data is not None:
+                return Response({
+                    "data": data,
+                    "meta": {"correlationId": correlation_id},
+                }, status=200)
+
+            if staff.version != expected_version:
+                return error_response(
+                    request, 409, "STAFF_VERSION_CONFLICT",
+                    f"Quyền đã đổi kể từ phiên bản client đọc "
+                    f"(expectedVersion={expected_version}, hiện tại={staff.version}).",
+                )
+
+            # Dựng trạng thái sau khi áp thay đổi để kiểm tra ADMIN cuối cùng
+            effective = {
+                (cap.capability, cap.scope_key): cap.enabled
+                for cap in staff.capabilities.all()
+            }
+            for capability, scope_key, enabled in parsed:
+                effective[(capability, scope_key)] = enabled
+
+            keeps_admin = any(
+                enabled
+                for (capability, _scope), enabled in effective.items()
+                if capability == "ADMIN"
+            )
+            if not keeps_admin:
+                admin_caps = list(
+                    StaffCapability.objects.select_for_update()
+                    .filter(
+                        capability="ADMIN",
+                        enabled=True,
+                        user__status="ACTIVE",
+                        user__actor_type="STAFF",
+                    )
+                    .order_by("id")
+                )
+                other_admins = sum(1 for c in admin_caps if c.user.id != staff.id)
+                if other_admins == 0:
+                    return error_response(
+                        request, 409, "LAST_ADMIN_REQUIRED",
+                        "Không được thu hồi ADMIN cuối cùng của hệ thống.",
+                    )
+
+            for capability, scope_key, enabled in parsed:
+                assignment, _created = StaffCapability.objects.get_or_create(
+                    user=staff,
+                    capability=capability,
+                    scope_key=scope_key,
+                    defaults={"enabled": enabled, "assigned_by": request.principal},
+                )
+                if assignment.enabled != enabled or assignment.assigned_by_id != request.principal.id:
+                    assignment.enabled = enabled
+                    assignment.assigned_by = request.principal
+                    assignment.save(update_fields=["enabled", "assigned_by"])
+
+            staff.version += 1
+            staff.access_version += 1
+            staff.token_version += 1
+            staff.save(update_fields=["version", "access_version", "token_version"])
+            from app.application.access_events import publish_access
+            publish_access(staff, bump=False)
+
+            staff = User.objects.prefetch_related("capabilities").get(id=staff.id)
+            data = {
+                "staffId": str(staff.id),
+                "version": staff.version,
+                "capabilities": [serialize_capability(c) for c in staff.capabilities.all()],
+            }
+
+            idempotency.remember("IA-012", idempotency_key, payload, data)
+            record_audit(
+                "STAFF_ROLES_CHANGED",
+                correlation_id,
+                actor_user_id=request.principal.id,
+                target_id=staff.id,
+                detail={
+                    "version": staff.version,
+                    "capabilities": payload["capabilities"],
+                },
+            )
+    except IntegrityError:
         data, conflict = idempotency.replay("IA-012", idempotency_key, payload)
         if conflict:
             return idempotency.conflict_response(request, correlation_id)
@@ -221,75 +322,7 @@ def staff_roles_view(request, staff_id):
                 "data": data,
                 "meta": {"correlationId": correlation_id},
             }, status=200)
-
-        if staff.version != expected_version:
-            return error_response(
-                request, 409, "STAFF_VERSION_CONFLICT",
-                f"Quyền đã đổi kể từ phiên bản client đọc "
-                f"(expectedVersion={expected_version}, hiện tại={staff.version}).",
-            )
-
-        # Dựng trạng thái sau khi áp thay đổi để kiểm tra ADMIN cuối cùng
-        effective = {
-            (cap.capability, cap.scope_key): cap.enabled
-            for cap in staff.capabilities.all()
-        }
-        for capability, scope_key, enabled in parsed:
-            effective[(capability, scope_key)] = enabled
-
-        keeps_admin = any(
-            enabled
-            for (capability, _scope), enabled in effective.items()
-            if capability == "ADMIN"
-        )
-        if not keeps_admin:
-            admin_caps = list(
-                StaffCapability.objects.select_for_update()
-                .filter(capability="ADMIN", enabled=True)
-                .order_by("id")
-            )
-            other_admins = sum(1 for c in admin_caps if c.user.id != staff.id)
-            if other_admins == 0:
-                return error_response(
-                    request, 409, "LAST_ADMIN_REQUIRED",
-                    "Không được thu hồi ADMIN cuối cùng của hệ thống.",
-                )
-
-        for capability, scope_key, enabled in parsed:
-            assignment, _created = StaffCapability.objects.get_or_create(
-                user=staff,
-                capability=capability,
-                scope_key=scope_key,
-                defaults={"enabled": enabled},
-            )
-            if assignment.enabled != enabled:
-                assignment.enabled = enabled
-                assignment.save(update_fields=["enabled"])
-
-        staff.version += 1
-        staff.access_version += 1
-        staff.save(update_fields=["version", "access_version"])
-        from app.application.access_events import publish_access
-        publish_access(staff, bump=False)
-
-        staff = User.objects.prefetch_related("capabilities").get(id=staff.id)
-        data = {
-            "staffId": str(staff.id),
-            "version": staff.version,
-            "capabilities": [serialize_capability(c) for c in staff.capabilities.all()],
-        }
-
-        idempotency.remember("IA-012", idempotency_key, payload, data)
-        record_audit(
-            "STAFF_ROLES_CHANGED",
-            correlation_id,
-            actor_user_id=request.principal.id,
-            target_id=staff.id,
-            detail={
-                "version": staff.version,
-                "capabilities": payload["capabilities"],
-            },
-        )
+        raise
 
     return Response({
         "data": data,

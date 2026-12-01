@@ -259,11 +259,15 @@ def otp_verify_view(request):
     if purpose == "REGISTER":
         account = User.objects.select_for_update().filter(phone=phone).first()
         if not account or account.actor_type != "PATIENT" or account.status != "PENDING_VERIFICATION":
-            return Response({"error": {"code": "ACCOUNT_NOT_ACTIVATABLE", "message": "Account cannot be activated."}}, status=409)
+            return Response({
+                "error": {"code": "ACCOUNT_NOT_ACTIVATABLE", "message": "Account cannot be activated."},
+                "meta": {"correlationId": correlation_id},
+            }, status=409)
 
-    # Đánh dấu đã dùng
-    otp_req.used_at = timezone.now()
-    otp_req.save(update_fields=["used_at"])
+    # Với REGISTER đánh dấu đã dùng ngay; với RESET giữ chưa dùng để IA-008 tiêu thụ khi đặt lại mật khẩu.
+    if purpose == "REGISTER":
+        otp_req.used_at = timezone.now()
+        otp_req.save(update_fields=["used_at"])
     record_audit(
         "AUTH_OTP_VERIFIED",
         correlation_id,
@@ -478,7 +482,6 @@ def reset_password_view(request):
 # ==============================================================================
 @api_view(["PUT"])
 @transaction.atomic
-@transaction.atomic
 def change_password_view(request):
     """IA-009: Kiểm mật khẩu hiện tại rồi đổi sang mật khẩu mới; thu hồi các phiên cũ."""
     correlation_id = get_correlation_id(request)
@@ -492,13 +495,19 @@ def change_password_view(request):
     token = auth_header[7:].strip()
     try:
         payload = verify_access_token(token)
-    except Exception as e:
+    except Exception:
         return Response({
-            "error": {"code": "UNAUTHENTICATED", "message": f"Token không hợp lệ hoặc đã hết hạn: {str(e)}"},
+            "error": {"code": "UNAUTHENTICATED", "message": "Token không hợp lệ hoặc đã hết hạn."},
             "meta": {"correlationId": correlation_id}
         }, status=401)
 
-    sub = payload.get("sub")
+    try:
+        user_id = uuid.UUID(str(payload.get("sub")))
+    except (ValueError, TypeError):
+        return Response({
+            "error": {"code": "UNAUTHENTICATED", "message": "Token thiếu hoặc sai định dạng sub."},
+            "meta": {"correlationId": correlation_id}
+        }, status=401)
     token_version = payload.get("tokenVersion", 1)
 
     current_password = str(request.data.get("currentPassword", ""))
@@ -516,7 +525,7 @@ def change_password_view(request):
             "meta": {"correlationId": correlation_id}
         }, status=400)
 
-    user = User.objects.filter(id=sub).first()
+    user = User.objects.select_for_update().filter(id=user_id).first()
     if not user or user.status != "ACTIVE":
         return Response({
             "error": {"code": "FORBIDDEN", "message": "Tài khoản không tồn tại hoặc đã bị khóa."},
@@ -675,16 +684,22 @@ def session_view(request):
     token = auth_header[7:].strip()
     try:
         payload = verify_access_token(token)
-    except Exception as e:
+    except Exception:
         return Response({
-            "error": {"code": "UNAUTHENTICATED", "message": f"Token không hợp lệ hoặc đã hết hạn: {str(e)}"},
+            "error": {"code": "UNAUTHENTICATED", "message": "Token không hợp lệ hoặc đã hết hạn."},
             "meta": {"correlationId": correlation_id}
         }, status=401)
 
-    sub = payload.get("sub")
+    try:
+        user_id = uuid.UUID(str(payload.get("sub")))
+    except (ValueError, TypeError):
+        return Response({
+            "error": {"code": "UNAUTHENTICATED", "message": "Token thiếu hoặc sai định dạng sub."},
+            "meta": {"correlationId": correlation_id}
+        }, status=401)
     token_version = payload.get("tokenVersion", 1)
 
-    user = User.objects.filter(id=sub).first()
+    user = User.objects.filter(id=user_id).first()
     if not user or user.status != "ACTIVE":
         return Response({
             "error": {"code": "FORBIDDEN", "message": "Tài khoản không tồn tại hoặc đã bị khóa."},
@@ -709,7 +724,10 @@ def session_view(request):
         from app.application.lease_policy import can_issue_lease
         capabilities = set(capabilities_qs.values_list("capability", flat=True))
         if not can_issue_lease(user.actor_type, capabilities, action):
-            return Response({"error": {"code": "FORBIDDEN", "message": "Action is outside account scope."}}, status=403)
+            return Response({
+                "error": {"code": "FORBIDDEN", "message": "Action is outside account scope."},
+                "meta": {"correlationId": correlation_id},
+            }, status=403)
         lease_token = generate_authorization_lease(str(user.id), action, user.token_version)
 
     exp = payload.get("exp")
@@ -794,20 +812,36 @@ def refresh_token_view(request):
 @api_view(["POST"])
 @transaction.atomic
 def logout_view(request):
-    """IA-006: Logout - Thu hồi phiên refresh token"""
+    """IA-006: Logout - Thu hồi phiên refresh token và tăng token_version."""
     correlation_id = get_correlation_id(request)
-    refresh_token = str(request.data.get("refreshToken", "")).strip()
-
     from app.api.authz import load_principal
     user, _, error = load_principal(request)
     if error:
         return error
+
+    refresh_token = str(request.data.get("refreshToken", "")).strip()
+    if not refresh_token:
+        return Response({
+            "error": {"code": "VALIDATION_ERROR", "message": "refreshToken là bắt buộc."},
+            "meta": {"correlationId": correlation_id},
+        }, status=400)
+
+    user = User.objects.select_for_update().get(id=user.id)
     token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
     session = Session.objects.select_for_update().filter(refresh_hash=token_hash, user=user, revoked_at__isnull=True, expires_at__gt=timezone.now()).first()
     if not session:
-        return Response({"error": {"code": "AUTH_INVALID_TOKEN", "message": "Refresh session is invalid."}}, status=401)
+        return Response({
+            "error": {"code": "AUTH_INVALID_TOKEN", "message": "Refresh session is invalid."},
+            "meta": {"correlationId": correlation_id},
+        }, status=401)
     session.revoked_at = timezone.now()
     session.save(update_fields=["revoked_at"])
+
+    user.token_version += 1
+    user.save(update_fields=["token_version"])
+    from app.application.access_events import publish_access
+    publish_access(user)
+    record_audit("AUTH_LOGOUT", correlation_id, actor_user_id=user.id)
 
     return Response({
         "data": {

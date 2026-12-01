@@ -72,7 +72,7 @@ def apply_settlement_reserved(envelope):
         if getattr(charge, "settlement_saga_id", None) != saga.id:
             raise ValueError("Reservation is not for the current saga")
         state = payload.get("state")
-        if state not in ("ACCEPTED", "REJECTED") or payment.state != "PENDING":
+        if state not in ("ACCEPTED", "REJECTED") or payment.state not in ("PENDING", "IN_DOUBT"):
             raise ValueError("Invalid reservation state")
         now = timezone.now()
         saga.decision_version += 1
@@ -153,8 +153,19 @@ def apply_query_settlement(envelope):
 
 @transaction.atomic
 def mark_in_doubt(now=None):
-    from app.domain.models import SettlementSaga
+    from app.domain.models import Payment, SettlementSaga
     now = now or timezone.now()
     # QuerySettlement travels source -> Billing. Billing never invents a sixth command.
-    return SettlementSaga.objects.filter(state="REQUESTED", deadline_at__lte=now).update(
-        state="IN_DOUBT", updated_at=now)
+    saga_ids = list(
+        SettlementSaga.objects.filter(state="REQUESTED", deadline_at__lte=now)
+        .values_list("id", flat=True)
+    )
+    if not saga_ids:
+        return 0
+    SettlementSaga.objects.filter(id__in=saga_ids).update(
+        state="IN_DOUBT", updated_at=now
+    )
+    Payment.objects.filter(saga_id__in=saga_ids, state="PENDING").update(
+        state="IN_DOUBT"
+    )
+    return len(saga_ids)

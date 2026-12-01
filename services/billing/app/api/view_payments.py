@@ -144,8 +144,21 @@ def settle_payment(
             idempotency.remember(scope, idempotency_key, payload, data)
             return data, None
     except IntegrityError:
-        # Hai request đồng thời cùng transactionId: transaction đã rollback, không tạo saga rác
-        return None, duplicate_transaction(request)
+        # Phân biệt replay/xung đột Idempotency-Key, trùng transactionId và xung đột saga hoạt động.
+        data, conflict = idempotency.replay(scope, idempotency_key, payload)
+        if conflict:
+            return None, idempotency.conflict_response(request, correlation_id)
+        if data is not None:
+            return data, None
+        if Payment.objects.filter(transaction_id=transaction_id).exists():
+            return None, duplicate_transaction(request)
+        return None, Response({
+            "error": {
+                "code": "CHARGE_NOT_PAYABLE",
+                "message": "Khoản thu đang có giao dịch thanh toán khác xử lý."
+            },
+            "meta": {"correlationId": correlation_id}
+        }, status=409)
 
 
 @api_view(["POST"])
@@ -154,16 +167,15 @@ def settle_payment(
 def simulate_payment_view(request):
     """BI-004: Giả lập thanh toán cho khoản thu, tạo payment PENDING và saga REQUESTED.
 
-    Actor: PATIENT (thanh toán khoản của mình) hoặc STAFF[CASHIER] thu hộ.
+    Actor: PATIENT (thanh toán khoản của mình).
     """
     correlation_id = get_correlation_id(request)
     principal = request.principal
-    is_cashier = principal.actor_type == "STAFF" and principal.has("CASHIER")
     if principal.actor_type != "PATIENT":
         return Response({
             "error": {
                 "code": "FORBIDDEN",
-                "message": "Chỉ PATIENT hoặc STAFF[CASHIER] được tạo thanh toán."
+                "message": "Chỉ PATIENT được tạo thanh toán mô phỏng."
             },
             "meta": {"correlationId": correlation_id}
         }, status=403)
