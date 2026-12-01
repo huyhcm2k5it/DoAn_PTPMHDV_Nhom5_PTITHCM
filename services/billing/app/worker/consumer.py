@@ -17,8 +17,14 @@ EVENT_QUEUE="evt.billing.v1"
 ROUTING_KEY_REQUEST_CHARGE="billing.request-charge.v1"
 
 
-def dispatch(envelope):
+def dispatch(envelope, exchange=None, routing_key=None):
     kind=envelope.get("messageType")
+    if kind=="IdentityAccessChanged":
+        if ((exchange is not None and exchange != "umc.events.identity.v1")
+                or (routing_key is not None and routing_key != "identity.identity-access-changed.v1")):
+            raise ValueError("Untrusted Identity delivery route")
+        from app.application.identity_projection import apply_identity_access
+        return apply_identity_access(envelope)
     if kind=="RequestCharge":
         return handle_request_charge(envelope)
     if kind=="SettlementReserved":
@@ -50,10 +56,10 @@ def record_failure(envelope, transient, attempt=0):
         BillingRetryJob.objects.filter(message_id=key).delete()
 
 
-def process_pending_settlements():
+def process_pending_settlements(publisher_channel=None):
     from app.application.settlement_service import mark_in_doubt, drain_outbox
     mark_in_doubt()
-    drain_outbox()
+    drain_outbox(publisher_channel=publisher_channel)
     for job_id in BillingRetryJob.objects.filter(due_at__lte=timezone.now()).values_list("id",flat=True)[:50]:
         with transaction.atomic():
             job=BillingRetryJob.objects.select_for_update().filter(id=job_id).first()
@@ -87,11 +93,13 @@ def start_consumer():
             for owner,key in (("appointment","appointment.appointment-changed.v1"),
                               ("diagnostic","diagnostic.lab-cancelled.v1"),
                               ("pharmacy","pharmacy.medication-hold-changed.v1"),
-                              ("patient","patient.patient-access-changed.v1")):
+                              ("patient","patient.patient-access-changed.v1"),
+                              ("identity","identity.identity-access-changed.v1")):
                 bindings.append(("umc.events."+owner+".v1",key,EVENT_QUEUE))
             for exchange,key,queue in bindings:
                 channel.exchange_declare(exchange=exchange,exchange_type="topic",durable=True)
                 channel.queue_bind(exchange=exchange,queue=queue,routing_key=key)
+            channel.confirm_delivery()
             def received(ch,method,properties,body):
                 try:
                     envelope=json.loads(body)
@@ -101,7 +109,7 @@ def start_consumer():
                     import hashlib
                     envelope={"invalidBodyHash":hashlib.sha256(body).hexdigest()}
                 try:
-                    dispatch(envelope)
+                    dispatch(envelope, exchange=getattr(method, "exchange", None), routing_key=method.routing_key)
                 except (OperationalError,ObjectDoesNotExist):
                     record_failure(envelope,True)
                 except (ValueError,KeyError,TypeError):
@@ -113,7 +121,7 @@ def start_consumer():
             delay=1
             while conn.is_open:
                 conn.process_data_events(time_limit=1)
-                process_pending_settlements()
+                process_pending_settlements(publisher_channel=channel)
         except Exception:
             logger.warning("Billing dependency unavailable; durable state retained")
             time.sleep(delay+random.uniform(0,0.5))

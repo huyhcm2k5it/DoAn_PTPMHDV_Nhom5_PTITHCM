@@ -16,6 +16,7 @@ from app.auth.jwt_auth import (
     require_staff,
 )
 from app.domain.models import Charge, Refund
+from app.infrastructure.message_delivery import OWNERS
 from app.application.refund_workflow import (enqueue_refund_status, record_audit, RefundPolicyError, ensure_refund_requested)
 
 REFUND_STATES = ("REQUESTED", "SUCCEEDED", "FAILED")
@@ -54,7 +55,7 @@ def parse_vn_date(request, name):
 
 
 @api_view(["GET", "POST"])
-@authenticated
+@authenticated(allow_service=True)
 def refunds_list_or_create_view(request):
     """BI-007 (POST): tạo yêu cầu hoàn tiền. BI-014 (GET): CASHIER xem hàng chờ hoàn."""
     principal = request.principal
@@ -165,6 +166,13 @@ def create_refund(request):
                 },
                 "meta": {"correlationId": correlation_id},
             }, status=404)
+
+        if (request.principal.actor_type == "SERVICE"
+                and request.principal.claims["serviceName"] != OWNERS.get(charge.source_type)):
+            return Response({
+                "error": {"code": "FORBIDDEN", "message": "SERVICE does not own this charge source."},
+                "meta": {"correlationId": correlation_id},
+            }, status=403)
 
         # Recheck sau khi giữ khóa charge.
         data, conflict = idempotency.replay(

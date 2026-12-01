@@ -11,7 +11,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from app.application.settlement_service import apply_settlement_reserved, mark_in_doubt
-from app.domain.models import Charge, PatientAccessProjection, Payment, Receipt, Refund
+from app.domain.models import Charge, IdentityAccessProjection, PatientAccessProjection, Payment, Receipt, Refund
 from tests.fixtures import create_charge, create_saga
 from tests.test_billing import _private_key, bearer, cashier, patient, with_lease
 
@@ -36,6 +36,7 @@ class BillingEndpointsAndFixesTests(TestCase):
         self.assertEqual(ok.json()["data"]["total"], 1)
 
         other_user_id = str(uuid.uuid4())
+        IdentityAccessProjection.objects.create(user_id=other_user_id, status="ACTIVE", actor_type="PATIENT")
         now = datetime.now(dt_tz.utc)
         other_token = jwt.encode(
             {
