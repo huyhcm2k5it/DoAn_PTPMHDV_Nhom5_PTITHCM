@@ -14,7 +14,9 @@ func New(ctx context.Context, dsn string) (*Probe, error) {
 		return nil, e
 	}
 	cfg.MaxConns = 4
-	cfg.ConnConfig.ConnectTimeout = 3 * time.Second
+	// Keep one connection warm and allow the online TLS/auth handshake to finish.
+	cfg.MinConns = 1
+	cfg.ConnConfig.ConnectTimeout = 8 * time.Second
 	p, e := pgxpool.NewWithConfig(ctx, cfg)
 	if e != nil {
 		return nil, e

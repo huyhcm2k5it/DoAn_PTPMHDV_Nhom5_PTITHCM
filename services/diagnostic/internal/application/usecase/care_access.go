@@ -10,6 +10,17 @@ func (s *Service) CareAccess(ctx context.Context, p domain.Principal, patientID 
 	if !domain.ValidID(patientID) {
 		return false, domain.Fail("VALIDATION_ERROR", "UUID patientId required")
 	}
+	if !domain.ValidID(p.UserID) {
+		return false, domain.Fail("UNAUTHENTICATED", "Authentication required")
+	}
+	if p.ActorType != "STAFF" {
+		return false, domain.Fail("FORBIDDEN", "LAB staff required")
+	}
+	if reader, ok := s.store.(interface {
+		SummaryAccess(context.Context, domain.Principal, string) (bool, error)
+	}); ok {
+		return reader.SummaryAccess(ctx, p, domain.ID(patientID))
+	}
 	err = s.store.Within(ctx, "", func(tx ports.Tx) error {
 		if p.ActorType != "STAFF" {
 			return domain.Fail("FORBIDDEN", "LAB staff required")

@@ -96,16 +96,22 @@ export function CatalogPage({
     (signal) => api.departments(signal),
     [api, refresh],
   );
-  const publicData = useLoad<PublicData>(
-    async (signal) => {
-      const [doctors, services] = await Promise.all([
-        api.doctors(department, page, signal),
-        api.services(department, signal),
-      ]);
-      return { doctors, services };
-    },
+  const doctors = useLoad<PublicData['doctors']>(
+    (signal) => api.doctors(department, page, signal),
     [api, department, page, refresh],
   );
+  const services = useLoad<MedicalService[]>(
+    (signal) => api.services(department, signal),
+    [api, department, refresh],
+  );
+  const publicData = {
+    pending: doctors.pending || services.pending,
+    error: doctors.error ?? services.error,
+    data:
+      doctors.data && services.data
+        ? { doctors: doctors.data, services: services.data }
+        : undefined,
+  };
   const privateData = useLoad<(Medicine | LabTest)[]>(
     async (signal) =>
       allowedTab === 'medicines'

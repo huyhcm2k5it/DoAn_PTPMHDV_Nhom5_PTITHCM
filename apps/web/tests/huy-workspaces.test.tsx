@@ -10,6 +10,7 @@ import {
 import { ClinicalRoute } from '../src/features/clinical/ClinicalRoute';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -888,3 +889,86 @@ it('returns each actor to their own workspace instead of the patient portal', ()
     }),
   ).toBe('/staff/summary');
 });
+
+it('shows the signed-in doctor name and ignores late profiles after switching accounts', async () => {
+  let resolveOld!: (response: Response) => void;
+  const oldProfile = new Promise<Response>((resolve) => {
+    resolveOld = resolve;
+  });
+  let selfRequests = 0;
+  const transport = vi.fn(async (url: string) => {
+    if (url === '/api/v1/catalog/me') {
+      selfRequests++;
+      if (selfRequests === 1) return oldProfile;
+      return new Response(
+        JSON.stringify({ data: { displayName: 'Trần Ngọc Lan' } }),
+      );
+    }
+    return new Response(
+      JSON.stringify({ data: { items: [], total: 0, unread: 0 } }),
+    );
+  });
+  const layout = (userId: string) => (
+    <MemoryRouter>
+      <AppLayout
+        transport={transport}
+        session={{ userId, actorType: 'DOCTOR', capabilities: [] }}
+      />
+    </MemoryRouter>
+  );
+  const view = render(layout('old-doctor'));
+  view.rerender(layout('new-doctor'));
+  await screen.findByText('Trần Ngọc Lan');
+  await act(async () => {
+    resolveOld(
+      new Response(
+        JSON.stringify({ data: { displayName: 'Nguyễn Minh Đức' } }),
+      ),
+    );
+  });
+  await waitFor(() => expect(screen.queryByText('Nguyễn Minh Đức')).toBeNull());
+  expect(screen.getByText('Trần Ngọc Lan')).toBeTruthy();
+  const selfCalls = transport.mock.calls.filter(
+    ([url]) => url === '/api/v1/catalog/me',
+  );
+  expect(selfCalls).toHaveLength(2);
+});
+
+it.each([null, { displayName: '   ' }])(
+  'does not invent a doctor name when the profile is unavailable: %j',
+  async (profile) => {
+    const transport = vi.fn(
+      async (url: string) =>
+        new Response(
+          JSON.stringify({
+            data:
+              url === '/api/v1/catalog/me'
+                ? profile
+                : { items: [], total: 0, unread: 0 },
+          }),
+        ),
+    );
+    render(
+      <MemoryRouter>
+        <AppLayout
+          transport={transport}
+          session={{
+            userId: 'doctor-cb0e39',
+            actorType: 'DOCTOR',
+            capabilities: [],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(transport).toHaveBeenCalledWith(
+        '/api/v1/catalog/me',
+        expect.anything(),
+      ),
+    );
+    expect(document.querySelector('.header-user-name')?.textContent).toBe(
+      'Bác sĩ',
+    );
+    expect(screen.queryByText('Người dùng #cb0e39')).toBeNull();
+  },
+);

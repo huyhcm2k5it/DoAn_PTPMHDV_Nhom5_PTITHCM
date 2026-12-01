@@ -136,6 +136,44 @@ export function AppLayout({
   const location = useLocation();
   const pathname = location.pathname;
   const search = location.search;
+  const userId = session?.userId;
+  const actorType = session?.actorType;
+  const [doctorProfile, setDoctorProfile] = useState<{
+    userId: string;
+    name: string;
+  }>();
+  useEffect(() => {
+    setDoctorProfile(undefined);
+    if (!userId || actorType !== 'DOCTOR') return;
+    const controller = new AbortController();
+    transport('/api/v1/catalog/me', {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = await response.json();
+        const name = body?.data?.displayName;
+        if (
+          !controller.signal.aborted &&
+          typeof name === 'string' &&
+          name.trim()
+        )
+          setDoctorProfile({ userId, name: name.trim() });
+      })
+      .catch(() => {
+        // A missing profile must not block the care workspace.
+      });
+    return () => controller.abort();
+  }, [userId, actorType, transport]);
+  const accountName =
+    actorType === 'DOCTOR'
+      ? doctorProfile && doctorProfile.userId === userId
+        ? doctorProfile.name
+        : 'Bác sĩ'
+      : userId
+        ? `Người dùng #${userId.slice(-6)}`
+        : 'Chưa đăng nhập';
   const doctorVisitId = new URLSearchParams(search).get('visitId');
   const doctorVisitQuery =
     pathname.startsWith('/doctor/') && doctorVisitId
@@ -469,11 +507,7 @@ export function AppLayout({
               />
             )}
             <div className="header-user-profile">
-              <span className="header-user-name">
-                {session?.userId
-                  ? `Người dùng #${session.userId.slice(-6)}`
-                  : 'Chưa đăng nhập'}
-              </span>
+              <span className="header-user-name">{accountName}</span>
               <span className="header-user-role">{roleCaption}</span>
             </div>
           </div>

@@ -57,7 +57,7 @@ export function ClinicalRoute({
     );
   return (
     <ClinicalFeature
-      key={[view, ticketId ?? '', version ?? ''].join(':')}
+      key={[ticketId ?? '', version ?? ''].join(':')}
       api={api}
       diagnosticApi={diagnosticApi}
       patientApi={patientApi}

@@ -108,6 +108,17 @@ func New(cfg Config, app ports.Catalog, auth Authenticator) *echo.Echo {
 		}
 		return auth.Authenticate(c.Request().Context(), fields[1], c.Request().Header.Get("X-Authorization-Lease"), lease)
 	}
+	e.GET("/api/v1/catalog/me", func(c *echo.Context) error {
+		p, err := protected(c, false)
+		if err != nil {
+			return err
+		}
+		x, err := app.CurrentDoctor(c.Request().Context(), p)
+		if err != nil {
+			return err
+		}
+		return ok(c, x, 200)
+	})
 	e.GET("/api/v1/departments", func(c *echo.Context) error {
 		x, err := app.Departments(c.Request().Context())
 		if err != nil {

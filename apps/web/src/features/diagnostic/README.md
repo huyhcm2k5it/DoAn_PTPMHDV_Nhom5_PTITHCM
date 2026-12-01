@@ -48,4 +48,6 @@ DI-002/003 chưa có tên bệnh nhân, dị ứng, sinh hiệu. Khi host chưa 
 
 ## Đối chiếu 25/11/2026
 
+Hàng chờ ưu tiên đọc tên bệnh nhân của chỉ định đang chọn và giữ yêu cầu đang chạy khi đổi thứ tự. Kết quả lấy tên dùng bộ nhớ trong workspace của tài khoản; thao tác nhập/lưu mẫu hoặc kết quả không xóa toàn bộ tên đã đọc. Nút Làm mới xóa bộ nhớ và kiểm tra lại qua Patient. Poll chi tiết chạy tuần tự, tạm dừng khi tab ẩn, giãn nhịp khi lỗi và dừng ở PUBLISHED hoặc CANCELLED đã SUCCEEDED/NOT_REQUIRED. CANCELLED còn REQUESTED/FAILED tiếp tục được theo dõi để nhận kết quả hoàn tiền từ Billing.
+
 DI-012 theo review backend: cho hủy trước khi thu nếu chưa có mẫu và không có settlement đang xử lý. NOT_REQUIRED nghĩa không có khoản hoàn, không khẳng định viện phí đã đóng charge. Event có sourceRevision đúng nguồn; Billing mới nhất đã có consumer void/refund và xử lý cancellation tới trước charge. Giữ guard bác sĩ/lease/version/idempotency và không hủy nếu từng có mẫu REJECTED. Chỉ API/worker lấy dữ liệu online; không có runtime seed demo.

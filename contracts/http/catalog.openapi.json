@@ -937,6 +937,125 @@
           }
         }
       }
+    },
+    "/api/v1/catalog/me": {
+      "get": {
+        "operationId": "CA_008",
+        "summary": "Read the signed-in doctor's Catalog profile",
+        "description": "DOCTOR only; verified JWT subject and current Identity access projection checked. Returns the active doctor mapped by identity_user_id, or data null when unmapped. No caller-supplied user ID. Never returns Identity user IDs. No shared Redis cache; Cache-Control: no-store.",
+        "tags": [
+          "Catalog"
+        ],
+        "parameters": [
+          {
+            "name": "X-Correlation-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+            },
+            "description": "Optional. Missing/unsafe value is replaced by a server UUID."
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "VALIDATION_ERROR: Invalid input",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation ID for this response",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: Database or required Identity verification unavailable",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation ID for this response",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: Missing, invalid or expired bearer",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation ID for this response",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: Insufficient current permission or authorization lease",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation ID for this response",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation ID for this response",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentDoctorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1560,6 +1679,29 @@
               "total"
             ],
             "additionalProperties": false
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "CurrentDoctorResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Doctor"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"

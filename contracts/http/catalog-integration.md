@@ -44,3 +44,7 @@ Catalog runs independently with PostgreSQL, RabbitMQ and Redis adapters. Shared 
 ## Canonical CatalogChanged v1 contract
 
 `../messages/catalog.v1.schema.json` defines full-snapshot UPSERT/TOMBSTONE and STREAM CHECKPOINT events. New envelopes use `producer="catalog"`, exchange `umc.events.catalog.v1` and routing key `catalog.catalog-changed.v1`. A consumer may accept producer `Catalog` and legacy routing alias `catalog.changed.v1` only while old persisted deliveries drain; publishers must not create new uppercase events. `entityVersion` and envelope `aggregateVersion` are monotonic for an entity; `streamSequence` orders the shared feed. A consumer may not clear an observed gap by applying a later checkpoint.
+
+## CA-008 — Tên bác sĩ đang đăng nhập
+
+`GET /api/v1/catalog/me` yêu cầu Bearer DOCTOR và projection tài khoản ACTIVE, đúng tokenVersion. Catalog tra `doctors.identity_user_id = JWT.sub`, chỉ trả `{data: Doctor | null, meta}` với hồ sơ ACTIVE. Không nhận ID tài khoản từ query và không trả Identity user ID. `null` nghĩa là chưa có hồ sơ ACTIVE được ánh xạ. Lỗi 401/403/503 theo envelope chung; response `Cache-Control: no-store`, không dùng cache public. Header web hiển thị `displayName`; tải lỗi/thiếu hồ sơ dùng nhãn “Bác sĩ”.

@@ -58,6 +58,7 @@ type PublisherStore interface {
 	PublishPending(context.Context, func(context.Context, Outgoing) error) (bool, error)
 }
 type Reader interface {
+	CurrentDoctor(context.Context, string) (*domain.Doctor, error)
 	Departments(context.Context) ([]domain.Department, error)
 	Doctors(context.Context, DoctorQuery) (Doctors, error)
 	MedicalServices(context.Context, ServiceQuery) ([]domain.MedicalService, error)
@@ -100,6 +101,7 @@ type RealClock struct{}
 func (RealClock) Now() time.Time { return time.Now().UTC() }
 
 type Catalog interface {
+	CurrentDoctor(context.Context, domain.Principal) (*domain.Doctor, error)
 	PriceHistory(context.Context, domain.Principal, PriceQuery) (PriceVersions, error)
 	Departments(context.Context) ([]domain.Department, error)
 	Doctors(context.Context, DoctorQuery) (Doctors, error)

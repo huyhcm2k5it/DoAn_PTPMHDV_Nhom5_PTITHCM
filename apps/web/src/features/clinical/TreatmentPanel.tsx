@@ -16,6 +16,7 @@ import { ConfirmDialog, Empty, Loading, Notice, shortId } from './ClinicalUI';
 import { CancelLabDialog } from '../diagnostic/CancelLabDialog';
 import { LeaveGuard } from './LeaveGuard';
 import { SignedPrescription } from './MedicalHistory';
+import { pollWhileVisible } from './polling';
 
 const labLabels: Record<string, string> = {
   PENDING: 'Đang tạo chỉ định',
@@ -32,7 +33,6 @@ function LabOrderProgress({ api, id }: { api: DiagnosticApi; id: string }) {
   const [state, setState] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
     async function load() {
       let done = false;
       try {
@@ -44,13 +44,14 @@ function LabOrderProgress({ api, id }: { api: DiagnosticApi; id: string }) {
         const status = (error as { status?: number })?.status;
         done = status === 401 || status === 403 || status === 404;
         if (!controller.signal.aborted) setState('');
+        if (!done && !controller.signal.aborted) throw error;
       }
-      if (!controller.signal.aborted && !done) timer = setTimeout(load, 15000);
+      return !controller.signal.aborted && !done;
     }
-    void load();
+    const stop = pollWhileVisible(load, 15000);
     return () => {
+      stop();
       controller.abort();
-      clearTimeout(timer);
     };
   }, [api, id]);
   const labels: Record<string, string> = {

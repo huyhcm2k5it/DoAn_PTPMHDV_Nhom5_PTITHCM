@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5"
 	"umccare/clinical/internal/domain"
@@ -57,40 +58,42 @@ func (t clinicalTx) PatientRecords(ctx context.Context, patientID string, page, 
 	if err != nil {
 		return out, err
 	}
+	// Send this page's child reads together to avoid one network round trip
+	// per note, prescription and medicine on remote PostgreSQL.
+	batch := &pgx.Batch{}
 	for _, visit := range visits {
-		record := domain.MedicalRecord{Visit: visit, Prescriptions: []domain.Prescription{}, PublishedLabResults: []domain.PublishedLabResultReference{}}
-		// Only the latest note that existed at signing belongs to the signed record.
-		err = t.tx.QueryRow(ctx, `SELECT id::text,visit_id::text,revision,symptoms,findings,assessment,diagnosis,author_user_id::text,saved_at FROM visit_notes WHERE visit_id=$1 AND saved_at<=$2 ORDER BY revision DESC LIMIT 1`, visit.ID, visit.SignedAt).Scan(&record.Note.ID, &record.Note.VisitID, &record.Note.Revision, &record.Note.Symptoms, &record.Note.Findings, &record.Note.Assessment, &record.Note.Diagnosis, &record.Note.AuthorUserID, &record.Note.SavedAt)
-		if err != nil {
+		batch.Queue(`SELECT id::text,visit_id::text,revision,symptoms,findings,assessment,diagnosis,author_user_id::text,saved_at FROM visit_notes WHERE visit_id=$1 AND saved_at<=$2 ORDER BY revision DESC LIMIT 1`, visit.ID, visit.SignedAt)
+		batch.Queue(`SELECT COALESCE(jsonb_agg(jsonb_build_object(
+            'id',p.id,'visitId',p.visit_id,'patientId',$2::text,'state',p.state,
+            'version',p.version,'revision',p.revision,'finalizedAt',p.finalized_at,
+            'lines',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                'medicineCode',i.medicine_code_snapshot,'nameSnapshot',i.name_snapshot,
+                'doseText',i.dose_text,'quantity',i.quantity,'instruction',i.instruction)
+                ORDER BY i.position,i.id) FROM prescription_items i WHERE i.prescription_id=p.id),'[]'::jsonb)
+        ) ORDER BY p.revision,p.id),'[]'::jsonb) FROM prescriptions p WHERE p.visit_id=$1 AND p.state='FINAL'`, visit.ID, visit.PatientID)
+		batch.Queue(`SELECT COALESCE(jsonb_agg(jsonb_build_object('orderId',order_id,'revision',revision,'publishedAt',published_at) ORDER BY published_at,order_id),'[]'::jsonb) FROM lab_terminal_projection WHERE visit_id=$1 AND state='PUBLISHED'`, visit.ID)
+	}
+	results := t.tx.SendBatch(ctx, batch)
+	defer results.Close()
+	for _, visit := range visits {
+		record := domain.MedicalRecord{Visit: visit}
+		if err = results.QueryRow().Scan(&record.Note.ID, &record.Note.VisitID, &record.Note.Revision, &record.Note.Symptoms, &record.Note.Findings, &record.Note.Assessment, &record.Note.Diagnosis, &record.Note.AuthorUserID, &record.Note.SavedAt); err != nil {
 			return out, err
 		}
-		prescriptions, e := t.Prescriptions(ctx, visit.ID)
-		if e != nil {
-			return out, e
+		var prescriptions, refs []byte
+		if err = results.QueryRow().Scan(&prescriptions); err != nil {
+			return out, err
 		}
-		for _, prescription := range prescriptions {
-			if prescription.State == "FINAL" {
-				record.Prescriptions = append(record.Prescriptions, prescription)
-			}
+		if err = json.Unmarshal(prescriptions, &record.Prescriptions); err != nil {
+			return out, err
 		}
-		refs, e := t.tx.Query(ctx, `SELECT order_id::text,revision,published_at FROM lab_terminal_projection WHERE visit_id=$1 AND state='PUBLISHED' ORDER BY published_at,order_id`, visit.ID)
-		if e != nil {
-			return out, e
+		if err = results.QueryRow().Scan(&refs); err != nil {
+			return out, err
 		}
-		for refs.Next() {
-			var ref domain.PublishedLabResultReference
-			if e = refs.Scan(&ref.OrderID, &ref.Revision, &ref.PublishedAt); e != nil {
-				refs.Close()
-				return out, e
-			}
-			record.PublishedLabResults = append(record.PublishedLabResults, ref)
-		}
-		e = refs.Err()
-		refs.Close()
-		if e != nil {
-			return out, e
+		if err = json.Unmarshal(refs, &record.PublishedLabResults); err != nil {
+			return out, err
 		}
 		out.Items = append(out.Items, record)
 	}
-	return out, nil
+	return out, results.Close()
 }

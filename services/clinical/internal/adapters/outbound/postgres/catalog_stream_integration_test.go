@@ -94,3 +94,30 @@ func TestCatalogGapDoesNotAdvanceCheckpointAndFreshnessGuard(t *testing.T) {
 		t.Fatalf("stale checkpoint must block treatment reads: %v", err)
 	}
 }
+
+func TestFutureCatalogHeartbeatDoesNotPoisonFreshCheckpoint(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	var sequence int64
+	if err := db.pool.QueryRow(ctx, `UPDATE catalog_stream_state SET checkpoint_at=$1 RETURNING sequence`, now).Scan(&sequence); err != nil {
+		t.Fatal(err)
+	}
+	service := usecase.New(db, func() time.Time { return now })
+	future := now.Add(12 * time.Second)
+	event := catalogMessage(domain.NewID(), sequence, "CHECKPOINT", "STREAM", "00000000-0000-4000-8000-000000000000", map[string]any{"sequence": sequence, "at": future}, future)
+	if err := service.HandleTreatmentMessage(ctx, "umc.events.catalog.v1", event); domain.Code(err) != "SERVICE_UNAVAILABLE" {
+		t.Fatalf("future heartbeat must retry: %v", err)
+	}
+	var at time.Time
+	if err := db.pool.QueryRow(ctx, `SELECT checkpoint_at FROM catalog_stream_state`).Scan(&at); err != nil || !at.Equal(now) {
+		t.Fatalf("healthy checkpoint changed: %v %v", at, err)
+	}
+	now = future
+	if err := service.HandleTreatmentMessage(ctx, "umc.events.catalog.v1", event); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.pool.QueryRow(ctx, `SELECT checkpoint_at FROM catalog_stream_state`).Scan(&at); err != nil || !at.Equal(future) {
+		t.Fatalf("retry did not apply: %v %v", at, err)
+	}
+}

@@ -427,17 +427,17 @@ func (t diagnosticTx) SaveOrder(ctx context.Context, o domain.Order) error {
 	if o.Tests == nil {
 		tests = []byte("[]")
 	}
-	if _, e = t.tx.Exec(ctx, `INSERT INTO diagnostic_visit_subjects(visit_id,patient_id)
-		VALUES($1,$2) ON CONFLICT(visit_id) DO NOTHING`, o.VisitID, o.PatientID); e != nil {
-		return e
-	}
 	var patient string
-	if e = t.tx.QueryRow(ctx, `SELECT patient_id::text FROM diagnostic_visit_subjects
-		WHERE visit_id=$1 FOR SHARE`, o.VisitID).Scan(&patient); e != nil {
-		return e
-	}
-	if patient != domain.ID(o.PatientID) {
+	e = t.tx.QueryRow(ctx, `INSERT INTO diagnostic_visit_subjects(visit_id,patient_id)
+        VALUES($1,$2) ON CONFLICT(visit_id) DO UPDATE
+        SET patient_id=diagnostic_visit_subjects.patient_id
+        WHERE diagnostic_visit_subjects.patient_id=EXCLUDED.patient_id
+        RETURNING patient_id::text`, o.VisitID, o.PatientID).Scan(&patient)
+	if errors.Is(e, pgx.ErrNoRows) {
 		return domain.Fail("STATE_CONFLICT", "LAB visit already belongs to another patient")
+	}
+	if e != nil {
+		return e
 	}
 	tag, e := t.tx.Exec(ctx, `INSERT INTO lab_orders(
 		id,clinical_request_id,visit_id,state,charge_id,created_at,version,source_revision,doctor_id,charge_state,

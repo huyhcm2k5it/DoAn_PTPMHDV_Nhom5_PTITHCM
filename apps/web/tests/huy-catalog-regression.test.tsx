@@ -42,6 +42,17 @@ function api(): CatalogApi {
   };
 }
 describe('W03 catalog', () => {
+  it('does not reload services or departments when only the doctor page changes', async () => {
+    const service = api();
+    vi.mocked(service.doctors).mockResolvedValue({ items: [], total: 30 });
+    render(<CatalogPage api={service} />);
+    await screen.findByText('Khám tổng quát');
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    await waitFor(() => expect(service.doctors).toHaveBeenCalledTimes(2));
+    await screen.findByText('Khám tổng quát');
+    expect(service.services).toHaveBeenCalledTimes(1);
+    expect(service.departments).toHaveBeenCalledTimes(1);
+  });
   it('loads price history without requesting hidden creation catalogs, then loads them on demand', async () => {
     const service = api();
     service.priceHistory = vi.fn().mockResolvedValue({ items: [], total: 0 });

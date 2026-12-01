@@ -341,7 +341,7 @@ func (s *Store) EnsureCheckpoint(ctx context.Context, now time.Time) error {
 		return fmt.Errorf("catalog snapshot bootstrap has not completed")
 	}
 	now = now.UTC()
-	if last != nil && now.Sub(*last) < 10*time.Second {
+	if last != nil && !last.After(now) && now.Sub(*last) < 10*time.Second {
 		return tx.Commit(ctx)
 	}
 	// The stream row lock serializes this check with other heartbeat writers.
@@ -370,4 +370,11 @@ func (s *Store) EnsureCheckpoint(ctx context.Context, now time.Time) error {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// CheckpointTime uses the same clock as the durable stream bookkeeping.
+func (s *Store) CheckpointTime(ctx context.Context) (time.Time, error) {
+	var now time.Time
+	err := s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now)
+	return now.UTC(), err
 }

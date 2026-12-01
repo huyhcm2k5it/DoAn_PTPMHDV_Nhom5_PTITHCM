@@ -160,7 +160,9 @@ export function MedicalHistory({
         <Empty>
           {prescriptionsOnly
             ? data.total > 0
-              ? 'Trang bệnh án này chưa có toa đã ký. Bạn có thể xem các trang khác bên dưới.'
+              ? data.total > 10
+                ? 'Trang bệnh án này chưa có toa đã ký. Bạn có thể xem các trang khác bên dưới.'
+                : 'Bệnh án đã ký chưa có toa thuốc được ký.'
               : 'Chưa có toa thuốc đã ký được phép xem.'
             : 'Chưa có bệnh án đã ký được phép xem.'}
         </Empty>

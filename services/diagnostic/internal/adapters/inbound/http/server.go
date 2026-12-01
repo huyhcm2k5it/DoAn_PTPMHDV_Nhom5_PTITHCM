@@ -3,6 +3,7 @@ package httpadapter
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/labstack/echo/v5"
 	"log/slog"
 	"net/http"
@@ -72,7 +73,7 @@ func New(p ports.Readiness, options ...Options) *echo.Echo {
 			c.Response().Header().Set("X-Correlation-ID", id)
 			c.Response().Header().Set("Cache-Control", "no-store")
 			started := time.Now()
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 10*time.Second)
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 20*time.Second)
 			defer cancel()
 			c.SetRequest(c.Request().WithContext(ctx))
 			defer func() {
@@ -80,7 +81,12 @@ func New(p ports.Readiness, options ...Options) *echo.Echo {
 					slog.Error("diagnostic request panic", "correlationId", id)
 					err = domain.Fail("SERVICE_UNAVAILABLE", "Request could not be processed")
 				}
-				slog.Info("diagnostic request completed", "route", c.Path(), "correlationId", id, "errorCode", domain.Code(err), "durationMs", time.Since(started).Milliseconds(), "deadlineExceeded", errors.Is(ctx.Err(), context.DeadlineExceeded))
+				var businessError *domain.Error
+				reason := ""
+				if errors.As(err, &businessError) {
+					reason = businessError.Message
+				}
+				slog.Info("diagnostic request completed", "route", c.Path(), "correlationId", id, "errorCode", domain.Code(err), "errorType", fmt.Sprintf("%T", err), "reason", reason, "durationMs", time.Since(started).Milliseconds(), "deadlineExceeded", errors.Is(ctx.Err(), context.DeadlineExceeded))
 			}()
 			return next(c)
 		}

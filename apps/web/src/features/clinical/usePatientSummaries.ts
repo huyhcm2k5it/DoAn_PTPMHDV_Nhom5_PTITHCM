@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PatientApi } from '../patient/types';
 import type { PatientSummary } from './types';
 
@@ -12,39 +12,135 @@ export function usePatientSummaries(
   supplied?: Record<string, PatientSummary>,
   refreshKey = 0,
 ) {
-  const [loaded, setLoaded] = useState<Record<string, PatientSummary>>({});
-  const [unavailable, setUnavailable] = useState<string[]>([]);
-  const ids = [...new Set(patientIds.filter(Boolean))].sort().join(',');
-  useEffect(() => {
-    if (!api || !ids) return;
-    const abort = new AbortController();
-    const queue = ids.split(',').filter((id) => !supplied?.[id]);
-    async function worker() {
-      while (queue.length && !abort.signal.aborted) {
-        const id = queue.shift()!;
-        try {
-          const patient = await api!.getById(id, abort.signal);
-          if (abort.signal.aborted) return;
-          if (patient.id !== id)
-            throw new Error('Patient response ID mismatch');
-          setLoaded((current) => ({ ...current, [id]: patient }));
-          setUnavailable((current) => current.filter((value) => value !== id));
-        } catch {
-          if (abort.signal.aborted) return;
-          // Never retain stale demographics after revoked access or a failed refresh.
-          setLoaded((current) => {
-            const next = { ...current };
-            delete next[id];
-            return next;
+  const [, redraw] = useState(0);
+  const cache = useMemo(() => {
+    const current = {
+      active: false,
+      patients: new Map<string, { patient: PatientSummary; expires: number }>(),
+      unavailable: new Set<string>(),
+      requests: new Map<string, AbortController>(),
+      wanted: new Set<string>(),
+      queue: [] as string[],
+      notify: () => {},
+      pump: () => {},
+    };
+    current.pump = () => {
+      while (
+        api &&
+        current.active &&
+        current.requests.size < 3 &&
+        current.queue.length
+      ) {
+        const id = current.queue.shift()!;
+        if (!current.wanted.has(id) || current.requests.has(id)) continue;
+        const abort = new AbortController();
+        current.requests.set(id, abort);
+        const ownsRequest = () =>
+          current.active &&
+          current.requests.get(id) === abort &&
+          !abort.signal.aborted;
+        void Promise.resolve()
+          .then(async () => {
+            for (let attempt = 0; ; attempt++) {
+              if (abort.signal.aborted)
+                throw new DOMException('Cancelled', 'AbortError');
+              try {
+                return await api.getById(id, abort.signal);
+              } catch (error) {
+                const status = (error as { status?: number })?.status;
+                const transient =
+                  [502, 503, 504].includes(status ?? 0) ||
+                  error instanceof TypeError;
+                if (attempt || !transient || abort.signal.aborted) throw error;
+                // One bounded retry for a read-only transient failure. Never retry
+                // denied access, invalid identity or a write operation here.
+                await new Promise<void>((resolve, reject) => {
+                  const timer = setTimeout(() => {
+                    abort.signal.removeEventListener('abort', cancel);
+                    resolve();
+                  }, 500);
+                  function cancel() {
+                    clearTimeout(timer);
+                    reject(new DOMException('Cancelled', 'AbortError'));
+                  }
+                  abort.signal.addEventListener('abort', cancel, {
+                    once: true,
+                  });
+                });
+              }
+            }
+          })
+          .then((patient) => {
+            if (!ownsRequest()) return;
+            if (patient.id !== id)
+              throw new Error('Patient response ID mismatch');
+            current.patients.set(id, { patient, expires: Date.now() + 60_000 });
+            // Bound demographics retained while moving between pages in this screen.
+            if (current.patients.size > 100)
+              current.patients.delete(current.patients.keys().next().value!);
+            current.unavailable.delete(id);
+            current.notify();
+          })
+          .catch(() => {
+            if (!ownsRequest()) return;
+            current.patients.delete(id);
+            current.unavailable.add(id);
+            current.notify();
+          })
+          .finally(() => {
+            if (current.requests.get(id) === abort) current.requests.delete(id);
+            current.pump();
           });
-          setUnavailable((current) => [...new Set([...current, id])]);
-        }
       }
-    }
-    void Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
-    return () => abort.abort();
-  }, [api, ids, supplied, refreshKey]);
-  return { patients: { ...loaded, ...supplied }, unavailable };
+    };
+    return current;
+  }, [api, refreshKey]);
+  const ids = [...new Set(patientIds.filter(Boolean))].join(',');
+  useEffect(() => {
+    cache.active = true;
+    cache.notify = () => redraw((n) => n + 1);
+    return () => {
+      cache.active = false;
+      cache.requests.forEach((request) => request.abort());
+      cache.requests.clear();
+      cache.patients.clear();
+    };
+  }, [cache]);
+  useEffect(() => {
+    const wanted = new Set(ids ? ids.split(',') : []);
+    cache.requests.forEach((request, id) => {
+      if (!wanted.has(id) || supplied?.[id]) {
+        request.abort();
+        cache.requests.delete(id);
+      }
+    });
+    cache.unavailable.forEach((id) => {
+      if (!wanted.has(id)) cache.unavailable.delete(id);
+    });
+    cache.patients.forEach((entry, id) => {
+      if (entry.expires <= Date.now()) cache.patients.delete(id);
+    });
+    cache.wanted = wanted;
+    cache.queue = [...wanted].filter(
+      (id) =>
+        !supplied?.[id] &&
+        !cache.patients.has(id) &&
+        !cache.requests.has(id) &&
+        !cache.unavailable.has(id),
+    );
+    cache.pump();
+    cache.notify();
+    // Keep requests for retained IDs alive when a page expands or changes order.
+  }, [cache, ids, supplied]);
+  const patients: Record<string, PatientSummary> = {};
+  for (const id of patientIds) {
+    const entry = cache.patients.get(id);
+    if (entry) patients[id] = entry.patient;
+  }
+  return {
+    patients: { ...patients, ...supplied },
+    unavailable: [...cache.unavailable],
+  };
 }
 
 export function patientDemographics(patient?: PatientSummary) {

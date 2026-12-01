@@ -21,8 +21,9 @@ func New(ctx context.Context, dsn string) (*Store, error) {
 		return nil, err
 	}
 	cfg.MaxConns = 10
-	cfg.MinConns = 0
-	cfg.ConnConfig.ConnectTimeout = 3 * time.Second
+	// Keep one connection warm and allow the online TLS/auth handshake to finish.
+	cfg.MinConns = 1
+	cfg.ConnConfig.ConnectTimeout = 8 * time.Second
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -30,6 +31,18 @@ func New(ctx context.Context, dsn string) (*Store, error) {
 	return &Store{pool}, nil
 }
 func (s *Store) Close() { s.pool.Close() }
+
+func (s *Store) CurrentDoctor(ctx context.Context, userID string) (*domain.Doctor, error) {
+	var doctor domain.Doctor
+	err := s.pool.QueryRow(ctx, `SELECT id::text,department_id::text,display_name,status FROM doctors WHERE identity_user_id=$1 AND status='ACTIVE'`, userID).Scan(&doctor.ID, &doctor.DepartmentID, &doctor.DisplayName, &doctor.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &doctor, nil
+}
 
 func (s *Store) Departments(ctx context.Context) ([]domain.Department, error) {
 	rows, err := s.pool.Query(ctx, "SELECT id::text,code,name,status FROM departments WHERE status='ACTIVE' ORDER BY name,id")

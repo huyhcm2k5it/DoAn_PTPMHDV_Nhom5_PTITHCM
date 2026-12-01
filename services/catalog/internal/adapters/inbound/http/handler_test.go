@@ -56,7 +56,7 @@ func TestPublicHealthAndErrors(t *testing.T) {
 }
 func TestProtectedRoutesFailClosed(t *testing.T) {
 	e := New(Config{Name: "catalog", Ready: func(context.Context) error { return nil }}, fakeCatalog{}, nil)
-	for _, path := range []string{"/api/v1/catalog/medicines", "/api/v1/catalog/lab-tests"} {
+	for _, path := range []string{"/api/v1/catalog/medicines", "/api/v1/catalog/lab-tests", "/api/v1/catalog/me"} {
 		w := httptest.NewRecorder()
 		e.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 401 {
@@ -88,5 +88,24 @@ func TestStrictJSONRejectsUnknownAndFractionalAmount(t *testing.T) {
 		if w.Code != 400 {
 			t.Fatalf("body=%s status=%d %s", body, w.Code, w.Body.String())
 		}
+	}
+}
+
+type selfCatalog struct{ ports.Catalog }
+
+func (selfCatalog) CurrentDoctor(_ context.Context, p domain.Principal) (*domain.Doctor, error) {
+	if p.UserID != "test" {
+		panic("unverified profile subject")
+	}
+	return &domain.Doctor{ID: "catalog-doctor", DisplayName: "Nguyễn Minh Đức", Status: "ACTIVE"}, nil
+}
+func TestCurrentDoctorEndpointUsesBearerSubject(t *testing.T) {
+	server := New(Config{Name: "catalog"}, selfCatalog{}, authFixture{})
+	req := httptest.NewRequest("GET", "/api/v1/catalog/me?userId=another-account", nil)
+	req.Header.Set("Authorization", "Bearer fixture")
+	w := httptest.NewRecorder()
+	server.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Nguyễn Minh Đức") || strings.Contains(w.Body.String(), "identityUserId") || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("invalid self response: %d %s", w.Code, w.Body.String())
 	}
 }

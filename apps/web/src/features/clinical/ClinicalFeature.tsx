@@ -28,6 +28,7 @@ import {
 } from './ClinicalUI';
 import { DraftEditor } from './DraftEditor';
 import { MedicalHistory } from './MedicalHistory';
+import { pollWhileVisible } from './polling';
 import { PublishedLabResults } from '../diagnostic/PublishedLabResults';
 import type { DiagnosticApi } from '../diagnostic/types';
 import type { PatientSummary } from './types';
@@ -104,6 +105,7 @@ function Workbench({
   onNavigate,
 }: Omit<ClinicalFeatureProps, 'session'>) {
   const [view, setView] = useState(initialView);
+  useEffect(() => setView(initialView), [initialView]);
   const [queueTab, setQueueTab] = useState<'waiting' | 'assigned'>(
     initialVisitId ? 'assigned' : 'waiting',
   );
@@ -128,6 +130,7 @@ function Workbench({
   const [state, setState] = useState('');
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
+  const [patientReload, setPatientReload] = useState(0);
   const [list, setList] = useState<Worklist>({
     items: [],
     total: 0,
@@ -142,23 +145,33 @@ function Workbench({
     if (initialVisitId) setQueueTab('assigned');
   }, [initialVisitId]);
   const [detail, setDetail] = useState<VisitDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<unknown>();
+  const loadingSelectedVisit = Boolean(
+    selected &&
+    (detailLoading || detail?.visit.id !== selected) &&
+    detailError === undefined,
+  );
   const showingWaiting =
     queueTab === 'waiting' && list.waitingTotal !== undefined;
   const { patients, unavailable: unavailablePatients } = usePatientSummaries(
     patientApi,
     [
-      detail?.visit.patientId ?? '',
-      ...(view === 'exam' || !selected
+      (showingWaiting ? chosenTicket?.patientId : undefined) ??
+        (detail?.visit.id === selected ? detail.visit.patientId : undefined) ??
+        (view === 'exam'
+          ? list.items.find((visit) => visit.id === selected)?.patientId
+          : undefined) ??
+        '',
+      ...(!selected || (view === 'exam' && !loadingSelectedVisit)
         ? showingWaiting
           ? (list.waitingTickets ?? []).map((ticket) => ticket.patientId)
           : list.items.map((visit) => visit.patientId)
         : []),
     ],
     suppliedPatients,
-    reload,
+    patientReload,
   );
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<unknown>();
   const [detailReload, setDetailReload] = useState(0);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<unknown>();
@@ -206,7 +219,7 @@ function Workbench({
       active = false;
       controller.abort();
     };
-  }, [date, state, page, reload, queueTab]);
+  }, [date, state, page, reload]);
   useEffect(() => {
     if (!selected) {
       setDetail(null);
@@ -243,7 +256,6 @@ function Workbench({
     if (!selected || !hasPendingLab || detailLoading) return;
     const controller = new AbortController();
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
         const next = await apiRef.current.detail(selected, controller.signal);
@@ -252,28 +264,27 @@ function Workbench({
           setDetailError(undefined);
         }
       } catch (error) {
-        if (!active) return;
+        if (!active) return false;
         setDetailError(error);
         if (visitUnavailable(error)) {
           setDetail(null);
           active = false;
         }
-      } finally {
-        if (active) timer = setTimeout(poll, 2000);
+        if (!active) return false;
+        throw error;
       }
     };
-    timer = setTimeout(poll, 2000);
+    const stop = pollWhileVisible(poll, 2000, { immediate: false });
     return () => {
       active = false;
+      stop();
       controller.abort();
-      clearTimeout(timer);
     };
   }, [selected, hasPendingLab, detailLoading, detailReload]);
   useEffect(() => {
     if (!operation?.operationId || operation.state !== 'PENDING') return;
     const controller = new AbortController();
     let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const id = operation.operationId;
     const poll = async () => {
       try {
@@ -281,7 +292,7 @@ function Workbench({
           { operationId: id },
           controller.signal,
         );
-        if (!active) return;
+        if (!active) return false;
         const result = data.startRequest;
         if (!result || result.operationId !== id)
           throw new ApiError(
@@ -291,7 +302,6 @@ function Workbench({
           );
         setStartError(undefined);
         if (result.state === 'PENDING') {
-          timer = setTimeout(poll, 1000);
           return;
         }
         if (result.state === 'ACCEPTED' && !result.visitId)
@@ -313,21 +323,20 @@ function Workbench({
           setReload((n) => n + 1);
           onNavigate?.('exam', result.visitId);
         }
+        return false;
       } catch (error) {
-        if (!active) return;
+        if (!active) return false;
         setStartError(error);
-        if (
-          !(error instanceof ApiError) ||
-          ![401, 403, 404].includes(error.status)
-        )
-          timer = setTimeout(poll, 2000);
+        if (error instanceof ApiError && [401, 403, 404].includes(error.status))
+          return false;
+        throw error;
       }
     };
-    void poll();
+    const stop = pollWhileVisible(poll, 1000);
     return () => {
       active = false;
+      stop();
       controller.abort();
-      if (timer) clearTimeout(timer);
     };
   }, [operation?.operationId, operation?.state, pollReload]);
   async function start() {
@@ -409,7 +418,10 @@ function Workbench({
         <button
           className="huy-button secondary"
           type="button"
-          onClick={() => setReload((n) => n + 1)}
+          onClick={() => {
+            setPatientReload((n) => n + 1);
+            setReload((n) => n + 1);
+          }}
         >
           <RefreshCw size={16} aria-hidden="true" />
           Làm mới
@@ -791,12 +803,13 @@ function Workbench({
               </section>
               {patientApi && !patient?.fullName ? (
                 <Notice>
-                  Đang xác minh thông tin người bệnh. Chỉ mở biểu mẫu khám khi
-                  đã đối chiếu được họ tên.
+                  {unavailablePatients.includes(detail.visit.patientId)
+                    ? 'Chưa tải được thông tin người bệnh. Vui lòng thử lại để đối chiếu họ tên trước khi khám.'
+                    : 'Đang xác minh thông tin người bệnh. Chỉ mở biểu mẫu khám khi đã đối chiếu được họ tên.'}
                   {unavailablePatients.includes(detail.visit.patientId) && (
                     <button
                       type="button"
-                      onClick={() => setReload((n) => n + 1)}
+                      onClick={() => setPatientReload((n) => n + 1)}
                     >
                       Tải lại thông tin người bệnh
                     </button>
@@ -864,7 +877,6 @@ function Workbench({
                       onContinue={() => changeView('treatment')}
                       onReload={() => setDetailReload((n) => n + 1)}
                       onSaved={() => {
-                        setReload((n) => n + 1);
                         setDetailReload((n) => n + 1);
                       }}
                     />

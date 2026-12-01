@@ -335,3 +335,4 @@ CA-007,query,itemType,string,Không,EXAM|LAB|MEDICINE,Không truyền để xem 
 CA-007,query,itemId,string:uuid,Không,,"Lọc chính xác item, không đoán từ code."
 CA-007,query,page,integer,Không,1..1000000; default=1,Trang kết quả.
 CA-007,query,limit,integer,Không,1..100; default=20,Kích thước trang.
+CA-008,header,Authorization,string,Có,Bearer JWT RS256,Subject là tài khoản bác sĩ hiện tại; không nhận userId hoặc doctorId từ query.

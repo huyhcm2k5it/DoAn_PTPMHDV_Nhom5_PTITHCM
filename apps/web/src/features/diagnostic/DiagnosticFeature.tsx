@@ -23,6 +23,7 @@ import {
   timeLabel,
 } from '../clinical/ClinicalUI';
 import { useMutation } from '../clinical/useMutation';
+import { pollWhileVisible } from '../clinical/polling';
 import { ResultEditor } from './ResultEditor';
 import './diagnostic.css';
 
@@ -92,6 +93,7 @@ function Queue({
   patientApi?: PatientReader;
 }) {
   const [pending, setPending] = useState(false);
+  const [patientReload, setPatientReload] = useState(0);
   const [state, setState] = useState(''),
     [page, setPage] = useState(1),
     [reload, setReload] = useState(0),
@@ -102,9 +104,12 @@ function Queue({
   );
   const { patients } = usePatientSummaries(
     patientApi,
-    list.items.map((order) => order.patientId),
+    [
+      list.items.find((order) => order.id === selected)?.patientId ?? '',
+      ...list.items.map((order) => order.patientId),
+    ],
     suppliedPatients,
-    reload,
+    patientReload,
   );
   const [loading, setLoading] = useState(true),
     [error, setError] = useState<unknown>(),
@@ -191,7 +196,10 @@ function Queue({
         <button
           className="huy-button secondary"
           type="button"
-          onClick={() => setReload((n) => n + 1)}
+          onClick={() => {
+            setPatientReload((n) => n + 1);
+            setReload((n) => n + 1);
+          }}
         >
           <RefreshCw size={16} aria-hidden="true" />
           Làm mới
@@ -381,6 +389,15 @@ function Order({
           setDetail(value);
           setError(undefined);
         }
+        return (
+          value.order.state !== 'PUBLISHED' &&
+          !(
+            value.order.state === 'CANCELLED' &&
+            ['SUCCEEDED', 'NOT_REQUIRED'].includes(
+              value.order.refundStatus ?? '',
+            )
+          )
+        );
       } catch (e) {
         if (active) {
           setError(e);
@@ -393,22 +410,22 @@ function Order({
             setLoading(false);
           }
         }
+        if (!active) return false;
+        throw e;
       } finally {
         if (active && !quiet) setLoading(false);
       }
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function poll() {
-      await load(true);
-      if (active) timer = setTimeout(poll, 5000);
-    }
-    void load().then(() => {
-      if (active) timer = setTimeout(poll, 5000);
-    });
+    let first = true;
+    const stop = pollWhileVisible(() => {
+      const quiet = !first;
+      first = false;
+      return load(quiet);
+    }, 5000);
     return () => {
       active = false;
+      stop();
       abort.abort();
-      if (timer) clearTimeout(timer);
     };
   }, [api, id, reload]);
   if (loading && !detail)

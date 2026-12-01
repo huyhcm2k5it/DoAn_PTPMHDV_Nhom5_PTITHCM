@@ -62,10 +62,18 @@ Fixture chỉ dành cho kiểm thử. Nghiệm thu online cần tài khoản th�
 
 ## Điều hướng và lượt khám đang chọn
 
-`ClinicalRoute` đồng bộ chuyển Bàn khám/Chỉ định với router; `visitId` được giữ trên URL khi đã chọn lượt. Menu bên trái, vị trí ở thanh trên và tiêu đề trang phải cùng màn. Khi mở Chỉ định mà chưa chọn lượt, giao diện hiển thị hướng dẫn và nút về Bàn khám; không tự chọn người bệnh hoặc tạo lượt mới. Danh sách bên trái là lượt đã được phân công, không phải danh sách vé chờ do Appointment quản lý.
+`ClinicalRoute` đồng bộ chuyển Bàn khám/Chỉ định với router; `visitId` được giữ trên URL khi đã chọn lượt. Menu bên trái, vị trí ở thanh trên và tiêu đề trang phải cùng màn. Khi mở Chỉ định mà chưa chọn lượt, giao diện hiển thị hướng dẫn và nút về Bàn khám; không tự chọn người bệnh hoặc tạo lượt mới. Tab Chờ nhận hiển thị vé FIRST/RETURN từ Appointment đã đồng bộ vào Clinical. Tab Đã nhận hiển thị các lượt khám được phân công cho bác sĩ. Nhận vé RETURN tiếp tục lượt khám cũ qua cơ chế claim của Appointment.
 
 Đổi lượt trong cùng màn giữ bộ lọc và phân trang, chỉ tải chi tiết lượt mới; không dựng lại toàn bộ worklist. Back/forward đồng bộ lựa chọn theo `visitId` trên URL. Khi chỉ xem toa FINAL của lượt SIGNED, dùng snapshot thuốc trên toa, không gọi thêm danh mục thuốc/xét nghiệm phục vụ chỉnh sửa.
 
 ## Dữ liệu và điều hướng 25/11/2026
 
 Clinical/Diagnostic chỉ hiển thị thông tin API cung cấp. Không tự điền dị ứng/sinh hiệu hay tên bác sĩ mẫu. Chọn SELF/OTHER giữ trên URL, hồ sơ không thuộc danh sách owner không tự đổi sang người khác. Parent AppointmentRecords của Quân cung cấp view theo lịch; các trang riêng đọc tất cả dữ liệu đã ký/công bố theo hồ sơ. Migration Clinical không còn cờ seed-demo; importer chỉ nhận export có căn cứ từ owner.
+
+## Tải thông tin người bệnh và nhận khám lại
+
+Hồ sơ đang chọn được tải trước các dòng còn lại, tối đa ba yêu cầu Patient cùng lúc. Các ID còn trong danh sách giữ nguyên yêu cầu đang chạy khi đổi thứ tự hoặc bổ sung dòng. Phản hồi sai ID hoặc đã hủy không được hiển thị. Thông tin đã đọc được dùng lại trong component của cùng tài khoản, tối đa 100 hồ sơ; khi lên lịch tải tiếp sẽ loại bản nhớ quá 60 giây. Nút làm mới xóa phần nhớ này và đọc lại quyền/dữ liệu từ API. Đổi tài khoản hủy các yêu cầu cũ và tạo lại workspace. Danh sách hiện dùng API Patient riêng từng ID; API lấy thông tin theo lô cần thống nhất thêm với owner Patient.
+
+Theo dõi nhận lượt và LAB chạy tuần tự, tạm dừng khi tab ẩn và đọc lại khi tab hiện. Lỗi tạm thời làm giãn nhịp tối đa 30 giây; lỗi quyền/kết thúc nghiệp vụ dừng theo dõi tương ứng. Nội dung bệnh án đang nhập tiếp tục được giữ khi nhận trạng thái LAB mới. Chuyển tab Chờ nhận/Đã nhận dùng hai danh sách của cùng phản hồi worklist; đổi bộ lọc, trang hoặc làm mới mới yêu cầu worklist tiếp.
+
+Sau LAB công bố hoặc hủy, lượt có thể ở RETURN_READY/WAITING_RETURN. Bác sĩ chọn vé RETURN trong Chờ nhận rồi nhận khám để tiếp tục đúng visitId cũ. Khi chưa nhận lại, API chặn chỉ định tiếp bằng VISIT_NOT_ACTIVE. Hủy LAB đã thu tiền trả PENDING_SYNC, sau đó Billing tạo yêu cầu hoàn REQUESTED. Thu ngân thực hiện hoàn mô phỏng tại BI-008, Diagnostic nhận kết quả SUCCEEDED/FAILED qua sự kiện Billing.

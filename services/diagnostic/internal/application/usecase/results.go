@@ -21,7 +21,7 @@ func (s *Service) PublishedResults(ctx context.Context, p domain.Principal, pati
 	if !domain.ValidID(p.UserID) {
 		return out, domain.Fail("UNAUTHENTICATED", "Authentication required")
 	}
-	err = s.store.Within(ctx, "diagnostic:business", func(t ports.Tx) error {
+	err = s.store.Within(ctx, "", func(t ports.Tx) error {
 		var e error
 		var access domain.Access
 		if e := load(ctx, t, "access", domain.ID(p.UserID), &access); e != nil {

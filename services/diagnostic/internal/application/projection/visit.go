@@ -46,8 +46,13 @@ func readVisitStream(ctx context.Context, t ports.Tx) (state visitStream, err er
 // ApplyVisitGrant returns gap=true only after recording a durable gap marker.
 // The caller commits the marker and schedules the original delivery for retry.
 func ApplyVisitGrant(ctx context.Context, t ports.Tx, m domain.Envelope, p VisitGrantEvent, now time.Time) (gap bool, err error) {
-	if p.Sequence < 1 || p.Sequence != m.AggregateVersion || m.OccurredAt.After(now.Add(5*time.Second)) {
-		return false, domain.Fail("INVALID_MESSAGE", "Invalid visit grant sequence or timestamp")
+	if p.Sequence < 1 || p.Sequence != m.AggregateVersion {
+		return false, domain.Fail("INVALID_MESSAGE", "Invalid visit grant sequence")
+	}
+	// A small producer clock lead can heal on redelivery. Keep access closed
+	// until the timestamp is acceptable instead of permanently quarantining it.
+	if m.OccurredAt.After(now.Add(5 * time.Second)) {
+		return false, domain.Fail("SERVICE_UNAVAILABLE", "Visit grant timestamp is ahead of the consumer clock")
 	}
 	switch p.Mode {
 	case "CHECKPOINT":
