@@ -10,6 +10,7 @@ import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import { Loading } from '../../../shared/ui/Loading';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { formatAppointmentTime } from '../display';
+import { nextDay } from '../../admin/api';
 
 type Schedule = ScheduleResult['schedule'];
 const initial: ScheduleInput = {
@@ -52,6 +53,8 @@ export function ScheduleAdmin({
   const [catalogError, setCatalogError] = useState<unknown>();
   const [departmentId, setDepartmentId] = useState('');
   const [filter, setFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const c = new AbortController();
@@ -61,16 +64,32 @@ export function ScheduleAdmin({
       setListError(new Error('Chưa có adapter danh sách ca.'));
       return;
     }
-    api.listSchedules({}, c.signal).then(
-      (x) => {
-        if (!c.signal.aborted) setSchedules(x.items);
-      },
-      (e) => {
-        if (!c.signal.aborted) setListError(e);
-      },
-    );
+    api
+      .listSchedules(
+        {
+          page,
+          limit: 20,
+          ...(filter ? { from: filter, to: nextDay(filter) } : {}),
+        },
+        c.signal,
+      )
+      .then(
+        (x) => {
+          if (!c.signal.aborted) {
+            if (page > 1 && !x.items.length)
+              setPage(Math.max(1, Math.ceil(x.total / 20)));
+            else {
+              setSchedules(x.items);
+              setTotal(x.total);
+            }
+          }
+        },
+        (e) => {
+          if (!c.signal.aborted) setListError(e);
+        },
+      );
     return () => c.abort();
-  }, [api, revision]);
+  }, [api, revision, page, filter]);
   useEffect(() => {
     const c = new AbortController();
     setCatalogError(undefined);
@@ -186,7 +205,10 @@ export function ScheduleAdmin({
               <input
                 type="date"
                 value={filter}
-                onChange={(e) => setFilter(e.target.value)}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  setPage(1);
+                }}
               />
             </label>
           </div>
@@ -200,12 +222,7 @@ export function ScheduleAdmin({
           ) : (
             <>
               <p className="field-hint">
-                {
-                  schedules.filter(
-                    (x) => !filter || local(x.startAt).startsWith(filter),
-                  ).length
-                }{' '}
-                ca trong danh sách đã tải
+                {total} ca khớp bộ lọc · {schedules.length} ca trên trang này
               </p>
               <div className="pharmacy-table-wrap">
                 <table>
@@ -219,64 +236,83 @@ export function ScheduleAdmin({
                     </tr>
                   </thead>
                   <tbody>
-                    {schedules
-                      .filter(
-                        (x) => !filter || local(x.startAt).startsWith(filter),
-                      )
-                      .map((x) => (
-                        <tr key={x.id}>
-                          <th>
-                            {name(x.doctorId)}
-                            <small>
-                              {services.find((v) => v.id === x.serviceId)
-                                ?.name ?? x.serviceId.slice(0, 8)}
-                            </small>
-                          </th>
-                          <td>
-                            {formatAppointmentTime(x.startAt)}
-                            <small>Đến {formatAppointmentTime(x.endAt)}</small>
-                          </td>
-                          <td>
-                            {x.room ?? '—'}
-                            <small>
-                              {x.capacityPerSlot} người / {x.slotMinutes} phút
-                            </small>
-                          </td>
-                          <td>
-                            <span className="status-pill">
-                              {Date.parse(x.endAt) <= Date.now()
-                                ? 'Ca đã qua'
-                                : x.status === 'CLOSED'
-                                  ? 'Đã đóng'
-                                  : 'Đang mở'}
-                            </span>
-                          </td>
-                          <td>
-                            <button
-                              className="button button-secondary"
-                              disabled={
-                                busy || Date.parse(x.startAt) <= Date.now()
-                              }
-                              onClick={() => {
-                                setSelected(x);
-                                setForm(x);
-                                setDepartmentId(
-                                  doctors.find((d) => d.id === x.doctorId)
-                                    ?.departmentId ?? '',
-                                );
-                                setError(undefined);
-                                setNotice('');
-                              }}
-                            >
-                              Sửa
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                    {schedules.map((x) => (
+                      <tr key={x.id}>
+                        <th>
+                          {name(x.doctorId)}
+                          <small>
+                            {services.find((v) => v.id === x.serviceId)?.name ??
+                              x.serviceId.slice(0, 8)}
+                          </small>
+                        </th>
+                        <td>
+                          {formatAppointmentTime(x.startAt)}
+                          <small>Đến {formatAppointmentTime(x.endAt)}</small>
+                        </td>
+                        <td>
+                          {x.room ?? '—'}
+                          <small>
+                            {x.capacityPerSlot} người / {x.slotMinutes} phút
+                          </small>
+                        </td>
+                        <td>
+                          <span className="status-pill">
+                            {Date.parse(x.endAt) <= Date.now()
+                              ? 'Ca đã qua'
+                              : x.status === 'CLOSED'
+                                ? 'Đã đóng'
+                                : 'Đang mở'}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            className="button button-secondary"
+                            disabled={
+                              busy || Date.parse(x.startAt) <= Date.now()
+                            }
+                            onClick={() => {
+                              setSelected(x);
+                              setForm(x);
+                              setDepartmentId(
+                                doctors.find((d) => d.id === x.doctorId)
+                                  ?.departmentId ?? '',
+                              );
+                              setError(undefined);
+                              setNotice('');
+                            }}
+                          >
+                            Sửa
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-              {!schedules.length && <EmptyState title="Chưa có ca khám" />}
+              {!schedules.length && (
+                <EmptyState title="Không có ca khám khớp bộ lọc" />
+              )}
+              <nav className="admin-pagination" aria-label="Phân trang ca khám">
+                <span>
+                  Trang {page}/{Math.max(1, Math.ceil(total / 20))}
+                </span>
+                <div>
+                  <button
+                    className="button button-secondary"
+                    disabled={page <= 1}
+                    onClick={() => setPage((x) => x - 1)}
+                  >
+                    Trước
+                  </button>
+                  <button
+                    className="button button-secondary"
+                    disabled={page * 20 >= total}
+                    onClick={() => setPage((x) => x + 1)}
+                  >
+                    Sau
+                  </button>
+                </div>
+              </nav>
             </>
           )}
         </section>

@@ -7,6 +7,7 @@ import type { DiagnosticApi, LabResult } from '../../diagnostic/types';
 import { Loading } from '../../../shared/ui/Loading';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
+import { safePatientReturnTo } from '../../../shared/patientNavigation';
 
 export function AppointmentRecords({
   appointmentId,
@@ -23,6 +24,18 @@ export function AppointmentRecords({
   clinical: ClinicalApi;
   diagnostic: DiagnosticApi;
 }) {
+  const detailPath =
+    '/patient/appointments/' + encodeURIComponent(appointmentId);
+  const prescriptionQuery = new URLSearchParams({ tab: 'prescription' });
+  const requestedBack = safePatientReturnTo(returnTo);
+  if (requestedBack) {
+    const back = new URL(requestedBack, 'https://patient.local');
+    if (back.pathname === detailPath) {
+      for (const [key, value] of back.searchParams)
+        if (key !== 'tab') prescriptionQuery.append(key, value);
+    } else prescriptionQuery.set('returnTo', requestedBack);
+  }
+  const prescriptionOrigin = detailPath + '?' + prescriptionQuery;
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
     loading: boolean;
@@ -141,8 +154,12 @@ export function AppointmentRecords({
           <Link
             className="button button-secondary"
             to={
-              '/patient/medications?prescriptionId=' +
-              encodeURIComponent(item.id)
+              '/patient/medications?' +
+              new URLSearchParams({
+                prescriptionId: item.id,
+                patientId,
+                returnTo: prescriptionOrigin,
+              })
             }
           >
             Xem trạng thái cấp thuốc

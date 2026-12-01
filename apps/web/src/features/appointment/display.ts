@@ -19,3 +19,22 @@ export const appointmentLabels: Record<string, string> = {
   EXPIRED: 'Đã hết hạn',
   NO_SHOW: 'Vắng mặt',
 };
+
+export const chargeLabels: Record<string, string> = {
+  PENDING: 'Chưa xác nhận thanh toán',
+  UNPAID: 'Chưa thanh toán',
+  PAYMENT_PENDING: 'Đang chờ thanh toán',
+  PENDING_PAYMENT: 'Chờ thanh toán',
+  PAID: 'Đã thanh toán',
+  CANCELLED: 'Đã hủy khoản thu',
+  REFUNDED: 'Đã hoàn tiền',
+  REFUND_PENDING: 'Đang chờ hoàn tiền',
+  FAILED: 'Thanh toán chưa thành công',
+  UNKNOWN: 'Đang đối soát thanh toán',
+};
+export const chargeSyncLabels: Record<string, string> = {
+  PENDING: 'Đang tạo khoản thu',
+  CREATED: 'Đã tạo khoản thu',
+  FAILED: 'Chưa đồng bộ được khoản thu',
+  UNKNOWN: 'Đang kiểm tra đồng bộ',
+};

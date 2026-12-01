@@ -74,7 +74,9 @@ describe('patient profile screens', () => {
       </MemoryRouter>,
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Thử tải lại' }));
-    expect(await screen.findByText('Nguyễn An')).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: 'Sửa hồ sơ' }),
+    ).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);
   });
 
@@ -92,7 +94,8 @@ describe('patient profile screens', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByDisplayValue('Nguyễn An')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa hồ sơ' }));
+    expect(screen.getByDisplayValue('Nguyễn An')).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Họ và tên/), {
       target: { value: 'Nguyễn Văn An Cập Nhật' },
     });
@@ -129,7 +132,7 @@ describe('patient profile screens', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Nguyễn An');
+    await screen.findByRole('button', { name: 'Sửa hồ sơ' });
     fireEvent.click(
       screen.getByRole('button', { name: '+ Thêm hồ sơ người thân' }),
     );
@@ -156,7 +159,7 @@ describe('patient profile screens', () => {
     expect(
       await screen.findByText(/Tạo hồ sơ người thân thành công/),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa hồ sơ' }));
     expect((screen.getByLabelText(/Họ và tên/) as HTMLInputElement).value).toBe(
       'Nguyễn Bé Con',
     );

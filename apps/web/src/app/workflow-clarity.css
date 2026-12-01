@@ -1,0 +1,257 @@
+.mobile-menu-toggle,
+.family-picker-toggle,
+.booking-profile-toggle {
+  display: none;
+}
+.appointment-identity h2 {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.appointment-identity .detail-grid {
+  margin: 16px 0 0;
+}
+.appointment-reference {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.appointment-reference p {
+  overflow-wrap: anywhere;
+}
+.appointment-reference summary {
+  cursor: pointer;
+}
+.profile-detail-panel .profile-read-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+.profile-detail-panel .profile-read-fields > div {
+  min-width: 0;
+}
+.profile-detail-panel .profile-read-fields dd {
+  border: 0;
+  padding: 4px 0;
+  min-height: 0;
+  margin: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.reception-queue-workspace {
+  display: grid;
+  gap: 16px;
+}
+.reception-queue-workspace > .page-heading {
+  margin-bottom: 0;
+}
+.reception-queue-workspace .queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin: 0;
+}
+.queue-filters label {
+  flex: 1;
+  min-width: 200px;
+}
+.reception-queue-workspace > .field-hint {
+  margin: 0;
+}
+.queue-columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+  gap: 20px;
+  align-items: start;
+}
+.queue-list-panel {
+  min-width: 0;
+}
+.queue-scroll {
+  max-height: 480px;
+  min-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 3px;
+}
+.queue-ticket-option {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  text-align: left;
+  padding: 14px;
+  margin-bottom: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.queue-ticket-option.is-selected {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.queue-ticket-option small {
+  color: var(--muted);
+}
+.queue-pagination {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+  font-size: 12px;
+  display: grid;
+  gap: 10px;
+}
+.queue-pagination > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.queue-selected {
+  min-width: 0;
+  position: sticky;
+  top: 16px;
+}
+.queue-selected .state-card:last-child {
+  margin-bottom: 0;
+}
+.queue-confirm {
+  border-color: #e1ab68;
+}
+.queue-code {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  :is(.patient-shell, .staff-shell) .app-sidebar {
+    min-height: 72px;
+  }
+  :is(.patient-shell, .staff-shell) .app-sidebar .sidebar-nav {
+    display: none;
+    padding: 74px 16px 12px;
+  }
+  :is(.patient-shell, .staff-shell).mobile-menu-open .app-sidebar .sidebar-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  :is(.patient-shell, .staff-shell) .app-sidebar .sidebar-nav-item {
+    white-space: normal;
+    padding: 12px;
+    min-width: 0;
+  }
+  :is(.patient-shell, .staff-shell) .mobile-menu-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    top: 18px;
+    right: 110px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    color: var(--primary);
+    min-height: 40px;
+    padding: 8px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  :is(.patient-shell, .staff-shell) .brand-section {
+    left: 20px;
+  }
+  :is(.patient-shell, .staff-shell) .sidebar-logout-btn {
+    top: 18px;
+    right: 18px;
+    padding: 10px 4px;
+  }
+  :is(.patient-shell, .staff-shell) .app-header {
+    height: 52px;
+  }
+  :is(.patient-shell, .staff-shell) .app-content {
+    padding-top: 20px;
+  }
+  .family-panel .family-picker-toggle,
+  .booking-profile-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    text-align: left;
+    background: var(--primary-light);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--primary);
+    font: inherit;
+  }
+  .family-picker-toggle span,
+  .booking-profile-toggle span {
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .family-picker-toggle small,
+  .booking-profile-toggle small {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .family-panel[data-expanded='false'] .family-picker-body,
+  .booking-profile-picker[data-expanded='false'] .booking-profile-list {
+    display: none;
+  }
+  .family-panel .family-panel-title,
+  .family-panel .family-panel-subtitle {
+    display: none;
+  }
+  .family-panel[data-expanded='true'] .family-picker-body {
+    margin-top: 14px;
+  }
+  .family-list {
+    max-height: 260px;
+  }
+  .booking-profile-picker[data-expanded='true'] .booking-profile-list {
+    margin-top: 12px;
+    max-height: 260px;
+  }
+  .queue-columns {
+    grid-template-columns: 1fr;
+  }
+  .queue-scroll {
+    max-height: 300px;
+  }
+  .queue-selected {
+    position: static;
+  }
+}
+@media (max-width: 480px) {
+  .profile-detail-panel .profile-read-fields {
+    gap: 14px;
+  }
+  .profile-detail-panel .profile-read-fields > div:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .queue-filters label {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 360px) {
+  :is(.patient-shell, .staff-shell) .brand-section {
+    gap: 6px;
+  }
+  :is(.patient-shell, .staff-shell) .brand-title {
+    font-size: 15px;
+  }
+  :is(.patient-shell, .staff-shell) .brand-logo-icon {
+    width: 26px;
+    height: 26px;
+  }
+}
