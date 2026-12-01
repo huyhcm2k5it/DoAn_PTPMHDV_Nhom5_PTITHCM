@@ -47,14 +47,16 @@ def get_rabbitmq_connection():
     )
     return pika.BlockingConnection(parameters)
 
-def publish_event(exchange: str, routing_key: str, payload: dict):
-    """Bắn event có cấu trúc JSON lên RabbitMQ Topic Exchange."""
+def publish_event(exchange: str, routing_key: str, payload: dict, *, publisher_channel=None):
+    """Publish with confirms; reuse the worker channel or close our own connection."""
+    connection = None
+    channel = publisher_channel
     try:
-        connection = get_rabbitmq_connection()
-        channel = connection.channel()
+        if channel is None:
+            connection = get_rabbitmq_connection()
+            channel = connection.channel()
+            channel.confirm_delivery()
         channel.exchange_declare(exchange=exchange, exchange_type="topic", durable=True)
-        
-        channel.confirm_delivery()
         message_body = json.dumps(payload, ensure_ascii=False)
         channel.basic_publish(
             exchange=exchange,
@@ -66,12 +68,23 @@ def publish_event(exchange: str, routing_key: str, payload: dict):
                 content_type="application/json"
             )
         )
-        connection.close()
         logger.info("Published billing delivery")
         return True
     except Exception as exc:
-        logger.warning(f"Không thể bắn event [{routing_key}] lên RabbitMQ: {exc}")
+        # Broker exception strings can contain connection URLs or account details.
+        logger.warning("Billing publisher unavailable (%s); durable outbox retained", type(exc).__name__)
+        if publisher_channel is not None and (
+            not publisher_channel.is_open or not publisher_channel.connection.is_open
+        ):
+            # Let the consumer's reconnect loop replace the broken shared session.
+            raise
         return False
+    finally:
+        if connection is not None and connection.is_open:
+            try:
+                connection.close()
+            except Exception:
+                logger.warning("Billing publisher connection cleanup failed")
 
 def publish_charge_prepared(request_id, source_type, source_id, source_revision, charge_id, state="CREATED"):
     """Bắn event ChargePrepared (dòng 19 trong 04_Events_18.csv)"""

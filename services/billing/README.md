@@ -10,6 +10,33 @@ Dockerfile của service cài dependencies, chạy migration rồi mở API bằ
 
 Chạy `python manage.py run_billing_worker` riêng để nhận command/event và phát outbox. Compose đã tách API và worker. `/health/ready` không chứng minh saga thanh toán xuyên service đã xong.
 
+## Projection quyền và SERVICE refund
+
+Migration `0009_identity_access_projection` thêm trạng thái tài khoản do Identity
+phát. Triển khai migration rồi khởi động Billing worker để nhận
+`identity.identity-access-changed.v1`. Owner Identity chạy
+`python manage.py republish_identity_access` và giữ Identity worker hoạt động
+để bootstrap tài khoản cũ. Chờ projection đồng bộ trước khi mở nghiệm thu;
+tài khoản chưa có projection nhận 503, không có chế độ bỏ qua kiểm quyền.
+
+BI-007 hỗ trợ SERVICE token và lease ngắn, chỉ cho owner của nguồn thu có
+bằng chứng hủy khớp. Cấp cặp token bằng lệnh quản trị Identity
+`python manage.py issue_refund_service_token appointment` (hoặc diagnostic,
+pharmacy). SERVICE token không dùng được với các API Billing khác.
+Xem [đặc tả token và rollout](../../contracts/http/auth-jwt-specification.md).
+
+Timeout thanh toán khóa theo thứ tự charge → saga → payment và kiểm lại trạng
+thái sau khóa; không chuyển SUCCEEDED/FAILED về IN_DOUBT. Test hồi quy hai
+worker nằm trong `tests/test_timeout_concurrency.py` và cần PostgreSQL cô lập.
+
+Worker dùng chung channel AMQP đã bật publisher confirms cho consumer và
+outbox; không mở connection mới cho từng message. Đường publish độc lập đóng
+connection cả khi lỗi. Khi broker báo giới hạn connection, cần triển khai lại
+worker đã sửa và kiểm tra quota/consumer với owner broker. Event Identity đã
+quarantine không tự hồi phục chỉ vì worker được cập nhật: bootstrap trạng thái
+hiện tại qua owner Identity sau khi kết nối đã ổn định; giữ dead-letter để đối
+soát, không phát lại mù toàn bộ lịch sử quyền hoặc xóa queue.
+
 ## Nâng cấp Billing theo ERD 3NF
 
 Chạy thử trên bản sao PostgreSQL trước khi nâng cấp DB dùng chung. Trong cửa sổ bảo trì, dừng các request ghi và worker Billing, sao lưu DB rồi chạy `python manage.py migrate app 0006_backfill_3nf`. Migration dừng nếu không xác định được chủ nguồn thu, liên kết saga hoặc chứng từ. Dùng mã bản ghi trong lỗi để đối soát với dữ liệu gốc. So sánh tổng tiền và số lượng chứng từ với bản sao trước khi chạy tiếp `python manage.py migrate app 0007_enforce_3nf` để siết khóa và gỡ cột lặp.

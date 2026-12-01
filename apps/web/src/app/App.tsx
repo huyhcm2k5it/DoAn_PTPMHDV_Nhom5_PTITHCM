@@ -13,6 +13,7 @@ import {
 } from 'react-router-dom';
 import {
   House,
+  Menu,
   CalendarPlus,
   CalendarDays,
   ContactRound,
@@ -23,7 +24,6 @@ import {
   ClipboardList,
   FlaskConical,
   Receipt,
-  CalendarClock,
   LayoutDashboard,
 } from 'lucide-react';
 import { createPatientApi } from '../features/patient/api';
@@ -40,6 +40,13 @@ import { MyAppointments } from '../features/appointment/pages/MyAppointments';
 import { AppointmentDetail } from '../features/appointment/pages/AppointmentDetail';
 import { ReceptionQueue } from '../features/appointment/pages/ReceptionQueue';
 import { ScheduleAdmin } from '../features/appointment/pages/ScheduleAdmin';
+import { AdminLayout } from '../features/admin/AdminLayout';
+import {
+  AdminStaff,
+  AdminAudit,
+  AdminReports,
+} from '../features/admin/AdminPages';
+import { createAdminApi } from '../features/admin/api';
 import { AdminSummary } from '../features/appointment/pages/AdminSummary';
 import { createCatalogApi } from '../features/catalog/api';
 import { CatalogPage } from '../features/catalog/CatalogPage';
@@ -55,6 +62,13 @@ import { createPharmacyApi } from '../features/pharmacy/api';
 import type { PharmacyApi } from '../features/pharmacy/types';
 import { createBillingApi } from '../features/billing/api';
 import type { BillingApi } from '../features/billing/types';
+import { CashierPage } from '../features/billing/CashierPage';
+import { createNotificationApi } from '../features/notification/api';
+import {
+  NotificationProvider,
+  NotificationBell,
+} from '../features/notification/NotificationProvider';
+import { NotificationsPage } from '../features/notification/NotificationsPage';
 import { StockPage } from '../features/pharmacy/pages/StockPage';
 import { PrescriptionQueue } from '../features/pharmacy/pages/PrescriptionQueue';
 import { PrescriptionDetail } from '../features/pharmacy/pages/PrescriptionDetail';
@@ -71,11 +85,11 @@ import { PriceVersionsPage } from '../features/catalog/PriceVersionsPage';
 import './app.css';
 import './quan-workflow.css';
 import './quan-redesign.css';
-import { NotificationBell } from '../features/notification/NotificationBell';
 import { RegisterPage } from '../features/identity/RegisterPage';
 import { VerifyOtpPage } from '../features/identity/VerifyOtpPage';
 import { ForgotPasswordPage } from '../features/identity/ForgotPasswordPage';
 import { ResetPasswordPage } from '../features/identity/ResetPasswordPage';
+import './workflow-clarity.css';
 
 const noAdapter = async (): Promise<Response> => {
   throw new Error(
@@ -133,8 +147,29 @@ export function AppLayout({
   session?: WebRuntime['session'];
   transport: WebRuntime['transport'];
 }) {
+  const notificationApi = useMemo(
+    () => createNotificationApi(transport),
+    [transport],
+  );
+  return (
+    <NotificationProvider
+      key={session?.userId || 'public'}
+      api={notificationApi}
+      userId={session?.userId}
+    >
+      <AppLayoutContent session={session} />
+    </NotificationProvider>
+  );
+}
+
+function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
   const location = useLocation();
   const pathname = location.pathname;
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(
+    () => setMobileMenuOpen(false),
+    [location.pathname, location.search],
+  );
   const search = location.search;
   // These sibling routes are views of the same Huy workspace. Remounting the
   // outlet for each pathname discards names, filters and already loaded visits.
@@ -187,11 +222,19 @@ export function AppLayout({
       ? '?' + new URLSearchParams({ visitId: doctorVisitId }).toString()
       : '';
   const workspaceLabel: Record<string, string> = {
+    '/notifications': 'Thông báo',
     '/doctor/clinical': 'Bác sĩ / Bàn khám',
     '/doctor/treatment': 'Bác sĩ / Chỉ định & kê đơn',
     '/staff/diagnostic': 'Xét nghiệm / Hàng chờ & kết quả',
     '/catalog': 'Danh mục / Dịch vụ & giá',
     '/staff/prices': 'Quản trị / Phiên bản giá',
+    '/staff/summary': 'Quản trị / Tổng quan',
+    '/staff/schedules': 'Quản trị / Ca khám',
+    '/staff/admin/staff': 'Quản trị / Nhân viên & quyền',
+    '/staff/admin/audit': 'Quản trị / Nhật ký thao tác',
+    '/staff/admin/reports': 'Quản trị / Báo cáo thu–hoàn',
+    '/staff/pharmacy': 'Quầy dược / Cấp phát thuốc',
+    '/staff/pharmacy/stock': 'Quầy dược / Kho thuốc',
     '/patient/lab-results': 'Hồ sơ sức khỏe / Kết quả xét nghiệm',
     '/patient/medical-records': 'Hồ sơ sức khỏe / Đơn thuốc đã ký',
   };
@@ -240,7 +283,10 @@ export function AppLayout({
           ? ' patient-shell'
           : session?.actorType === 'DOCTOR'
             ? ' doctor-shell'
-            : '')
+            : session?.actorType === 'STAFF'
+              ? ' staff-shell'
+              : '') +
+        (mobileMenuOpen ? ' mobile-menu-open' : '')
       }
     >
       <aside className="app-sidebar" aria-label="Điều hướng">
@@ -251,9 +297,26 @@ export function AppLayout({
           <span className="brand-title">HQH CARE</span>
         </Link>
 
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="main-navigation"
+          onClick={() => setMobileMenuOpen((x) => !x)}
+        >
+          <Menu size={18} aria-hidden="true" />
+          <span>{mobileMenuOpen ? 'Đóng' : 'Menu'}</span>
+        </button>
         <p className="sidebar-caption">{sidebarCategory}</p>
 
-        <nav className="sidebar-nav" aria-label="Điều hướng chính">
+        <nav
+          id="main-navigation"
+          className="sidebar-nav"
+          aria-label="Điều hướng chính"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMobileMenuOpen(false);
+          }}
+        >
           {(!session || session.actorType === 'PATIENT') && (
             <>
               <Link
@@ -434,35 +497,15 @@ export function AppLayout({
                 </NavLink>
               )}
               {session.capabilities.includes('ADMIN') && (
-                <>
-                  <NavLink
-                    to="/staff/schedules"
-                    className={({ isActive }) =>
-                      `sidebar-nav-item ${isActive ? 'is-active' : ''}`
-                    }
-                  >
-                    <CalendarClock className="sidebar-nav-icon" />
-                    <span>Quản trị ca khám</span>
-                  </NavLink>
-                  <NavLink
-                    to="/staff/prices"
-                    className={({ isActive }) =>
-                      `sidebar-nav-item ${isActive ? 'is-active' : ''}`
-                    }
-                  >
-                    <LayoutDashboard className="sidebar-nav-icon" />
-                    <span>Phiên bản giá</span>
-                  </NavLink>
-                  <NavLink
-                    to="/staff/summary"
-                    className={({ isActive }) =>
-                      `sidebar-nav-item ${isActive ? 'is-active' : ''}`
-                    }
-                  >
-                    <LayoutDashboard className="sidebar-nav-icon" />
-                    <span>Tổng hợp vận hành</span>
-                  </NavLink>
-                </>
+                <NavLink
+                  to="/staff/summary"
+                  className={() =>
+                    `sidebar-nav-item ${['/staff/summary', '/staff/schedules', '/staff/prices'].includes(pathname) || pathname.startsWith('/staff/admin/') ? 'is-active' : ''}`
+                  }
+                >
+                  <LayoutDashboard className="sidebar-nav-icon" />
+                  <span>Quản trị hệ thống</span>
+                </NavLink>
               )}
             </>
           )}
@@ -502,17 +545,14 @@ export function AppLayout({
       <div className="app-main-container">
         <header className="app-header">
           <span className="header-tagline" aria-label="Vị trí hiện tại">
-            {workspaceLabel[pathname] ?? 'Không gian sức khỏe của bạn'}
+            {workspaceLabel[pathname] ??
+              (pathname.startsWith('/staff/pharmacy/')
+                ? 'Quầy dược / Đối chiếu toa thuốc'
+                : 'Không gian sức khỏe của bạn')}
           </span>
           <div className="header-right">
             <span className="header-date">{formatCurrentDateVi()}</span>
-            {session && (
-              <NotificationBell
-                key={session.userId}
-                transport={transport}
-                actorType={session.actorType}
-              />
-            )}
+            <NotificationBell />
             <div className="header-user-profile">
               <span className="header-user-name">{accountName}</span>
               <span className="header-user-role">{roleCaption}</span>
@@ -591,58 +631,6 @@ function PharmacyDetailRoute({ api }: { api: PharmacyApi }) {
   );
 }
 
-function CashierQueueRoute({ session }: { session?: WebRuntime['session'] }) {
-  if (session && !session.capabilities.includes('CASHIER')) {
-    return (
-      <section role="alert" className="error-panel" style={{ margin: '24px' }}>
-        Tài khoản nhân viên không có quyền truy cập module Thu ngân & viện phí
-        (CASHIER).
-      </section>
-    );
-  }
-
-  return (
-    <section className="patient-page-layout" aria-labelledby="cashier-heading">
-      <div className="patient-header-banner">
-        <span className="page-eyebrow">QUẦY THU NGÂN</span>
-        <h1 id="cashier-heading" className="page-title">
-          Thu ngân & viện phí
-        </h1>
-        <p className="page-subtitle">
-          Quản lý hàng chờ khoản thu, xác nhận thanh toán tại quầy và xuất biên
-          nhận viện phí.
-        </p>
-      </div>
-
-      <div className="patient-master-detail">
-        <aside className="family-panel" aria-label="Hàng chờ viện phí">
-          <h2 className="family-panel-title">Hàng chờ khoản thu</h2>
-          <p className="family-panel-subtitle">0 khoản thu chờ thanh toán</p>
-          <div className="empty-state" style={{ padding: '24px 12px' }}>
-            <p style={{ fontSize: '13px', color: 'var(--muted)' }}>
-              Hiện không có khoản thu nào đang chờ xử lý tại quầy.
-            </p>
-          </div>
-        </aside>
-
-        <main className="profile-detail-panel" aria-label="Chi tiết giao dịch">
-          <div className="profile-detail-header">
-            <div>
-              <h2 className="profile-detail-title">
-                Xử lý thanh toán viện phí
-              </h2>
-              <p className="profile-detail-subtitle">
-                Chọn khoản thu từ hàng chờ bên trái để kiểm tra chi tiết và thực
-                hiện thu tiền.
-              </p>
-            </div>
-          </div>
-        </main>
-      </div>
-    </section>
-  );
-}
-
 function CatalogRoute({
   api,
   session,
@@ -695,6 +683,10 @@ function AppRoutes({
   transport: WebRuntime['transport'];
   session?: WebRuntime['session'];
 }) {
+  const adminApi = useMemo(
+    () => createAdminApi(transport, session?.lease),
+    [transport, session?.lease],
+  );
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -704,6 +696,16 @@ function AppRoutes({
       <Route path="/forgot-password/reset" element={<ResetPasswordPage />} />
 
       <Route element={<AppLayout session={session} transport={transport} />}>
+        <Route
+          path="/notifications"
+          element={
+            <NotificationsPage
+              session={session}
+              billingApi={billingApi}
+              homePath={homeForSession(session)}
+            />
+          }
+        />
         <Route
           path="/"
           element={<Navigate to={homeForSession(session)} replace />}
@@ -760,7 +762,11 @@ function AppRoutes({
         <Route
           path="/patient/appointments"
           element={
-            <MyAppointments api={appointmentApi} patientApi={patientApi} />
+            <MyAppointments
+              api={appointmentApi}
+              patientApi={patientApi}
+              catalog={catalogApi}
+            />
           }
         />
         <Route
@@ -780,32 +786,56 @@ function AppRoutes({
             )
           }
         />
-        <Route
-          path="/staff/schedules"
-          element={<ScheduleAdmin api={appointmentApi} catalog={catalogApi} />}
-        />
-        <Route
-          path="/staff/prices"
-          element={<PriceVersionsPage api={catalogApi} session={session} />}
-        />
-        <Route
-          path="/staff/summary"
-          element={
-            <AdminSummary
-              api={appointmentApi}
-              catalog={catalogApi}
-              transport={transport}
-            />
-          }
-        />
+        <Route element={<AdminLayout session={session} />}>
+          <Route
+            path="/staff/schedules"
+            element={
+              <ScheduleAdmin api={appointmentApi} catalog={catalogApi} />
+            }
+          />
+          <Route
+            path="/staff/prices"
+            element={<PriceVersionsPage api={catalogApi} session={session} />}
+          />
+          <Route
+            path="/staff/summary"
+            element={
+              <AdminSummary
+                api={appointmentApi}
+                catalog={catalogApi}
+                transport={transport}
+              />
+            }
+          />
+          <Route
+            path="/staff/admin/staff"
+            element={<AdminStaff api={adminApi} catalog={catalogApi} />}
+          />
+          <Route
+            path="/staff/admin/audit"
+            element={<AdminAudit api={adminApi} />}
+          />
+          <Route
+            path="/staff/admin/reports"
+            element={<AdminReports api={adminApi} />}
+          />
+        </Route>
         <Route
           path="/staff/cashier"
-          element={<CashierQueueRoute session={session} />}
+          element={
+            <CashierPage
+              api={billingApi}
+              appointmentApi={appointmentApi}
+              session={session}
+            />
+          }
         />
         <Route element={<PharmacyAccess session={session} />}>
           <Route
             path="/staff/pharmacy"
-            element={<PrescriptionQueue api={pharmacyApi} />}
+            element={
+              <PrescriptionQueue api={pharmacyApi} patientApi={patientApi} />
+            }
           />
           <Route
             path="/staff/pharmacy/stock"
@@ -819,11 +849,15 @@ function AppRoutes({
           />
           <Route
             path="/staff/pharmacy/prescriptions"
-            element={<PrescriptionQueue api={pharmacyApi} />}
+            element={
+              <PrescriptionQueue api={pharmacyApi} patientApi={patientApi} />
+            }
           />
           <Route
             path="/staff/pharmacy/prescriptions/:prescriptionId"
-            element={<PrescriptionQueue api={pharmacyApi} />}
+            element={
+              <PrescriptionQueue api={pharmacyApi} patientApi={patientApi} />
+            }
           />
         </Route>
         <Route
@@ -923,6 +957,8 @@ function AppRoutes({
           element={
             <AppointmentDetail
               api={appointmentApi}
+              catalog={catalogApi}
+              patientApi={patientApi}
               records={
                 session?.actorType === 'PATIENT'
                   ? { clinical: clinicalApi, diagnostic: diagnosticApi }
@@ -933,11 +969,25 @@ function AppRoutes({
         />
         <Route
           path="/patient/appointments/:appointmentId/reschedule"
-          element={<AppointmentDetail api={appointmentApi} mode="reschedule" />}
+          element={
+            <AppointmentDetail
+              api={appointmentApi}
+              catalog={catalogApi}
+              patientApi={patientApi}
+              mode="reschedule"
+            />
+          }
         />
         <Route
           path="/patient/appointments/:appointmentId/cancel"
-          element={<AppointmentDetail api={appointmentApi} mode="cancel" />}
+          element={
+            <AppointmentDetail
+              api={appointmentApi}
+              catalog={catalogApi}
+              patientApi={patientApi}
+              mode="cancel"
+            />
+          }
         />
         <Route
           path="*"

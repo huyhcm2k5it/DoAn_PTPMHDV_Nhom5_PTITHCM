@@ -1,0 +1,540 @@
+/* Screen 09: keep Billing styles local to the cashier workspace. */
+.hqh-cashier {
+  color: var(--navy);
+  min-width: 0;
+}
+.hqh-cashier .hc-heading {
+  margin-bottom: 24px;
+}
+.hqh-cashier h1 {
+  font-size: 26px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  margin: 6px 0;
+}
+.hqh-cashier h2 {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  margin: 0;
+}
+.hqh-cashier h3 {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+.hqh-cashier .hc-heading p,
+.hqh-cashier .hc-muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.hqh-cashier .hc-heading p {
+  margin: 0;
+}
+.hqh-cashier .hc-card,
+.hqh-cashier .hc-toolbar {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.hqh-cashier .hc-toolbar {
+  display: flex;
+  gap: 20px;
+  padding: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.hqh-cashier .hc-tabs {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.hqh-cashier .hc-tabs button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+}
+.hqh-cashier .hc-tabs button[aria-selected='true'] {
+  color: var(--primary);
+  background: var(--primary-light);
+  font-weight: 600;
+}
+.hqh-cashier .hc-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.hqh-cashier input,
+.hqh-cashier select {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  padding: 10px 12px;
+  color: var(--navy);
+  min-width: 0;
+  font-size: 13px;
+}
+.hqh-cashier input::placeholder {
+  color: var(--muted);
+}
+.hqh-cashier input[readonly] {
+  background: var(--bg-page);
+}
+.hqh-cashier .hc-search input {
+  width: 230px;
+}
+.hqh-cashier .hc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--primary);
+  color: white;
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.hqh-cashier .hc-button:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+.hqh-cashier .hc-button:disabled {
+  color: #142d4d;
+  background: #b9d2de;
+  cursor: default;
+}
+.hqh-cashier .hc-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  background: #fff;
+  color: var(--primary);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.hqh-cashier .hc-card {
+  padding: 24px;
+  min-width: 0;
+}
+.hqh-cashier .hc-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.hqh-cashier .hc-card-header p {
+  margin: 4px 0 0;
+}
+.hqh-cashier .hc-queue {
+  margin-bottom: 20px;
+}
+.hqh-cashier .hc-queue-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.hqh-cashier .hc-queue-tools label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hqh-cashier .hc-queue-tools select {
+  margin-left: 8px;
+}
+.hqh-cashier .hc-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+.hqh-cashier .hc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+.hqh-cashier .hc-table th {
+  color: var(--muted);
+  background: #f1f5f9;
+  font-weight: 500;
+}
+.hqh-cashier .hc-table :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.hqh-cashier .hc-table td {
+  overflow-wrap: anywhere;
+}
+.hqh-cashier .hc-table .hc-id {
+  max-width: 230px;
+}
+.hqh-cashier .hc-table small {
+  display: block;
+  color: var(--primary);
+  margin-top: 4px;
+}
+.hqh-cashier .hc-table tr.is-selected {
+  background: #f1f9fc;
+}
+.hqh-cashier .hc-numeric {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hqh-cashier .hc-badge {
+  display: inline-flex;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.hqh-cashier .hc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+  padding-top: 16px;
+}
+.hqh-cashier .hc-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+.hqh-cashier .hc-pagination button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--primary);
+  background: #fff;
+  cursor: pointer;
+}
+.hqh-cashier button:disabled {
+  cursor: default;
+}
+.hqh-cashier .hc-pagination button:disabled {
+  color: var(--muted);
+  background: var(--bg-page);
+}
+.hqh-cashier .hc-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.hqh-cashier .hc-resource {
+  display: grid;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  padding-bottom: 20px;
+  margin: 0;
+}
+.hqh-cashier .hc-resource > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+.hqh-cashier dt {
+  color: var(--muted);
+}
+.hqh-cashier dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.hqh-cashier .hc-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  margin-top: 28px;
+  background: var(--teal-light, #e7f6f1);
+  border-radius: 8px;
+  color: var(--teal-accent, #087f73);
+  font-size: 13px;
+}
+.hqh-cashier .hc-total strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.hqh-cashier .hc-method-note {
+  color: var(--primary);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 16px 0 24px;
+}
+.hqh-cashier .hc-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+}
+.hqh-cashier .hc-form label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.hqh-cashier .hc-form input,
+.hqh-cashier .hc-form .hc-button {
+  width: 100%;
+}
+.hqh-cashier .hc-form output {
+  display: block;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-page);
+  color: var(--navy);
+}
+.hqh-cashier .hc-form > small {
+  margin-top: -12px;
+  font-size: 11px;
+}
+.hqh-cashier .hc-form .hc-confirm {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  cursor: pointer;
+}
+.hqh-cashier .hc-confirm input {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 3px 0;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+.hqh-cashier .hc-field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+.hqh-cashier .hc-footnote {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 16px 0 0;
+}
+.hqh-cashier .hc-text-button {
+  display: inline-block;
+  min-height: 44px;
+  padding: 12px 0;
+  border: 0;
+  color: var(--primary);
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+  text-align: left;
+}
+.hqh-cashier .hc-text-button:hover {
+  text-decoration: underline;
+}
+.hqh-cashier .hc-text-button:disabled {
+  color: var(--muted);
+}
+.hqh-cashier aside > .hc-button {
+  display: flex;
+  width: 100%;
+  margin-top: 12px;
+}
+.hqh-cashier .hc-notice {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 20px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.hqh-cashier .hc-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.hqh-cashier .hc-notice p {
+  margin: 4px 0 0;
+}
+.hqh-cashier .hc-receipt-fields {
+  display: grid;
+  gap: 20px;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 24px 0;
+}
+.hqh-cashier .hc-receipt-fields dd {
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.hqh-cashier .hc-refund-history {
+  margin-top: 24px;
+}
+.hqh-cashier .hc-refund-history ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.hqh-cashier .hc-refund-history li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.hqh-cashier .hc-refund-history span,
+.hqh-cashier .hc-refund-history small {
+  color: var(--muted);
+}
+.hqh-cashier .hc-id {
+  overflow-wrap: anywhere;
+}
+.hqh-cashier .hc-empty {
+  color: var(--muted);
+  padding: 24px 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.hqh-cashier .hc-card.hc-empty {
+  padding: 24px;
+}
+.hqh-cashier .hc-appointment-status {
+  background: var(--primary-light);
+  padding: 12px;
+  border-radius: 6px;
+  color: var(--primary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.hqh-cashier .is-success {
+  color: var(--teal-accent, #087f73);
+  background: var(--teal-light, #e7f6f1);
+}
+.hqh-cashier .is-warning {
+  color: var(--warning-text, #8a5700);
+  background: var(--warning-bg, #fff7e6);
+}
+.hqh-cashier .is-danger {
+  color: var(--danger);
+  background: var(--danger-light, #fef2f2);
+}
+.hqh-cashier :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.hqh-cashier .hc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hqh-cashier .hc-spinner {
+  animation: hc-spin 1s linear infinite;
+}
+@keyframes hc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1100px) {
+  .hqh-cashier .hc-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hqh-cashier .hc-search {
+    flex-wrap: wrap;
+  }
+  .hqh-cashier .hc-search input {
+    flex: 1;
+  }
+}
+@media (max-width: 900px) {
+  .hqh-cashier .hc-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .hqh-cashier .hc-card {
+    padding: 18px;
+  }
+  .hqh-cashier .hc-toolbar {
+    padding: 12px;
+  }
+  .hqh-cashier h1 {
+    font-size: 24px;
+  }
+  .hqh-cashier .hc-search :is(input, select) {
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .hqh-cashier .hc-search .hc-button {
+    width: 100%;
+  }
+  .hqh-cashier .hc-queue-tools {
+    flex-wrap: wrap;
+  }
+  .hqh-cashier .hc-table {
+    min-width: 540px;
+  }
+  .hqh-cashier .hc-lines {
+    min-width: 400px;
+  }
+  .hqh-cashier .hc-total strong {
+    font-size: 24px;
+  }
+  .hqh-cashier .hc-resource > div {
+    grid-template-columns: minmax(90px, 0.7fr) minmax(0, 1.3fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hqh-cashier .hc-spinner {
+    animation: none;
+  }
+}
+
+.hqh-cashier .hc-queue summary {
+  min-height: 28px;
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 28px;
+}
+.hqh-cashier .hc-queue-count {
+  float: right;
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 12px;
+}
+.hqh-cashier .hc-queue[open] summary {
+  margin-bottom: 20px;
+}
+.hqh-cashier summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}

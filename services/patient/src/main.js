@@ -11,6 +11,7 @@ async function main() {
     authorizeCareRead: createCareReadClient({
       clinicalUrl: process.env.CARE_CLINICAL_BASE_URL,
       diagnosticUrl: process.env.CARE_DIAGNOSTIC_BASE_URL,
+      pharmacyUrl: process.env.CARE_PHARMACY_BASE_URL,
     }),
   });
   const server = app.listen(Number(process.env.PORT || 8001), '0.0.0.0');

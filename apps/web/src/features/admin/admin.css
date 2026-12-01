@@ -1,0 +1,201 @@
+.admin-workspace {
+  width: 100%;
+  min-width: 0;
+}
+.admin-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  margin-bottom: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.admin-navigation a {
+  padding: 12px 16px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 14px;
+}
+.admin-navigation a.is-active {
+  color: var(--primary);
+  background: var(--primary-light);
+}
+.admin-workspace .page-content {
+  max-width: none;
+  margin: 0;
+  width: 100%;
+}
+.admin-page {
+  display: grid;
+  gap: 20px;
+}
+.admin-page .page-heading {
+  margin-bottom: 0;
+}
+.admin-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+}
+.admin-filter label,
+.admin-add-role label {
+  display: grid;
+  gap: 8px;
+  min-width: 160px;
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.admin-filter input,
+.admin-filter select,
+.admin-add-role select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.admin-table-wrap {
+  max-height: min(65dvh, 640px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.admin-table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.admin-table-wrap .button {
+  white-space: nowrap;
+}
+.admin-table-wrap th,
+.admin-table-wrap td {
+  text-align: left;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.admin-table-wrap thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--soft);
+}
+.admin-capabilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-capabilities .status-pill {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.admin-id {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--muted);
+}
+small.admin-id {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.admin-table-wrap pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 400px;
+  font-size: 12px;
+}
+.admin-table-wrap summary {
+  cursor: pointer;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.admin-pagination,
+.admin-pagination > div,
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-pagination {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.admin-editor {
+  display: grid;
+  gap: 20px;
+}
+.admin-editor .admin-role-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+.admin-editor .admin-role-row input[type='checkbox'] {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 20px;
+  accent-color: var(--primary);
+}
+.admin-role-row small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.admin-add-role {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: 20px;
+}
+.admin-editor fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+.admin-confirm {
+  background: var(--soft);
+  padding: 20px;
+  border-radius: 10px;
+}
+.admin-revenue-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.admin-revenue-cards strong {
+  display: block;
+  font-size: clamp(22px, 2.4vw, 32px);
+  color: var(--primary);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .admin-navigation {
+    gap: 2px;
+  }
+  .admin-navigation a {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .admin-revenue-cards {
+    grid-template-columns: 1fr;
+  }
+  .admin-table-wrap table {
+    min-width: 600px;
+  }
+}

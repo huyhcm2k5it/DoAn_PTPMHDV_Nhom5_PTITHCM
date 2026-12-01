@@ -5,10 +5,10 @@ from app.domain.models import BillingEventOutbox
 from app.application.refund_workflow import reconcile_source_cancellation
 
 
-def drain_outbox():
+def drain_outbox(publisher_channel=None):
     from app.worker.event_bus import publish_event
     for entry in BillingEventOutbox.objects.filter(published_at__isnull=True).order_by("created_at")[:50]:
-        if publish_event(entry.exchange, entry.routing_key, entry.payload):
+        if publish_event(entry.exchange, entry.routing_key, entry.payload, publisher_channel=publisher_channel):
             entry.published_at = timezone.now()
         entry.attempts += 1
         entry.save(update_fields=["published_at", "attempts"])
@@ -72,7 +72,7 @@ def apply_settlement_reserved(envelope):
         if getattr(charge, "settlement_saga_id", None) != saga.id:
             raise ValueError("Reservation is not for the current saga")
         state = payload.get("state")
-        if state not in ("ACCEPTED", "REJECTED") or payment.state != "PENDING":
+        if state not in ("ACCEPTED", "REJECTED") or payment.state not in ("PENDING", "IN_DOUBT"):
             raise ValueError("Invalid reservation state")
         now = timezone.now()
         saga.decision_version += 1
@@ -151,10 +151,28 @@ def apply_query_settlement(envelope):
                                     handler="QuerySettlement",body_hash=fingerprint)
 
 
-@transaction.atomic
 def mark_in_doubt(now=None):
-    from app.domain.models import SettlementSaga
+    from app.domain.models import Charge, Payment, SettlementSaga
     now = now or timezone.now()
     # QuerySettlement travels source -> Billing. Billing never invents a sixth command.
-    return SettlementSaga.objects.filter(state="REQUESTED", deadline_at__lte=now).update(
-        state="IN_DOUBT", updated_at=now)
+    candidates = list(
+        SettlementSaga.objects.filter(state="REQUESTED", deadline_at__lte=now)
+        .order_by("charge_id", "id").values_list("id", "charge_id")
+    )
+    changed = 0
+    for saga_id, charge_id in candidates:
+        # Same lock order as reservation commit. Recheck after a competing worker commits.
+        with transaction.atomic():
+            if Charge.objects.select_for_update().filter(id=charge_id).first() is None:
+                continue
+            saga = SettlementSaga.objects.select_for_update().filter(id=saga_id, charge_id=charge_id).first()
+            if saga is None or saga.state != "REQUESTED" or saga.deadline_at > now:
+                continue
+            payment = Payment.objects.select_for_update().filter(saga=saga).first()
+            saga.state = "IN_DOUBT"
+            saga.save(update_fields=["state", "updated_at"])
+            if payment is not None and payment.state == "PENDING":
+                payment.state = "IN_DOUBT"
+                payment.save(update_fields=["state"])
+            changed += 1
+    return changed

@@ -13,6 +13,7 @@ def check_lease(request, action):
         if (p["tokenType"] != "LEASE" or p["action"] != action
                 or p["sub"] != request.principal.user_id
                 or p["tokenVersion"] != request.principal.token_version
+                or type(p["tokenVersion"]) is not int or p["tokenVersion"] < 1
                 or type(p["iat"]) is not int or type(p["exp"]) is not int
                 or not 0 < p["exp"]-p["iat"] <= 30):
             raise jwt.InvalidTokenError("Lease scope differs")

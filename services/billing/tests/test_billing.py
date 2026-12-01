@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from app.domain.models import Payment
+from app.domain.models import IdentityAccessProjection, Payment
 
 _PRIVATE_KEY = None
 
@@ -43,11 +43,16 @@ def _private_key():
 def bearer(actor_type="STAFF", capabilities=()):
     """Header Authorization cho một actor cụ thể."""
     now = datetime.now(dt_timezone.utc)
+    user_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "billing-fixture:"+actor_type+":"+str(capabilities)))
+    IdentityAccessProjection.objects.get_or_create(user_id=user_id, defaults={
+        "status": "ACTIVE", "actor_type": actor_type, "capabilities": list(capabilities),
+        "version": 1, "token_version": 1, "body_hash": "fixture",
+    })
     token = jwt.encode(
         {
             "iss": "umc-care-identity",
             "aud": "umc-care-services",
-            "sub": str(uuid.uuid5(uuid.NAMESPACE_URL, "billing-fixture:"+actor_type+":"+str(capabilities))),
+            "sub": user_id,
             "actorType": actor_type,
             "capabilities": list(capabilities),
             "tokenVersion": 1,

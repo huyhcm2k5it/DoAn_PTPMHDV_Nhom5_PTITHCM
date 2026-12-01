@@ -43,16 +43,56 @@ function assertTicketType(ticketType) {
     );
 }
 
-function assertDoctorScope({ actorType, scopes = [], doctorId }) {
+async function assertDoctorScope({
+  connection,
+  actorType,
+  userId,
+  doctorId,
+  now,
+}) {
   if (actorType !== 'DOCTOR') return;
   if (
+    typeof doctorId !== 'string' ||
     !doctorId ||
-    !(scopes.includes(`doctor:${doctorId}`) || scopes.includes(doctorId))
+    typeof userId !== 'string' ||
+    !userId
   )
     throw new ApiError(
       403,
       'FORBIDDEN',
       'A trusted doctor-to-user mapping is required.',
+    );
+  const doctor = await connection.collection('catalog_projection').findOne({
+    entityType: 'DOCTOR',
+    entityId: doctorId,
+    active: true,
+    'fullSnapshot.id': doctorId,
+    'fullSnapshot.status': 'ACTIVE',
+    'fullSnapshot.identityUserId': userId,
+  });
+  if (!doctor)
+    throw new ApiError(
+      403,
+      'FORBIDDEN',
+      'A trusted doctor-to-user mapping is required.',
+    );
+  const checkpoint = await connection
+    .collection('projection_checkpoints')
+    .findOne({
+      projectionName: 'CatalogChanged',
+    });
+  const age = now - new Date(checkpoint?.lastCheckpointAt);
+  if (
+    !checkpoint ||
+    checkpoint.gap ||
+    !Number.isFinite(age) ||
+    age < 0 ||
+    age > 30000
+  )
+    throw new ApiError(
+      503,
+      'CATALOG_PROJECTION_STALE',
+      'Current doctor mapping is unavailable.',
     );
 }
 
@@ -291,7 +331,7 @@ async function listTodayQueue({
   connection,
   actorType,
   capabilities = [],
-  scopes = [],
+  userId,
   doctorId,
   ticketType,
   date,
@@ -308,7 +348,7 @@ async function listTodayQueue({
       'Queue is restricted to staff and doctors.',
     );
   assertTicketType(ticketType);
-  assertDoctorScope({ actorType, scopes, doctorId });
+  await assertDoctorScope({ connection, actorType, userId, doctorId, now });
   const parsedPage = Number(page);
   const parsedLimit = Number(limit);
   if (
@@ -348,7 +388,6 @@ async function callNextQueueTicket({
   connection,
   actorType,
   capabilities = [],
-  scopes = [],
   doctorId,
   ticketType = 'FIRST',
   calledBy,
@@ -364,7 +403,13 @@ async function callNextQueueTicket({
       'Queue is restricted to staff and doctors.',
     );
   assertTicketType(ticketType);
-  assertDoctorScope({ actorType, scopes, doctorId });
+  await assertDoctorScope({
+    connection,
+    actorType,
+    userId: calledBy,
+    doctorId,
+    now,
+  });
   if (!calledBy || !idempotencyKey)
     throw new ApiError(400, 'VALIDATION_ERROR', 'Idempotency-Key is required.');
   const route = 'POST /api/v1/queues/call-next';

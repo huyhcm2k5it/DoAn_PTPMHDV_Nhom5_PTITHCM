@@ -97,15 +97,13 @@ export function AdminSummary({
             type="date"
             required
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              if (e.target.value) setDate(e.target.value);
+            }}
           />
         </label>
       </header>
-      <nav className="quan-record-tabs" aria-label="Quản trị">
-        <span aria-current="page">Tổng quan</span>
-        <Link to="/staff/schedules">Phân công ca trực</Link>
-        <Link to="/staff/prices">Phiên bản giá</Link>
-      </nav>
+
       {errors.appointments != null ? (
         <ErrorPanel error={errors.appointments} onRetry={retry} />
       ) : date && !week ? (
@@ -124,7 +122,7 @@ export function AdminSummary({
           <article className="state-card" key={label}>
             <span>{label}</span>
             <strong>{value ?? '—'}</strong>
-            <small>Nguồn: Appointment · AP-019</small>
+            <small>Theo ngày đang chọn</small>
           </article>
         ))}
       </div>
@@ -135,7 +133,18 @@ export function AdminSummary({
             {week?.map((x) => (
               <div key={x.day}>
                 <strong>{x.data.completed}</strong>
-                <meter min={0} max={max} value={x.data.completed} />
+                <div className="overview-bar-track">
+                  <span
+                    className={
+                      'overview-bar' + (x.day === date ? ' is-selected' : '')
+                    }
+                    role="img"
+                    aria-label={`${x.day}: ${x.data.completed} lượt khám hoàn tất`}
+                    style={{
+                      height: `${Math.max(2, (x.data.completed / max) * 140)}px`,
+                    }}
+                  />
+                </div>
                 <span>
                   {new Intl.DateTimeFormat('vi-VN', {
                     day: '2-digit',
@@ -159,7 +168,10 @@ export function AdminSummary({
           )}
         </section>
         <section className="state-card">
-          <h2>Viện phí trong ngày</h2>
+          <div className="page-heading">
+            <h2>Viện phí trong ngày</h2>
+            <Link to="/staff/admin/reports">Xem báo cáo theo kỳ →</Link>
+          </div>
           <dl className="detail-grid">
             <div>
               <dt>Đã thu</dt>
@@ -171,7 +183,7 @@ export function AdminSummary({
             </div>
           </dl>
           <p className="field-hint">
-            Nguồn: Billing · BI-010
+            Viện phí đã ghi nhận
             {revenue ? ' · ' + formatAppointmentTime(revenue.asOf) : ''}
           </p>
           <p className="field-hint">

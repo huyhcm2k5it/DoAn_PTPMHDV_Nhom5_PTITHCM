@@ -7,9 +7,11 @@ import { errorMessage } from './api';
 export function SignedPrescription({
   prescription,
   showMedicationStatus = false,
+  medicationReturnTo,
 }: {
   prescription: Prescription;
   showMedicationStatus?: boolean;
+  medicationReturnTo?: string;
 }) {
   if (prescription.state !== 'FINAL')
     return <Empty>Toa thuốc chưa được ký.</Empty>;
@@ -62,6 +64,7 @@ export function SignedPrescription({
             new URLSearchParams({
               prescriptionId: prescription.id,
               patientId: prescription.patientId,
+              ...(medicationReturnTo ? { returnTo: medicationReturnTo } : {}),
             })
           }
         >
@@ -89,10 +92,12 @@ export function MedicalHistory({
   api,
   patientId,
   prescriptionsOnly = false,
+  medicationReturnTo,
 }: {
   api: ClinicalApi;
   patientId: string;
   prescriptionsOnly?: boolean;
+  medicationReturnTo?: string;
 }) {
   const [page, setPage] = useState(1),
     [reload, setReload] = useState(0);
@@ -195,6 +200,7 @@ export function MedicalHistory({
                 <SignedPrescription
                   key={p.id}
                   prescription={p}
+                  medicationReturnTo={medicationReturnTo}
                   showMedicationStatus={prescriptionsOnly}
                 />
               ))}

@@ -6,13 +6,37 @@ import type { AppointmentApi, AppointmentSummary } from '../types';
 import { Loading } from '../../../shared/ui/Loading';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
+import type { CatalogApi } from '../../catalog/types';
+import { useAppointmentCatalog } from '../useAppointmentCatalog';
 export function MyAppointments({
   api,
   patientApi,
+  catalog,
 }: {
   api: AppointmentApi;
   patientApi?: PatientApi;
+  catalog?: CatalogApi;
 }) {
+  const labels = useAppointmentCatalog(catalog);
+  function describe(item: AppointmentSummary) {
+    const doctor = labels.doctors.find(
+      (x) => x.id === item.appointment?.doctorId,
+    );
+    const service = labels.services.find(
+      (x) => x.id === item.appointment?.serviceId,
+    );
+    return {
+      doctor: doctor?.displayName ?? 'Bác sĩ chưa có thông tin',
+      service: service?.name ?? 'Dịch vụ chưa có thông tin',
+      department: labels.departments.find(
+        (x) => x.id === (doctor?.departmentId ?? service?.departmentId),
+      )?.name,
+      room:
+        typeof item.appointment?.room === 'string'
+          ? item.appointment.room
+          : undefined,
+    };
+  }
   const [params, setParams] = useSearchParams();
   const [patientId, setPatientId] = useState(params.get('patientId') ?? '');
   const [items, setItems] = useState<AppointmentSummary[]>();
@@ -134,7 +158,8 @@ export function MyAppointments({
                 encodeURIComponent(selected.appointmentId) +
                 '?tab=lab&returnTo=' +
                 encodeURIComponent(returnTo)
-              : '/patient/lab-results'
+              : '/patient/lab-results?' +
+                new URLSearchParams({ patientId, returnTo })
           }
         >
           Kết quả xét nghiệm
@@ -146,13 +171,20 @@ export function MyAppointments({
                 encodeURIComponent(selected.appointmentId) +
                 '?tab=prescription&returnTo=' +
                 encodeURIComponent(returnTo)
-              : '/patient/medical-records'
+              : '/patient/medical-records?' +
+                new URLSearchParams({ patientId, returnTo })
           }
         >
           Đơn thuốc
         </Link>
       </nav>
       {profileError != null && <ErrorPanel error={profileError} />}
+      {labels.error != null && (
+        <p role="status" className="field-hint">
+          Chưa tải được tên bác sĩ và dịch vụ. Bạn vẫn có thể xem trạng thái
+          lịch.
+        </p>
+      )}
       {patientApi ? (
         <div className="search-panel">
           <label>
@@ -237,21 +269,31 @@ export function MyAppointments({
                     {appointmentLabels[item.state] ?? item.state}
                   </p>
                   <p className="field-hint">Mã lịch: {item.appointmentId}</p>
-                  <h2>{patientName}</h2>
+                  <h2>{describe(item).doctor}</h2>
+                  <p>
+                    {describe(item).department} · {describe(item).service}
+                  </p>
+                  <p>Người khám: {patientName}</p>
+                  <p>
+                    Phòng khám: {describe(item).room ?? 'Chưa được cung cấp'}
+                  </p>
                   <p>{formatAppointmentTime(item.appointment?.startAt)}</p>
                 </div>
-                <Link
-                  className="text-link"
-                  to={`/patient/appointments/${encodeURIComponent(item.appointmentId)}${detailQuery}`}
-                >
-                  Xem chi tiết
-                </Link>
-                <button
-                  className="button button-primary"
-                  onClick={() => setSelectedId(item.appointmentId)}
-                >
-                  Xem vé khám
-                </button>
+                <div className="appointment-card-actions">
+                  <Link
+                    className="button button-primary"
+                    to={`/patient/appointments/${encodeURIComponent(item.appointmentId)}${detailQuery}`}
+                  >
+                    Xem chi tiết
+                  </Link>
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => setSelectedId(item.appointmentId)}
+                  >
+                    Xem vé khám
+                  </button>
+                </div>
               </article>
             ))}
           </div>
@@ -264,6 +306,11 @@ export function MyAppointments({
                 </span>
                 <p className="ticket-code">{selected.appointmentId}</p>
                 <h3>{patientName}</h3>
+                <p>{describe(selected).doctor}</p>
+                <p>{describe(selected).service}</p>
+                <p>
+                  Phòng khám: {describe(selected).room ?? 'Chưa được cung cấp'}
+                </p>
                 <p>{formatAppointmentTime(selected.appointment?.startAt)}</p>
                 <p>
                   Hồ sơ: {String(selected.appointment?.patientId ?? patientId)}

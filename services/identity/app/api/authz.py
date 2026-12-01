@@ -3,9 +3,10 @@
 import uuid
 from functools import wraps
 
+import jwt
 from rest_framework.response import Response
 
-from app.application.token_service import verify_access_token
+from app.application.token_service import verify_access_token, verify_authorization_lease
 from app.domain.models import StaffCapability, User
 
 
@@ -68,6 +69,13 @@ def require_capability(*capabilities):
             user, payload, error = load_principal(request)
             if error:
                 return error
+            if user.actor_type != "STAFF":
+                return error_response(
+                    request,
+                    403,
+                    "FORBIDDEN",
+                    "Chỉ tài khoản STAFF được phép thực hiện thao tác này.",
+                )
             granted = set(
                 StaffCapability.objects.filter(user=user, enabled=True)
                 .values_list("capability", flat=True)
@@ -87,3 +95,43 @@ def require_capability(*capabilities):
         return wrapper
 
     return decorator
+
+
+def require_lease(request, user, action):
+    """Kiểm tra header X-Authorization-Lease khớp action, user và token_version."""
+    lease_token = request.headers.get("X-Authorization-Lease", "").strip()
+    if not lease_token:
+        return error_response(
+            request,
+            403,
+            "AUTHZ_LEASE_REQUIRED",
+            f"Thiếu header X-Authorization-Lease cho thao tác {action}.",
+        )
+    try:
+        lease_payload = verify_authorization_lease(lease_token, action)
+    except jwt.ExpiredSignatureError:
+        return error_response(
+            request,
+            401,
+            "AUTHZ_LEASE_EXPIRED",
+            "Authorization lease đã hết hạn.",
+        )
+    except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError):
+        return error_response(
+            request,
+            403,
+            "AUTHZ_LEASE_INVALID",
+            "Authorization lease không hợp lệ.",
+        )
+
+    if (
+        str(lease_payload.get("sub")) != str(user.id)
+        or lease_payload.get("tokenVersion") != user.token_version
+    ):
+        return error_response(
+            request,
+            403,
+            "AUTHZ_LEASE_INVALID",
+            "Authorization lease không khớp phiên hiện tại.",
+        )
+    return None

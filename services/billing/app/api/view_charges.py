@@ -177,6 +177,11 @@ def charge_detail_view(request, charge_id):
     latest_refund = Refund.objects.filter(charge=charge).order_by("-updated_at").first()
     latest_receipt = Receipt.objects.filter(charge=charge).order_by("-issued_at").first()
     latest_receipt_id = str(latest_receipt.id) if latest_receipt else None
+    latest_payment_receipt_id = (
+        str(latest_receipt.id)
+        if latest_receipt and latest_payment and latest_receipt.payment_id == latest_payment.id
+        else None
+    )
     latest_payment_paid_at = None
     if latest_payment is not None:
         latest_payment_paid_at = latest_payment.paid_at.isoformat() if latest_payment.paid_at else None
@@ -198,7 +203,7 @@ def charge_detail_view(request, charge_id):
             },
             "latestPayment": {
                 "id": str(latest_payment.id),
-                "receiptId": latest_receipt_id,
+                "receiptId": latest_payment_receipt_id,
                 "transactionId": latest_payment.transaction_id,
                 "amountVnd": charge.amount_vnd,
                 "state": latest_payment.state,

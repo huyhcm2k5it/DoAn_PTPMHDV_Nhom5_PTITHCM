@@ -1,0 +1,343 @@
+/* Screen 04, owned by Hưng. Scoped to keep other owners' screens unchanged. */
+.hqh-payment {
+  color: var(--navy);
+}
+.hqh-payment .hp-heading {
+  margin-bottom: 24px;
+}
+.hqh-payment h1 {
+  font-size: 26px;
+  line-height: 1.3;
+  margin: 6px 0;
+  letter-spacing: -0.025em;
+}
+.hqh-payment .hp-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.hqh-payment .hp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.67fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.hqh-payment .hp-main {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.hqh-payment .hp-card {
+  padding: 24px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.hqh-payment h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.5;
+}
+.hqh-payment .hp-card-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.hqh-payment .hp-badge {
+  display: inline-flex;
+  padding: 5px 9px;
+  font-size: 11px;
+  line-height: 1.5;
+  border-radius: 5px;
+  color: var(--primary);
+  background: var(--primary-light);
+}
+.hqh-payment .hp-details,
+.hqh-payment .hp-breakdown {
+  margin: 0;
+}
+.hqh-payment .hp-details > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.65fr) minmax(0, 1.35fr);
+  gap: 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.hqh-payment .hp-details > div:last-child {
+  margin-bottom: 0;
+}
+.hqh-payment dt {
+  color: var(--muted);
+}
+.hqh-payment dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.hqh-payment .hp-details dd {
+  font-weight: 600;
+}
+.hqh-payment .hp-methods {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+.hqh-payment .hp-method {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  cursor: pointer;
+  background: #fff;
+}
+.hqh-payment .hp-method.is-selected {
+  background: var(--primary-light);
+  border-color: var(--primary-light);
+}
+.hqh-payment .hp-method:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.hqh-payment .hp-methods:disabled .hp-method {
+  cursor: default;
+}
+.hqh-payment input {
+  accent-color: var(--primary);
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+}
+.hqh-payment .hp-method strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.hqh-payment .hp-method small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+.hqh-payment .hp-method-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 16px 0 0;
+}
+.hqh-payment .hp-status {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  background: var(--primary-light);
+  border-radius: 8px;
+  color: var(--primary);
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.hqh-payment .hp-status > svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.hqh-payment .hp-status p {
+  margin: 4px 0 0;
+}
+.hqh-payment .hp-status small {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.hqh-payment .hp-summary {
+  display: grid;
+  gap: 20px;
+}
+.hqh-payment .hp-countdown {
+  display: grid;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 18px;
+}
+.hqh-payment .hp-countdown span {
+  font-size: 12px;
+}
+.hqh-payment .hp-countdown strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.hqh-payment .hp-breakdown {
+  display: grid;
+  gap: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hqh-payment .hp-breakdown > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.hqh-payment .hp-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.hqh-payment .hp-total strong:first-child {
+  font-size: 14px;
+}
+.hqh-payment .hp-total strong:last-child {
+  color: var(--primary);
+  font-size: 24px;
+}
+.hqh-payment .hp-terms {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  cursor: pointer;
+}
+.hqh-payment .hp-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.hqh-payment .hp-button:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+.hqh-payment .hp-button:disabled {
+  background: #89b5c9;
+  color: #142d4d;
+  cursor: default;
+}
+.hqh-payment .hp-button-inline {
+  width: fit-content;
+  margin-top: 24px;
+}
+.hqh-payment .hp-text-button {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  min-height: 44px;
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+}
+.hqh-payment .hp-check {
+  display: block;
+  width: 100%;
+  text-align: center;
+  margin: -12px 0;
+}
+.hqh-payment .hp-text-button:hover {
+  text-decoration: underline;
+}
+.hqh-payment .hp-text-button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.hqh-payment :is(button, a, input):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.hqh-payment .hp-security {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 0;
+}
+.hqh-payment .is-warning {
+  color: var(--warning-text, #8a5700);
+  background: var(--warning-bg, #fff7e6);
+}
+.hqh-payment .is-danger {
+  color: var(--danger);
+  background: var(--danger-light, #fef2f2);
+}
+.hqh-payment .is-success {
+  color: var(--teal-accent, #087f73);
+  background: var(--teal-light, #e7f6f1);
+}
+.hqh-payment .hp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hqh-payment .hp-spinner {
+  animation: hp-spin 1s linear infinite;
+}
+@keyframes hp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1000px) {
+  .hqh-payment .hp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .hqh-payment .hp-card {
+    padding: 18px;
+  }
+  .hqh-payment h1 {
+    font-size: 24px;
+  }
+  .hqh-payment .hp-layout {
+    gap: 20px;
+  }
+  .hqh-payment .hp-details > div {
+    grid-template-columns: minmax(80px, 0.65fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hqh-payment .hp-spinner {
+    animation: none;
+  }
+}

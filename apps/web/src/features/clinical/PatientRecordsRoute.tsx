@@ -6,6 +6,7 @@ import type { DiagnosticApi } from '../diagnostic/types';
 import { MedicalHistory } from './MedicalHistory';
 import { PublishedLabResults } from '../diagnostic/PublishedLabResults';
 import { Empty, Loading, Notice } from './ClinicalUI';
+import { safePatientReturnTo } from '../../shared/patientNavigation';
 
 export function PatientRecordsRoute({
   patientApi,
@@ -60,10 +61,14 @@ export function PatientRecordsRoute({
     patients[0]?.id ??
     '';
   const patient = patients.find((p) => p.id === selected);
+  const requestedBack = safePatientReturnTo(params.get('returnTo'));
   const query = selected
-    ? '?' + new URLSearchParams({ patientId: selected })
+    ? '?' +
+      new URLSearchParams({
+        patientId: selected,
+        ...(requestedBack ? { returnTo: requestedBack } : {}),
+      })
     : '';
-  const requestedBack = params.get('returnTo');
   const appointments =
     requestedBack?.startsWith('/patient/appointments') &&
     !requestedBack.startsWith('//')
@@ -156,6 +161,7 @@ export function PatientRecordsRoute({
                     key={selected}
                     api={clinicalApi}
                     patientId={selected}
+                    medicationReturnTo={'/patient/medical-records' + query}
                     prescriptionsOnly
                   />
                 )}

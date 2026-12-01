@@ -16,7 +16,11 @@ from functools import wraps
 from pathlib import Path
 
 import jwt
+from django.db import DatabaseError
 from rest_framework.response import Response
+
+from app.domain.models import IdentityAccessProjection
+from app.infrastructure.message_delivery import OWNERS
 
 ISSUER = os.getenv("JWT_ISSUER", "umc-care-identity")
 AUDIENCE = os.getenv("JWT_AUDIENCE", "umc-care-services")
@@ -86,27 +90,54 @@ def _decode(token):
         )
     except jwt.ExpiredSignatureError:
         raise AuthError(401, "TOKEN_EXPIRED", "Token đã hết hạn, cần đăng nhập lại.")
-    except jwt.InvalidTokenError:
+    except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError):
         raise AuthError(401, "UNAUTHENTICATED", "Token không hợp lệ.")
 
 
-def authenticate(request):
+def authenticate(request, *, allow_service=False):
     """Trả về Principal hoặc ném AuthError. Không bao giờ cho qua khi thiếu token."""
     header = request.headers.get("Authorization", "")
     parts = header.split()
     if len(parts) != 2 or parts[0].lower() != "bearer":
         raise AuthError(401, "UNAUTHENTICATED", "Thiếu header Authorization: Bearer <token>.")
     claims = _decode(parts[1])
+    token_version = claims.get("tokenVersion")
+    try:
+        user_id = str(uuid.UUID(str(claims["sub"])))
+    except (ValueError, TypeError):
+        raise AuthError(401, "UNAUTHENTICATED", "Valid UUID subject required.")
+    if type(token_version) is not int or token_version < 1:
+        raise AuthError(401, "UNAUTHENTICATED", "Valid tokenVersion required.")
+    if allow_service and claims.get("tokenType") == "SERVICE":
+        owner = claims.get("serviceName")
+        if (claims.get("actorType") != "SERVICE" or owner not in OWNERS.values()
+                or claims.get("scope") != ["BI-007"] or claims.get("action")
+                or claims.get("capabilities", []) != []
+                or user_id != str(uuid.uuid5(uuid.NAMESPACE_URL, "umc-care:service:" + owner))
+                or type(claims.get("iat")) is not int or type(claims.get("exp")) is not int
+                or not 0 < claims["exp"] - claims["iat"] <= 300):
+            raise AuthError(401, "UNAUTHENTICATED", "Scoped owner SERVICE token required.")
+        return Principal(user_id=user_id, actor_type="SERVICE", token_version=token_version, claims=claims)
     if claims.get("action") or claims.get("tokenType") not in (None, "ACCESS") or claims.get("actorType") not in ("PATIENT", "STAFF", "DOCTOR"):
         raise AuthError(401, "UNAUTHENTICATED", "Access token required.")
     capabilities = claims.get("capabilities") or []
-    if not isinstance(capabilities, list):
+    if not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities):
         raise AuthError(401, "UNAUTHENTICATED", "Claim capabilities không hợp lệ.")
+    try:
+        access = IdentityAccessProjection.objects.filter(user_id=user_id).first()
+    except DatabaseError:
+        raise AuthError(503, "ACCESS_PROJECTION_UNAVAILABLE", "Account access state is unavailable.")
+    if access is None:
+        raise AuthError(503, "ACCESS_PROJECTION_UNAVAILABLE", "Account access state is not synchronized.")
+    if access.status != "ACTIVE":
+        raise AuthError(403, "ACCOUNT_INACTIVE", "Account is not active.")
+    if access.token_version != token_version or access.actor_type != claims["actorType"]:
+        raise AuthError(401, "TOKEN_REVOKED", "Account access changed; sign in again.")
     return Principal(
-        user_id=str(claims["sub"]),
+        user_id=user_id,
         actor_type=str(claims.get("actorType") or ""),
-        capabilities=tuple(str(item) for item in capabilities),
-        token_version=int(claims.get("tokenVersion") or 1),
+        capabilities=tuple(item for item in capabilities if item in access.capabilities),
+        token_version=token_version,
         claims=claims,
     )
 
@@ -122,13 +153,15 @@ def error_response(request, error):
     )
 
 
-def authenticated(view):
+def authenticated(view=None, *, allow_service=False):
     """Bắt buộc có token hợp lệ, gắn `request.principal`."""
+    if view is None:
+        return lambda target: authenticated(target, allow_service=allow_service)
 
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         try:
-            request.principal = authenticate(request)
+            request.principal = authenticate(request, allow_service=allow_service and request.method == "POST")
         except AuthError as error:
             return error_response(request, error)
         return view(request, *args, **kwargs)
@@ -174,15 +207,7 @@ def require_staff(*capabilities):
 
 
 def can_read_patient_resource(principal, patient_id):
-    """Quyền đọc tài nguyên gắn với một bệnh nhân.
-
-    STAFF[CASHIER] được đọc theo quyền tác vụ. PATIENT chỉ được đọc tài nguyên
-    của chính mình, nhưng Billing chưa có ánh xạ patientId -> ownerUserId
-    (Patient Service giữ `ownerUserId`, Billing chỉ nhận `patientId` trong
-    RequestCharge). Vì vậy nhánh PATIENT đang đóng lại theo nguyên tắc fail-closed
-    thay vì cho đọc toàn bộ. Khi Billing tiêu thụ `PatientAccessChanged` và dựng
-    bảng chiếu ownerUserId, chỉ cần thay nhánh dưới bằng so sánh chủ sở hữu.
-    """
+    """CASHIER reads by current capability; PATIENT reads by owner projection."""
     if principal.actor_type == "STAFF":
         return principal.has("CASHIER")
     if principal.actor_type == "PATIENT":

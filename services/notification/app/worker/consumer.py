@@ -6,7 +6,7 @@ import random
 import time
 import uuid
 from datetime import timedelta
-from django.db import connections, transaction, OperationalError
+from django.db import connections, transaction, InterfaceError, OperationalError
 from django.utils import timezone
 from app.application.messages import REQUIRED, digest, receive, validate_envelope
 from app.application.presentation import MESSAGES
@@ -118,13 +118,13 @@ def start_consumer():
                     envelope = {"messageId":str(uuid.uuid4()),"invalidUtf8BodyHash":hashlib.sha256(body).hexdigest()}
                 try:
                     route_event(method.routing_key,envelope)
-                except OperationalError:
+                except (OperationalError, InterfaceError):
                     record_failure(method.routing_key,envelope,True)
                 except (ValueError,KeyError,TypeError):
                     record_failure(method.routing_key,envelope,False)
                 # A failed persistence operation escapes without ack; reconnect redelivers.
                 ch.basic_ack(delivery_tag=method.delivery_tag)
-            channel.basic_qos(prefetch_count=10)
+            channel.basic_qos(prefetch_count=20)
             channel.basic_consume(queue=NOTIFICATION_QUEUE,on_message_callback=received)
             delay=1
             while conn.is_open:

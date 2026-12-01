@@ -1,5 +1,6 @@
 import os
 import time
+import uuid
 from pathlib import Path
 import jwt
 
@@ -70,3 +71,47 @@ def generate_authorization_lease(user_id: str, action: str, token_version: int =
         "exp": now + 30,  # Tối đa 30 giây
     }
     return jwt.encode(payload, get_private_key(), algorithm="RS256")
+
+
+def verify_authorization_lease(token: str, expected_action: str) -> dict:
+    """Xác thực Authorization Lease RS256 với leeway=0 và đúng action."""
+    payload = jwt.decode(
+        token,
+        get_public_key(),
+        algorithms=["RS256"],
+        issuer="umc-care-identity",
+        audience="umc-care-services",
+        leeway=0,
+        options={"require": ["exp", "iat", "iss", "aud", "sub", "action", "tokenType", "tokenVersion"]},
+    )
+    if (payload["tokenType"] != "LEASE" or payload["action"] != expected_action
+            or type(payload["iat"]) is not int or type(payload["exp"]) is not int
+            or type(payload["tokenVersion"]) is not int or payload["tokenVersion"] < 1
+            or not 0 < payload["exp"] - payload["iat"] <= 30):
+        raise jwt.InvalidTokenError("Authorization lease invalid")
+    try:
+        uuid.UUID(payload["sub"])
+    except (ValueError, TypeError, AttributeError):
+        raise jwt.InvalidTokenError("Authorization lease subject invalid")
+    return payload
+
+
+SERVICE_OWNERS = ("appointment", "diagnostic", "pharmacy")
+
+
+def generate_refund_service_credentials(owner, token_version=1):
+    """Owner-admin use only: mint a short SERVICE token and a separate action lease."""
+    if owner not in SERVICE_OWNERS or type(token_version) is not int or token_version < 1:
+        raise ValueError("Valid owner and positive token version required")
+    subject = str(uuid.uuid5(uuid.NAMESPACE_URL, "umc-care:service:" + owner))
+    now = int(time.time())
+    token = jwt.encode({
+        "iss": "umc-care-identity", "aud": "umc-care-services", "sub": subject,
+        "actorType": "SERVICE", "tokenType": "SERVICE", "serviceName": owner,
+        "scope": ["BI-007"], "tokenVersion": token_version, "iat": now, "exp": now + 300,
+    }, get_private_key(), algorithm="RS256")
+    return {
+        "serviceToken": token,
+        "authorizationLease": generate_authorization_lease(subject, "BI-007", token_version),
+        "expiresInSeconds": 300, "leaseExpiresInSeconds": 30,
+    }
