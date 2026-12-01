@@ -1,0 +1,308 @@
+.reschedule-page {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.reschedule-page > .page-heading {
+  align-items: start;
+}
+.reschedule-page > .page-heading p:last-child {
+  margin-top: 10px;
+}
+.reschedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.reschedule-layout .state-card {
+  margin-bottom: 0;
+}
+.reschedule-picker {
+  min-width: 0;
+}
+.reschedule-section-heading {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding-bottom: 24px;
+}
+.reschedule-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #eaf4fa;
+  color: var(--primary);
+}
+.reschedule-section-heading h2 {
+  margin: 0 0 5px !important;
+}
+.reschedule-section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reschedule-date-form {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  padding: 18px;
+  background: #f5f8fc;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.reschedule-date-form label {
+  min-width: 0;
+  flex: 1;
+}
+.reschedule-date-form .button {
+  flex-shrink: 0;
+}
+.reschedule-availability {
+  margin-top: 28px;
+}
+.reschedule-slots-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.reschedule-slots-heading h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.reschedule-slots-heading > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.reschedule-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  border: 1px dashed #d8e2ed;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #fbfcfe;
+  color: #647b94;
+}
+.reschedule-placeholder > svg {
+  color: #84a6bf;
+}
+.reschedule-placeholder strong {
+  color: #405d78;
+  font-size: 14px;
+}
+.reschedule-placeholder p {
+  margin: 0;
+  font-size: 13px;
+}
+.reschedule-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 3px;
+}
+.reschedule-slot {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid #d7e2ed;
+  border-radius: 10px;
+  background: white;
+  color: #29465e;
+  font: inherit;
+}
+.reschedule-slot > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.reschedule-slot small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.reschedule-slot:hover {
+  border-color: var(--primary);
+  background: #f5fbff;
+}
+.reschedule-slot.is-selected {
+  border-color: var(--primary);
+  background: #eaf5fb;
+  box-shadow: 0 0 0 1px var(--primary);
+  color: var(--primary);
+}
+.reschedule-selection {
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 24px;
+  padding: 14px 16px;
+  background: #f5f8fc;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.reschedule-selection p {
+  margin: 0;
+}
+.reschedule-selection.has-selection {
+  background: #eaf5fb;
+  color: var(--primary);
+}
+.reschedule-selection strong {
+  font-size: 16px;
+}
+.reschedule-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.reschedule-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.reschedule-summary {
+  min-width: 0;
+}
+.reschedule-current-time {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.reschedule-current-time strong {
+  display: block;
+  font-size: 19px;
+  color: #193553;
+}
+.reschedule-current-time div > span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.reschedule-summary .appointment-identity.state-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px 0 !important;
+  margin: 0;
+  background: transparent;
+}
+.reschedule-summary .appointment-identity h2 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.reschedule-summary .appointment-identity > p {
+  font-size: 12px;
+  margin: 0;
+  color: var(--muted);
+}
+.reschedule-summary .appointment-identity .detail-grid {
+  gap: 16px;
+  margin-top: 20px;
+}
+.reschedule-summary .appointment-identity dd {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.reschedule-payment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.reschedule-note {
+  margin-top: 18px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.reschedule-payment.is-paid {
+  color: #24715d;
+}
+.reschedule-summary-toggle {
+  display: none;
+}
+.reschedule-note h3 {
+  font-size: 14px;
+  color: #405d78;
+  margin: 0 0 10px;
+}
+.reschedule-note p {
+  margin: 8px 0;
+}
+@media (max-width: 900px) {
+  .reschedule-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reschedule-summary {
+    order: -1;
+  }
+  .reschedule-summary[data-expanded='false']
+    .appointment-identity
+    .detail-grid {
+    display: none;
+  }
+  .reschedule-summary .appointment-identity .detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reschedule-summary-toggle {
+    display: inline-flex;
+    background: transparent;
+    border: 0;
+    padding: 0 0 14px;
+    color: var(--primary);
+    font: inherit;
+    font-size: 13px;
+  }
+  .reschedule-note {
+    display: none;
+  }
+  .reschedule-summary .appointment-identity {
+    padding-bottom: 12px !important;
+  }
+  .reschedule-summary .appointment-identity .detail-grid {
+    gap: 10px;
+  }
+}
+@media (max-width: 540px) {
+  .reschedule-date-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .reschedule-slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reschedule-actions {
+    flex-direction: column-reverse;
+  }
+  .reschedule-current-time strong {
+    font-size: 17px;
+  }
+}

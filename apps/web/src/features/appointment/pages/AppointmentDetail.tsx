@@ -1,5 +1,5 @@
 import { appointmentLabels, formatAppointmentTime } from '../display';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PatientApi } from '../../patient/types';
 import type { CatalogApi } from '../../catalog/types';
 import { useAppointmentCatalog } from '../useAppointmentCatalog';
@@ -20,6 +20,7 @@ import { useAppointmentPolling } from '../hooks/useAppointmentPolling';
 import { AppointmentRecords } from './AppointmentRecords';
 import type { ClinicalApi } from '../../clinical/types';
 import type { DiagnosticApi } from '../../diagnostic/types';
+import { RescheduleAppointment } from './RescheduleAppointment';
 
 const refundLabels: Record<string, string> = {
   PENDING_SYNC: 'Đang đồng bộ yêu cầu hoàn tiền',
@@ -60,6 +61,19 @@ export function AppointmentDetail({
   const [actionError, setActionError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const intention = useRef<{ signature: string; key: string } | null>(null);
+  const currentStart = data?.appointment?.startAt;
+  useEffect(() => {
+    if (mode !== 'reschedule' || typeof currentStart !== 'string') return;
+    const start = new Date(currentStart);
+    if (Number.isFinite(start.getTime()))
+      setDate(
+        (value) =>
+          value ||
+          new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+          }).format(start),
+      );
+  }, [mode, currentStart]);
   function mutationKey(signature: string) {
     if (intention.current?.signature !== signature)
       intention.current = { signature, key: crypto.randomUUID() };
@@ -169,6 +183,67 @@ export function AppointmentDetail({
       setBusy(false);
     }
   }
+
+  if (mode === 'reschedule')
+    return (
+      <section className="page-content quan-workflow reschedule-page">
+        <Link className="back-link" to={detailPath + '?' + context}>
+          ← Chi tiết lịch khám
+        </Link>
+        <header className="page-heading">
+          <div>
+            <p className="eyebrow">QUẢN LÝ LỊCH HẸN</p>
+            <h1>Đổi lịch khám</h1>
+            <p>
+              Chọn thời gian mới cho lịch #
+              {data.appointmentId.slice(0, 8).toUpperCase()}.
+            </p>
+          </div>
+          <span className="status-pill">
+            {appointmentLabels[appointmentState] ?? appointmentState}
+          </span>
+        </header>
+        {canReschedule ? (
+          <RescheduleAppointment
+            currentTime={appointment.startAt}
+            identity={
+              <AppointmentIdentity
+                appointment={appointment}
+                labels={labels}
+                patientApi={patientApi}
+                detailsId="reschedule-summary-fields"
+              />
+            }
+            paymentLabel={
+              chargeLabels[data.chargeStatus ?? 'PENDING'] ??
+              'Đang kiểm tra thanh toán'
+            }
+            date={date}
+            slots={slots}
+            selectedId={newSlotId}
+            searching={searching}
+            busy={busy}
+            error={actionError}
+            back={detailPath + '?' + context}
+            onDate={(value) => {
+              setDate(value);
+              setNewSlotId('');
+              setSlots(undefined);
+              setActionError(undefined);
+            }}
+            onSelect={setNewSlotId}
+            onSearch={findSlots}
+            onConfirm={() => void reschedule()}
+          />
+        ) : (
+          <div className="state-card" role="status">
+            <h2>Lịch này chưa thể thay đổi</h2>
+            <p>Trạng thái hiện tại không cho phép thao tác này.</p>
+            <Link to={detailPath + '?' + context}>Xem chi tiết lịch khám</Link>
+          </div>
+        )}
+      </section>
+    );
 
   return (
     <section className="page-content quan-workflow">
@@ -336,62 +411,7 @@ export function AppointmentDetail({
               </div>
             </form>
           )}
-          {mode === 'reschedule' && canReschedule && (
-            <div className="state-card quan-review">
-              <form className="quan-actions" onSubmit={findSlots}>
-                <label>
-                  Ngày khám mới
-                  <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(event) => {
-                      setDate(event.target.value);
-                      setNewSlotId('');
-                      setSlots(undefined);
-                    }}
-                    disabled={busy || searching}
-                  />
-                </label>
-                <button
-                  className="button button-secondary"
-                  disabled={busy || searching}
-                >
-                  {searching ? 'Đang tìm…' : 'Tìm khung giờ'}
-                </button>
-              </form>
-              {slots?.length === 0 && <p>Không có khung giờ phù hợp.</p>}
-              {slots && slots.length > 0 && (
-                <label>
-                  Khung giờ mới
-                  <select
-                    value={newSlotId}
-                    disabled={busy}
-                    onChange={(event) => setNewSlotId(event.target.value)}
-                  >
-                    <option value="">Chọn khung giờ</option>
-                    {slots.map((slot) => (
-                      <option key={slot.slotId} value={slot.slotId}>
-                        {formatAppointmentTime(slot.startAt)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="quan-actions">
-                <Link to={detailPath + '?' + context}>Quay lại</Link>
-                <button
-                  className="button button-primary"
-                  disabled={!newSlotId || busy || searching}
-                  onClick={() => void reschedule()}
-                >
-                  Xác nhận đổi lịch
-                </button>
-              </div>
-            </div>
-          )}
-          {((mode === 'cancel' && !canCancel) ||
-            (mode === 'reschedule' && !canReschedule)) && (
+          {mode === 'cancel' && !canCancel && (
             <p role="status">
               Trạng thái hiện tại không cho phép thao tác này.{' '}
               <Link to={detailPath + '?' + context}>
