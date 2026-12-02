@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { AuthIntro } from './AuthIntro';
-import { Link, useNavigate } from 'react-router-dom';
+import { AuthIntro, AuthLanguage, AuthSecurity } from './AuthIntro';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { loginUser } from '../../app/runtime';
+import { homeForSession } from '../../app/sessionHome';
 import './login.css';
 
 export function LoginPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [phone, setPhone] = useState('');
   const [loginView, setLoginView] = useState<'patient' | 'staff'>('patient');
@@ -50,33 +52,7 @@ export function LoginPage() {
     try {
       const session = await loginUser(normalizedPhone, password, rememberMe);
 
-      // Phân quyền điều hướng theo quyền thực nhận từ server
-      if (session.actorType === 'DOCTOR') {
-        navigate('/doctor/clinical');
-      } else if (session.actorType === 'STAFF') {
-        if (session.capabilities.includes('RECEPTION')) {
-          navigate('/staff/reception');
-        } else if (session.capabilities.includes('CASHIER')) {
-          navigate('/staff/cashier');
-        } else if (session.capabilities.includes('PHARMACY')) {
-          navigate('/staff/pharmacy');
-        } else if (session.capabilities.includes('ADMIN')) {
-          navigate('/staff/schedules');
-        } else if (
-          session.capabilities.some(
-            (c) => c === 'LAB_TECH' || c === 'LAB_REVIEW',
-          )
-        ) {
-          navigate('/staff/diagnostic');
-        } else {
-          setError(
-            'Tài khoản nhân viên chưa được cấp quyền truy cập module nào.',
-          );
-        }
-      } else {
-        // PATIENT
-        navigate('/patient/profiles');
-      }
+      navigate(homeForSession(session));
     } catch (err: unknown) {
       const errorObj = err as {
         status?: number;
@@ -111,15 +87,7 @@ export function LoginPage() {
       <AuthIntro />
 
       <section className="login-form-panel">
-        <div className="login-language">
-          <label className="login-language-label" htmlFor="login-language">
-            Ngôn ngữ
-          </label>
-
-          <select id="login-language" defaultValue="vi">
-            <option value="vi">Tiếng Việt</option>
-          </select>
-        </div>
+        <AuthLanguage />
 
         <div className="login-form-wrapper">
           <h2>
@@ -127,6 +95,11 @@ export function LoginPage() {
               ? 'Chào mừng trở lại!'
               : 'Đăng nhập nhân viên'}
           </h2>
+          {location.state?.passwordChanged === true && (
+            <p className="login-notice" role="status">
+              Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.
+            </p>
+          )}
 
           <p className="login-subtitle">
             {loginView === 'patient'
@@ -290,10 +263,7 @@ export function LoginPage() {
             )}
           </div>
 
-          <div className="login-security">
-            <strong>Thông tin của bạn luôn được bảo mật</strong>
-            <span>Kết nối an toàn · Quyền riêng tư được ưu tiên</span>
-          </div>
+          <AuthSecurity />
         </div>
       </section>
     </main>

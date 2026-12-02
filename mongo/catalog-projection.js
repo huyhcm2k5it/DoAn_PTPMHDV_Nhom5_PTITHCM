@@ -19,6 +19,13 @@ function canonical(value) {
 function hash(value) {
   return createHash('sha256').update(canonical(value)).digest('hex');
 }
+function priceSnapshot(value) {
+  return {
+    ...value,
+    effectiveFrom: new Date(value.effectiveFrom).toISOString(),
+    effectiveTo: value.effectiveTo ? new Date(value.effectiveTo).toISOString() : null,
+  };
+}
 function failure(status, code, message) {
   return Object.assign(new Error(message), { status, code });
 }
@@ -90,6 +97,15 @@ async function applyCatalogChanged({
         effectiveAt: p.effectiveAt,
       });
       const current = await projection.findOne({ entityKey }, { session });
+      if (p.mode === 'TOMBSTONE' && p.entityType === 'PRICE_VERSION') {
+        const s = p.fullSnapshot;
+        if (!Number.isFinite(Date.parse(p.effectiveAt)) || !s ||
+          s.priceVersionId !== p.entityId || s.itemId !== message.aggregateId ||
+          !Number.isFinite(Date.parse(s.effectiveFrom)))
+          throw failure(400, 'INVALID_MESSAGE', 'Invalid price withdrawal.');
+        if (current && hash(priceSnapshot(current.fullSnapshot)) !== hash(priceSnapshot(s)))
+          throw failure(409, 'PROJECTION_CONFLICT', 'Published price snapshot differs.');
+      }
       if (current?.entityVersion === p.entityVersion && current.contentHash !== contentHash)
         throw failure(409, 'PROJECTION_CONFLICT', 'Same-version Catalog snapshot differs.');
       if (!current || current.entityVersion < p.entityVersion)
@@ -101,7 +117,10 @@ async function applyCatalogChanged({
             entityId: p.entityId,
             entityVersion: p.entityVersion,
             fullSnapshot: p.fullSnapshot,
-            active: p.mode !== 'TOMBSTONE',
+            // A price withdrawal takes effect at its boundary, not delivery time.
+            active: p.mode !== 'TOMBSTONE' || p.entityType === 'PRICE_VERSION',
+            ...(p.mode === 'TOMBSTONE' && p.entityType === 'PRICE_VERSION'
+              ? { withdrawnAt: p.effectiveAt } : {}),
             mode: p.mode,
             effectiveAt: p.effectiveAt,
             streamSequence: sequence,
@@ -173,13 +192,14 @@ async function resolveCatalogPrice(
   const active = rows
     .map((row) => ({ row, s: row.fullSnapshot }))
     .filter(
-      ({ s }) =>
+      ({ row, s }) =>
         (!s.status || s.status === 'ACTIVE') &&
         Number.isSafeInteger(s.amountVnd) &&
         s.amountVnd >= 0 &&
         Number.isFinite(Date.parse(s.effectiveFrom)) &&
         new Date(s.effectiveFrom) <= now &&
-        (!s.effectiveTo || now < new Date(s.effectiveTo)),
+        (!s.effectiveTo || now < new Date(s.effectiveTo)) &&
+        (!row.withdrawnAt || now < new Date(row.withdrawnAt)),
     );
   if (active.length !== 1) return null;
   const { row, s } = active[0];
@@ -194,6 +214,7 @@ async function resolveCatalogPrice(
       Math.min(
         now.getTime() + 5 * 60000,
         s.effectiveTo ? new Date(s.effectiveTo).getTime() : Infinity,
+        row.withdrawnAt ? new Date(row.withdrawnAt).getTime() : Infinity,
       ),
     ).toISOString(),
   };

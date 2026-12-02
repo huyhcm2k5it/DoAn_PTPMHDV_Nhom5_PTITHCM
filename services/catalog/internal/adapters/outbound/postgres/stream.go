@@ -17,12 +17,22 @@ import (
 // buildCatalogChangedEnvelope is shared by the transactional price writer and the bootstrap stream.
 // The request ID is the causal command for user initiated Catalog writes.
 func buildCatalogChangedEnvelope(e ports.Changed) ([]byte, error) {
+	mode, at, version := e.Mode, e.EffectiveAt, e.EntityVersion
+	if mode == "" {
+		mode = "UPSERT"
+	}
+	if at.IsZero() {
+		at = e.Price.EffectiveFrom
+	}
+	if version == 0 {
+		version = e.Price.Revision
+	}
 	message := map[string]any{
 		"messageId": e.MessageID, "messageKind": "EVENT", "messageType": "CatalogChanged", "schemaVersion": 1,
-		"producer": "catalog", "aggregateId": e.Price.ItemID, "aggregateVersion": e.Price.Revision,
+		"producer": "catalog", "aggregateId": e.Price.ItemID, "aggregateVersion": version,
 		"correlationId": e.CorrelationID, "causationId": e.RequestID, "requestId": e.RequestID, "occurredAt": e.OccurredAt,
-		"payload": map[string]any{"entityType": "PRICE_VERSION", "entityId": e.Price.PriceVersionID, "entityVersion": e.Price.Revision,
-			"fullSnapshot": e.Price, "effectiveAt": e.Price.EffectiveFrom, "streamSequence": e.Sequence, "mode": "UPSERT"},
+		"payload": map[string]any{"entityType": "PRICE_VERSION", "entityId": e.Price.PriceVersionID, "entityVersion": version,
+			"fullSnapshot": e.Price, "effectiveAt": at, "streamSequence": e.Sequence, "mode": mode},
 	}
 	return json.Marshal(message)
 }
@@ -106,11 +116,12 @@ type catalogStreamEntity struct {
 }
 
 type SnapshotEntry struct {
-	EntityType    string `json:"entityType"`
-	EntityID      string `json:"entityId"`
-	EntityVersion int    `json:"entityVersion"`
-	Mode          string `json:"mode"`
-	Snapshot      any    `json:"fullSnapshot"`
+	EntityType    string     `json:"entityType"`
+	EntityID      string     `json:"entityId"`
+	EntityVersion int        `json:"entityVersion"`
+	Mode          string     `json:"mode"`
+	Snapshot      any        `json:"fullSnapshot"`
+	EffectiveAt   *time.Time `json:"effectiveAt,omitempty"`
 }
 type CatalogSnapshot struct {
 	SchemaVersion int             `json:"schemaVersion"`
@@ -138,7 +149,12 @@ func (s *Store) ExportCatalogSnapshot(ctx context.Context) (CatalogSnapshot, err
 	}
 	entries := make([]SnapshotEntry, 0, len(streamEntities))
 	for _, entity := range streamEntities {
-		entries = append(entries, SnapshotEntry{entity.EntityType, entity.EntityID, entity.Version, entity.Mode, entity.Snapshot})
+		entry := SnapshotEntry{entity.EntityType, entity.EntityID, entity.Version, entity.Mode, entity.Snapshot, nil}
+		if entity.EntityType == "PRICE_VERSION" && entity.Mode == "TOMBSTONE" {
+			at := entity.EffectiveAt
+			entry.EffectiveAt = &at
+		}
+		entries = append(entries, entry)
 	}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].EntityType == entries[j].EntityType {
@@ -269,17 +285,24 @@ func catalogSnapshotEntities(ctx context.Context, tx pgx.Tx, at time.Time) ([]ca
 		return nil, err
 	}
 	rows.Close()
-	rows, err = tx.Query(ctx, `SELECT id::text,item_type,item_id::text,revision,amount_vnd,effective_from,effective_to FROM price_versions ORDER BY item_type,item_id,revision`)
+	rows, err = tx.Query(ctx, `SELECT p.id::text,p.item_type,p.item_id::text,p.revision,p.amount_vnd,p.effective_from,p.effective_to,p.withdrawn_at,COALESCE(n.revision,p.revision) FROM price_versions p LEFT JOIN price_versions n ON n.id=p.replaced_by ORDER BY p.item_type,p.item_id,p.revision`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var v domain.Price
-		if err = rows.Scan(&v.PriceVersionID, &v.ItemType, &v.ItemID, &v.Revision, &v.AmountVND, &v.EffectiveFrom, &v.EffectiveTo); err != nil {
+		var withdrawn *time.Time
+		var version int
+		if err = rows.Scan(&v.PriceVersionID, &v.ItemType, &v.ItemID, &v.Revision, &v.AmountVND, &v.EffectiveFrom, &v.EffectiveTo, &withdrawn, &version); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		entities = append(entities, catalogStreamEntity{"PRICE_VERSION", v.PriceVersionID, v.ItemID, v.Revision, v, v.EffectiveFrom, "UPSERT"})
+		entity := catalogStreamEntity{"PRICE_VERSION", v.PriceVersionID, v.ItemID, version, v, v.EffectiveFrom, "UPSERT"}
+		if withdrawn != nil {
+			entity.Mode = "TOMBSTONE"
+			entity.EffectiveAt = *withdrawn
+		}
+		entities = append(entities, entity)
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()

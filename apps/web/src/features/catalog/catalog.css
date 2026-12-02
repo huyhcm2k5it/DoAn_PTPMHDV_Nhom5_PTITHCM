@@ -265,3 +265,8 @@
   align-items: center;
   flex-wrap: wrap;
 }
+.umc-catalog .catalog-price-history td small {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--text-muted, #536a7b);
+}

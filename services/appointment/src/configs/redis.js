@@ -11,8 +11,10 @@ async function configureSlotCache({
     url,
     disableOfflineQueue: true,
     socket: {
-      connectTimeout: 100,
-      reconnectStrategy: (retries) => Math.min(1000, retries * 100),
+      // Socket timeouts cannot cancel DNS lookups. Avoid filling libuv's
+      // worker pool with retries while a remote cache hostname is unavailable.
+      connectTimeout: 30000,
+      reconnectStrategy: () => 30000,
     },
   });
   redis.on('error', () => {});

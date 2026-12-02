@@ -87,7 +87,7 @@ export function ChargePanel({
         api={api}
         id={receiptId}
         charge={charge}
-        paymentId={detail?.latestPayment?.id}
+        payment={detail?.latestPayment}
         onBack={() => setShowReceipt(false)}
       />
     );
@@ -347,18 +347,19 @@ function ReceiptPanel({
   api,
   id,
   charge,
-  paymentId,
+  payment,
   onBack,
 }: {
   api: BillingApi;
   id: string;
   charge: Charge;
-  paymentId?: string;
+  payment?: ChargeDetail['latestPayment'];
   onBack: () => void;
 }) {
   const [receipt, setReceipt] = useState<Receipt>();
   const [error, setError] = useState<unknown>();
   const [revision, setRevision] = useState(0);
+  const paymentId = payment?.id;
   useEffect(() => {
     const controller = new AbortController();
     setReceipt(undefined);
@@ -369,6 +370,8 @@ function ReceiptPanel({
         if (
           result.id !== id ||
           result.chargeId !== charge.id ||
+          typeof result.receiptNo !== 'string' ||
+          !result.receiptNo.trim() ||
           (paymentId != null && result.paymentId !== paymentId) ||
           !validMoney(result.amountVnd) ||
           result.amountVnd !== charge.amountVnd
@@ -381,8 +384,16 @@ function ReceiptPanel({
       });
     return () => controller.abort();
   }, [api, id, charge.id, charge.amountVnd, paymentId, revision]);
+  const canPrint =
+    !!receipt &&
+    !error &&
+    !!paymentId &&
+    payment?.state === 'SUCCEEDED' &&
+    payment.amountVnd === receipt.amountVnd;
   return (
-    <div className="hc-detail-layout">
+    <div
+      className={`hc-detail-layout${canPrint ? ' hc-receipt-printable' : ''}`}
+    >
       <article className="hc-card" aria-labelledby="hc-receipt-heading">
         <div className="hc-card-header">
           <h2 id="hc-receipt-heading">
@@ -429,6 +440,19 @@ function ReceiptPanel({
         )}
         <button className="hc-button" onClick={onBack}>
           Quay lại khoản thu
+        </button>
+        {receipt && !canPrint && (
+          <p role="status">Chưa đủ thông tin giao dịch để in biên nhận.</p>
+        )}
+        <button
+          className="hc-button is-primary"
+          type="button"
+          disabled={!canPrint}
+          onClick={() => {
+            if (canPrint) window.print();
+          }}
+        >
+          In biên nhận
         </button>
       </aside>
     </div>

@@ -49,7 +49,7 @@ test('future price and tombstones never become a current price', async () => {
   await apply(event(1, { fullSnapshot: { ...sample.payload.fullSnapshot, effectiveFrom: '2027-01-01T00:00:00Z' } }));
   await checkpoint(1);
   assert.equal(await createCatalogPriceResolver(h.connection)({ schedule: { serviceId: sample.payload.fullSnapshot.itemId }, now }), null);
-  await apply(event(2, { entityVersion: 2, mode: 'TOMBSTONE' }));
+  await apply(event(2, { entityVersion: 2, mode: 'TOMBSTONE', fullSnapshot: { ...sample.payload.fullSnapshot, effectiveFrom: '2027-01-01T00:00:00Z' } }));
   await checkpoint(2);
   assert.equal(await createCatalogPriceResolver(h.connection)({ schedule: { serviceId: sample.payload.fullSnapshot.itemId }, now }), null);
 });

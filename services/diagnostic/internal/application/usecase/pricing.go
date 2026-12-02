@@ -38,6 +38,10 @@ func priceAt(ctx context.Context, t ports.Tx, id string, at time.Time) (PricePro
 		if !withdrawn.IsZero() && !at.Before(withdrawn) {
 			continue
 		}
+		if !withdrawn.IsZero() && (p.EffectiveTo == nil || withdrawn.Before(*p.EffectiveTo)) {
+			end := withdrawn
+			p.EffectiveTo = &end
+		}
 		if !p.EffectiveFrom.After(at) && (p.EffectiveTo == nil || p.EffectiveTo.After(at)) && p.Revision > selected.Revision {
 			selected = p
 		}

@@ -52,6 +52,9 @@ class Command(BaseCommand):
                 try:
                     if conn and conn.is_open:
                         conn.close()
+                except Exception:
+                    # Closing a failed broker connection must not stop outbox recovery.
+                    pass
                 finally:
                     # Workers have no request lifecycle to discard broken DB sessions.
                     connections.close_all()

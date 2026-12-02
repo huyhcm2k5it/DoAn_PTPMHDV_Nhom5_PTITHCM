@@ -74,6 +74,38 @@ func TestProtectedRoutesFailClosed(t *testing.T) {
 
 type authFixture struct{}
 
+type replacementCapture struct {
+	ports.Catalog
+	input domain.PriceInput
+}
+
+func (c *replacementCapture) CreatePrice(_ context.Context, _ domain.Principal, _ string, input domain.PriceInput, _ ports.Meta) (domain.PriceResult, error) {
+	c.input = input
+	return domain.PriceResult{PriceVersionID: domain.NewID(), Revision: 2, EffectiveFrom: input.EffectiveFrom}, nil
+}
+func TestReplacementHTTPContract(t *testing.T) {
+	source := domain.NewID()
+	base := `{"itemType":"LAB","itemId":"` + domain.NewID() + `","amountVnd":125000,"effectiveFrom":"2030-01-01T00:00:00Z","replacesPriceVersionId":`
+	for _, tc := range []struct {
+		tail   string
+		status int
+	}{{`"` + source + `"}`, 201}, {`null}`, 400}, {`""}`, 400}, {`"` + source + `","effectiveTo":null}`, 400}} {
+		capture := &replacementCapture{}
+		server := New(Config{Name: "catalog"}, capture, authFixture{})
+		request := httptest.NewRequest("POST", "/api/v1/prices", strings.NewReader(base+tc.tail))
+		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Authorization", "Bearer fixture")
+		response := httptest.NewRecorder()
+		server.ServeHTTP(response, request)
+		if response.Code != tc.status {
+			t.Fatalf("%s: status=%d body=%s", tc.tail, response.Code, response.Body.String())
+		}
+		if tc.status == 201 && (capture.input.ReplacesPriceVersionID != source || capture.input.EffectiveTo != nil) {
+			t.Fatal("replacement request lost intent")
+		}
+	}
+}
+
 func (authFixture) Authenticate(_ context.Context, _, _ string, _ bool) (domain.Principal, error) {
 	return domain.Principal{UserID: "test"}, nil
 }

@@ -81,11 +81,12 @@ type LabTest struct {
 	Price          *Price `json:"price"`
 }
 type PriceInput struct {
-	ItemType      string     `json:"itemType"`
-	ItemID        string     `json:"itemId"`
-	AmountVND     int64      `json:"amountVnd"`
-	EffectiveFrom time.Time  `json:"effectiveFrom"`
-	EffectiveTo   *time.Time `json:"effectiveTo,omitempty"`
+	ItemType               string     `json:"itemType"`
+	ItemID                 string     `json:"itemId"`
+	AmountVND              int64      `json:"amountVnd"`
+	EffectiveFrom          time.Time  `json:"effectiveFrom"`
+	EffectiveTo            *time.Time `json:"effectiveTo,omitempty"`
+	ReplacesPriceVersionID string     `json:"replacesPriceVersionId,omitempty"`
 }
 type Price struct {
 	PriceVersionID string `json:"priceVersionId"`
@@ -99,9 +100,13 @@ type PriceResult struct {
 }
 type PriceVersion struct {
 	Price
-	ItemCode  string `json:"itemCode"`
-	ItemName  string `json:"itemName"`
-	CreatedBy string `json:"createdBy"`
+	ItemCode             string     `json:"itemCode"`
+	ItemName             string     `json:"itemName"`
+	CreatedBy            string     `json:"createdBy"`
+	WithdrawnAt          *time.Time `json:"withdrawnAt,omitempty"`
+	ReplacedBy           string     `json:"replacedBy,omitempty"`
+	WithdrawnBy          string     `json:"withdrawnBy,omitempty"`
+	WithdrawalRecordedAt *time.Time `json:"withdrawalRecordedAt,omitempty"`
 }
 type Access struct {
 	UserID       string
@@ -128,6 +133,9 @@ func Has(xs []string, s string) bool {
 	return false
 }
 func (p PriceInput) Validate(now time.Time) error {
+	if p.ReplacesPriceVersionID != "" && (!ValidID(p.ReplacesPriceVersionID) || p.EffectiveTo != nil) {
+		return Fail("VALIDATION_ERROR", "Replacement requires a price UUID and inherits the previous end time")
+	}
 	if p.EffectiveFrom.Nanosecond()%1000 != 0 || (p.EffectiveTo != nil && p.EffectiveTo.Nanosecond()%1000 != 0) {
 		return Fail("VALIDATION_ERROR", "Price timestamps support at most microsecond precision")
 	}

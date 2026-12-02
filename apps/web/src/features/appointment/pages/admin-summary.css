@@ -1,0 +1,34 @@
+.hqh-overview .overview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 24px 0;
+}
+.hqh-overview .overview-cards {
+  margin: 24px 0;
+}
+.hqh-overview .overview-cards article {
+  border-top: 3px solid var(--primary);
+}
+.hqh-overview .overview-cards strong {
+  color: var(--navy);
+}
+.hqh-overview .overview-chart > div {
+  min-width: 0;
+}
+.hqh-overview .overview-chart time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hqh-overview .overview-missing {
+  height: 24px;
+  border-radius: 6px;
+  border: 1px dashed var(--line);
+}
+.hqh-overview .state-card > a {
+  color: var(--primary);
+}
+.hqh-overview .pharmacy-table-wrap {
+  overflow-x: auto;
+}

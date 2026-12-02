@@ -206,9 +206,6 @@
   cursor: pointer;
 }
 .hqh-notifications .hn-loading {
-  display: flex;
-  gap: 10px;
-  align-items: center;
   padding: 24px;
   color: var(--muted);
   background: #fff;
@@ -216,6 +213,35 @@
   border-radius: 12px;
   font-size: 13px;
   margin-bottom: 16px;
+}
+.hqh-notifications .hn-loading-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--navy);
+  font-weight: 600;
+}
+.hqh-notifications .hn-loading p {
+  margin: 12px 0 24px;
+}
+.hqh-notifications .hn-skeleton {
+  display: grid;
+  gap: 28px;
+}
+.hqh-notifications .hn-skeleton span::before,
+.hqh-notifications .hn-skeleton span::after {
+  display: block;
+  content: '';
+  height: 8px;
+  border-radius: 6px;
+  background: var(--line);
+}
+.hqh-notifications .hn-skeleton span::before {
+  width: 60%;
+  margin-bottom: 8px;
+}
+.hqh-notifications .hn-skeleton span::after {
+  width: 90%;
 }
 .hqh-notifications .hn-empty {
   border: 1px solid var(--line);
@@ -354,6 +380,25 @@
   .hqh-notifications .hn-empty,
   .hqh-notifications .hn-error {
     padding: 24px 18px;
+  }
+}
+@media (max-width: 768px) {
+  .patient-shell:has(.hqh-notifications) .sidebar-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-inline: 16px;
+  }
+  .patient-shell:has(.hqh-notifications) .sidebar-nav-item {
+    flex-shrink: 0;
+  }
+  .patient-shell:has(.hqh-notifications) .brand-section {
+    left: 16px;
+  }
+  .patient-shell:has(.hqh-notifications) .app-content {
+    padding: 24px 16px;
+  }
+  .patient-shell:has(.hqh-notifications) .app-footer {
+    padding-inline: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AuthIntro } from './AuthIntro';
+import { AuthIntro, AuthLanguage, AuthSecurity } from './AuthIntro';
+import { otpResendAt, useAuthCommand } from './useAuthCommand';
 import './login.css';
 
 export function ForgotPasswordPage() {
+  const command = useAuthCommand();
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = command.pending;
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,14 +28,13 @@ export function ForgotPasswordPage() {
     }
 
     setError('');
-    setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/v1/auth/password/forgot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: normalizedPhone }),
+      const outcome = await command.send('/api/v1/auth/password/forgot', {
+        phone: normalizedPhone,
       });
+      if (!outcome) return;
+      const { response, result } = outcome;
 
       if (response.status === 429) {
         setError('Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.');
@@ -41,18 +42,18 @@ export function ForgotPasswordPage() {
       }
       if (!response.ok) throw new Error('Recovery request failed');
 
-      const result = await response.json();
       if (result?.data?.accepted !== true) {
         throw new Error('Unexpected recovery response');
       }
 
       navigate('/forgot-password/reset', {
-        state: { phone: normalizedPhone },
+        state: {
+          phone: normalizedPhone,
+          resendAt: otpResendAt(result.data.retryAfterSeconds),
+        },
       });
     } catch {
       setError('Chưa thể gửi yêu cầu. Vui lòng thử lại sau.');
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -61,6 +62,7 @@ export function ForgotPasswordPage() {
       <AuthIntro />
 
       <section className="login-form-panel">
+        <AuthLanguage />
         <div className="login-form-wrapper">
           <h2>Quên mật khẩu</h2>
           <p className="login-subtitle">
@@ -119,6 +121,7 @@ export function ForgotPasswordPage() {
               Quay lại đăng nhập
             </Link>
           </div>
+          <AuthSecurity />
         </div>
       </section>
     </main>

@@ -844,6 +844,36 @@ static_resources:
                 route:
                   cluster: billing_service
                   timeout: 15s
+              - name: BI-STRIPE-001
+                match:
+                  path: /api/v1/payments/stripe/checkout-session
+                  headers:
+                  - name: :method
+                    string_match:
+                      exact: POST
+                route:
+                  cluster: billing_service
+                  timeout: 15s
+              - name: BI-STRIPE-002
+                match:
+                  path: /api/v1/payments/stripe/confirm
+                  headers:
+                  - name: :method
+                    string_match:
+                      exact: POST
+                route:
+                  cluster: billing_service
+                  timeout: 15s
+              - name: BI-STRIPE-003
+                match: &id_stripe_webhook
+                  path: /api/v1/payments/stripe/webhook
+                  headers:
+                  - name: :method
+                    string_match:
+                      exact: POST
+                route:
+                  cluster: billing_service
+                  timeout: 15s
               - name: BI-006
                 match:
                   safe_regex:
@@ -1032,6 +1062,9 @@ static_resources:
                 requires:
                   allow_missing: {}
               - match: *id010
+                requires:
+                  allow_missing: {}
+              - match: *id_stripe_webhook
                 requires:
                   allow_missing: {}
               - match:

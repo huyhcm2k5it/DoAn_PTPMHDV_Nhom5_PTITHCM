@@ -32,7 +32,11 @@ type BookingSelection = {
   timeSlot?: string;
   returnTo?: string;
 };
-type Props = { api: AppointmentApi; billingApi?: BillingApi };
+type Props = {
+  api: AppointmentApi;
+  billingApi?: BillingApi;
+  onRedirect?: (url: string) => void;
+};
 const money = (amount: number) => `${amount.toLocaleString('vi-VN')} đ`;
 const titles: Record<PaymentPhase, string> = {
   idle: 'Chờ thanh toán',
@@ -120,6 +124,7 @@ export function BookingPaymentPage(props: Props) {
 function PaymentScreen({
   api,
   billingApi,
+  onRedirect,
   patientId,
   holdId,
   details,
@@ -128,7 +133,13 @@ function PaymentScreen({
   holdId: string;
   details: BookingSelection;
 }) {
-  const payment = useBookingPayment({ api, billingApi, patientId, holdId });
+  const payment = useBookingPayment({
+    api,
+    billingApi,
+    patientId,
+    holdId,
+    onRedirect,
+  });
   const navigate = useNavigate();
   const releaseKey = useRef(crypto.randomUUID());
   const releasing = useRef(false);
@@ -246,8 +257,8 @@ function PaymentScreen({
         <span className="page-eyebrow">CHĂM SÓC SỨC KHỎE</span>
         <h1 id="payment-heading">Xác nhận &amp; thanh toán</h1>
         <p>
-          {phase === 'idle' && payment.method === 'simulate'
-            ? 'Kiểm tra thông tin trước khi hoàn tất đặt khám.'
+          {phase === 'idle' && payment.method === 'stripe'
+            ? 'Kiểm tra thông tin trước khi chuyển sang Stripe thanh toán.'
             : `${statusTitle}${payment.appointmentId ? ` · ${payment.appointmentId}` : ''} · ${details.patientName || 'Hồ sơ đã chọn'}`}
         </p>
       </header>
@@ -300,18 +311,18 @@ function PaymentScreen({
             >
               <legend className="hp-sr-only">Phương thức thanh toán</legend>
               <label
-                className={`hp-method ${payment.method === 'simulate' ? 'is-selected' : ''}`}
+                className={`hp-method ${payment.method === 'stripe' ? 'is-selected' : ''}`}
               >
                 <input
                   type="radio"
                   name="booking-payment-method"
-                  value="simulate"
-                  checked={payment.method === 'simulate'}
-                  onChange={() => payment.setMethod('simulate')}
+                  value="stripe"
+                  checked={payment.method === 'stripe'}
+                  onChange={() => payment.setMethod('stripe')}
                 />
                 <span>
-                  <strong>Thanh toán mô phỏng</strong>
-                  <small>Mô phỏng, không trừ tiền thực</small>
+                  <strong>Thanh toán trực tuyến (Stripe)</strong>
+                  <small>Thẻ quốc tế qua cổng Stripe Sandbox</small>
                 </span>
               </label>
               <label
@@ -332,8 +343,8 @@ function PaymentScreen({
               </label>
             </fieldset>
             <p className="hp-method-note">
-              {payment.method === 'simulate'
-                ? 'Chỉ xác nhận lịch khi đã thu phí và lịch được hệ thống xác nhận.'
+              {payment.method === 'stripe'
+                ? 'Bạn sẽ được chuyển sang trang Stripe Checkout để thanh toán an toàn.'
                 : 'Đến quầy thu ngân để hoàn tất phí khám trong thời hạn thanh toán.'}
             </p>
           </article>
@@ -460,7 +471,7 @@ function PaymentScreen({
                 ? 'Tạo lịch chờ thanh toán'
                 : phase === 'failed'
                   ? 'Thử lại thanh toán'
-                  : 'Thanh toán mô phỏng'}
+                  : 'Thanh toán qua Stripe'}
             </button>
           ) : (
             <button className="hp-button" type="button" disabled>
@@ -511,8 +522,8 @@ function PaymentScreen({
             </button>
           )}
           <p className="hp-security">
-            <ShieldCheck size={15} aria-hidden="true" /> Không yêu cầu OTP ví
-            điện tử
+            <ShieldCheck size={15} aria-hidden="true" /> Thanh toán an toàn qua
+            Stripe Sandbox
           </p>
         </aside>
       </div>

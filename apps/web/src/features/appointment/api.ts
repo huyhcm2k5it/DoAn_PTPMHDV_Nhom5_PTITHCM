@@ -230,11 +230,26 @@ export function createAppointmentApi(
       );
       return data.schedule;
     },
-    getAdminSummary(date, signal) {
-      return request<AdminSummary>(
+    async getAdminSummary(date, signal) {
+      const data = await request<AdminSummary>(
         `/api/v1/admin/appointments/summary?${new URLSearchParams({ from: date, to: new Date(Date.parse(date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10) })}`,
         { signal },
       );
+      if (
+        !data ||
+        ![data.booked, data.cancelled, data.checkedIn, data.completed].every(
+          (n) => Number.isSafeInteger(n) && n >= 0,
+        ) ||
+        typeof data.asOf !== 'string' ||
+        !Number.isFinite(Date.parse(data.asOf)) ||
+        !['PENDING', 'DEGRADED', 'UNKNOWN'].includes(data.syncStatus)
+      ) {
+        throw Object.assign(
+          new Error('Số liệu lịch khám không đúng định dạng.'),
+          { status: 502, code: 'INVALID_RESPONSE' },
+        );
+      }
+      return data;
     },
     listSchedules(input = {}, signal) {
       const query = new URLSearchParams(input);

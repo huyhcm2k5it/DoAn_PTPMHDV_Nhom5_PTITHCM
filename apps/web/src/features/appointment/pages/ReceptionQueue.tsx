@@ -31,6 +31,7 @@ export function ReceptionQueue({
   const [items, setItems] = useState<QueueTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>();
+  const [callNotice, setCallNotice] = useState('');
   const [handoff, setHandoff] = useState('');
   const callIntent = useRef<
     { ticketType: QueueTicket['ticketType']; key: string } | undefined
@@ -86,6 +87,7 @@ export function ReceptionQueue({
     if (busy || !api.callNext) return;
     setBusy(true);
     setError(undefined);
+    setCallNotice('');
     try {
       if (callIntent.current?.ticketType !== ticketType) {
         callIntent.current = { ticketType, key: crypto.randomUUID() };
@@ -100,7 +102,14 @@ export function ReceptionQueue({
       setHandoff('');
       setReload((value) => value + 1);
     } catch (caught) {
-      setError(caught);
+      const failure = caught as { status?: number; code?: string } | null;
+      if (failure?.status === 409 && failure.code === 'QUEUE_EMPTY') {
+        callIntent.current = undefined;
+        setCallNotice(
+          'Chưa có lượt đang chờ để gọi. Bạn có thể thử lại khi có lượt mới.',
+        );
+        setReload((value) => value + 1);
+      } else setError(caught);
     } finally {
       setBusy(false);
     }
@@ -214,6 +223,7 @@ export function ReceptionQueue({
             aria-current={tab === id ? 'page' : undefined}
             onClick={() => {
               setError(undefined);
+              setCallNotice('');
               setProfiles(undefined);
               setSelected(undefined);
               setAppointments(undefined);
@@ -392,7 +402,7 @@ export function ReceptionQueue({
             </div>
             <button
               className="button button-primary"
-              disabled={busy}
+              disabled={busy || loading || !api.callNext}
               onClick={() => void callNext()}
             >
               Gọi số tiếp
@@ -443,14 +453,17 @@ export function ReceptionQueue({
             Loại lượt khám
             <select
               value={ticketType}
-              onChange={(event) =>
-                setTicketType(event.target.value as 'FIRST' | 'RETURN')
-              }
+              disabled={busy}
+              onChange={(event) => {
+                setCallNotice('');
+                setTicketType(event.target.value as 'FIRST' | 'RETURN');
+              }}
             >
               <option value="FIRST">Khám lần đầu</option>
               <option value="RETURN">Tái khám</option>
             </select>
           </label>
+          {callNotice && <p role="status">{callNotice}</p>}
           {error != null && (
             <ErrorPanel
               error={error}
@@ -460,7 +473,7 @@ export function ReceptionQueue({
           {loading ? (
             <Loading label="Đang tải hàng chờ" />
           ) : items.length === 0 ? (
-            <p>Hàng chờ đang trống.</p>
+            !error && <p>Hàng chờ đang trống.</p>
           ) : (
             <ul className="quan-list quan-queue">
               {items.map((ticket) => (

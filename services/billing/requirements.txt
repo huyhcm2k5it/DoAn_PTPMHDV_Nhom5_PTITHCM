@@ -6,3 +6,4 @@ python-dotenv==1.2.4
 PyJWT==2.15.1
 cryptography==50.0.2
 pika==1.4.4
+stripe>=11,<13
