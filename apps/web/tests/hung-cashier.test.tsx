@@ -59,6 +59,28 @@ const session: WebSession = {
   capabilities: ['CASHIER'],
 };
 const noop = () => {};
+
+it('sends the required report date range and abort signal through the Billing adapter', async () => {
+  const summary = {
+    receivedVnd: 175000,
+    refundedVnd: 0,
+    asOf: '2026-12-02T00:00:00Z',
+  };
+  const transport = vi.fn().mockResolvedValue(Response.json({ data: summary }));
+  const controller = new AbortController();
+  const api = createBillingApi(transport);
+  await expect(
+    api.getReportSummary(
+      { from: '2026-12-01', to: '2026-12-02' },
+      controller.signal,
+    ),
+  ).resolves.toEqual(summary);
+  expect(transport).toHaveBeenCalledWith(
+    '/api/v1/admin/reports/summary?from=2026-12-01&to=2026-12-02',
+    { signal: controller.signal },
+  );
+});
+
 function mockApi() {
   return {
     getCharges: vi.fn().mockResolvedValue({ items: [charge], total: 1 }),
