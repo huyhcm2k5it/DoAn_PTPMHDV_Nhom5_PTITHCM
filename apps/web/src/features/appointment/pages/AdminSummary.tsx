@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { GatewayTransport } from '../../../app/runtime';
 import type { CatalogApi, MedicalService } from '../../catalog/types';
 import type { AdminSummary as Summary, AppointmentApi } from '../types';
+import { createBillingApi } from '../../billing/api';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import { Loading } from '../../../shared/ui/Loading';
 import { formatAppointmentTime } from '../display';
@@ -63,16 +64,10 @@ export function AdminSummary({
       ).then((x) => {
         if (!signal.aborted) setWeek(x);
       }, fail('appointments'));
-    transport(
-      '/api/v1/admin/reports/summary?' +
-        new URLSearchParams({ from: date, to: addDays(date, 1) }),
-      { signal },
-    )
-      .then(async (r) => {
-        const b = await r.json();
-        if (!r.ok)
-          throw new Error(b.error?.message ?? 'Không tải được viện phí.');
-        if (!signal.aborted) setRevenue(b.data);
+    createBillingApi(transport)
+      .getReportSummary({ from: date, to: addDays(date, 1) }, signal)
+      .then((data) => {
+        if (!signal.aborted) setRevenue(data);
       })
       .catch(fail('revenue'));
     catalog.services('', signal).then((x) => {

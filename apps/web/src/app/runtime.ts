@@ -54,51 +54,64 @@ declare global {
 let currentAccessToken: string | null = null;
 let currentRefreshToken: string | null = null;
 let currentSession: WebSession | undefined = undefined;
+let rememberSession = false;
 
-// Khôi phục phiên từ sessionStorage khi F5/reload (không lưu mật khẩu hay OTP)
+// Chỉ lưu phiên qua lần đóng trình duyệt khi người dùng chọn ghi nhớ.
 if (typeof window !== 'undefined') {
-  try {
-    const savedAccess = window.sessionStorage.getItem('umc_access_token');
-    const savedRefresh = window.sessionStorage.getItem('umc_refresh_token');
-    const savedSession = window.sessionStorage.getItem('umc_session');
-    if (savedAccess && savedSession) {
-      currentAccessToken = savedAccess;
-      currentRefreshToken = savedRefresh;
-      currentSession = JSON.parse(savedSession);
-      if (currentSession) {
-        currentSession.lease = fetchAuthorizationLease;
+  for (const name of ['sessionStorage', 'localStorage'] as const) {
+    try {
+      const storage = window[name];
+      if (name === 'localStorage' && storage.getItem('umc_remember') !== 'true')
+        continue;
+      const savedAccess = storage.getItem('umc_access_token');
+      const savedSession = storage.getItem('umc_session');
+      if (savedAccess && savedSession) {
+        const session: WebSession | null = JSON.parse(savedSession);
+        if (!session) continue;
+        session.lease = fetchAuthorizationLease;
+        currentSession = session;
+        currentAccessToken = savedAccess;
+        currentRefreshToken = storage.getItem('umc_refresh_token');
+        rememberSession = name === 'localStorage';
+        break;
       }
+    } catch {
+      // Một nơi lưu bị chặn hoặc hỏng không ngăn thử nơi còn lại.
     }
-  } catch {
-    // Không chặn ứng dụng nếu sessionStorage bị hạn chế
   }
 }
 
-function syncStorage(rememberMe = true) {
+function syncStorage(rememberMe = rememberSession) {
+  rememberSession = rememberMe;
   if (typeof window === 'undefined') return;
-  try {
-    if (currentAccessToken && currentSession) {
-      window.sessionStorage.setItem('umc_access_token', currentAccessToken);
-      if (currentRefreshToken) {
-        window.sessionStorage.setItem('umc_refresh_token', currentRefreshToken);
+  for (const name of ['sessionStorage', 'localStorage'] as const) {
+    try {
+      const storage = window[name];
+      if (
+        !currentAccessToken ||
+        !currentSession ||
+        (name === 'localStorage') !== rememberSession
+      ) {
+        for (const key of [
+          'umc_access_token',
+          'umc_refresh_token',
+          'umc_session',
+          'umc_remember',
+        ])
+          storage.removeItem(key);
+        continue;
       }
+      storage.setItem('umc_access_token', currentAccessToken);
+      if (currentRefreshToken)
+        storage.setItem('umc_refresh_token', currentRefreshToken);
+      else storage.removeItem('umc_refresh_token');
       // Loại bỏ lease function trước khi serialize
       const { lease: _, ...serializableSession } = currentSession;
-      window.sessionStorage.setItem(
-        'umc_session',
-        JSON.stringify(serializableSession),
-      );
-      if (rememberMe) {
-        window.localStorage.setItem('umc_remember', 'true');
-      }
-    } else {
-      window.sessionStorage.removeItem('umc_access_token');
-      window.sessionStorage.removeItem('umc_refresh_token');
-      window.sessionStorage.removeItem('umc_session');
-      window.localStorage.removeItem('umc_remember');
+      storage.setItem('umc_session', JSON.stringify(serializableSession));
+      if (rememberSession) storage.setItem('umc_remember', 'true');
+    } catch {
+      // Không chặn phiên trong bộ nhớ khi browser storage bị hạn chế.
     }
-  } catch {
-    // Không làm gián đoạn luồng chính
   }
 }
 

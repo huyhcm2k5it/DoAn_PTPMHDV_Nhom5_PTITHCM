@@ -169,10 +169,11 @@ export function createBillingApi(
       return result.refund;
     },
 
-    async getReportSummary(signal) {
-      return request<AdminReportSummary>('/api/v1/admin/reports/summary', {
-        signal,
-      });
+    async getReportSummary(query, signal) {
+      return request<AdminReportSummary>(
+        '/api/v1/admin/reports/summary?' + new URLSearchParams(query),
+        { signal },
+      );
     },
   };
 }

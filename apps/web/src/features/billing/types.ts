@@ -165,5 +165,8 @@ export type BillingApi = {
 
   getRefund(refundId: string, signal?: AbortSignal): Promise<Refund>;
 
-  getReportSummary(signal?: AbortSignal): Promise<AdminReportSummary>;
+  getReportSummary(
+    query: { from: string; to: string },
+    signal?: AbortSignal,
+  ): Promise<AdminReportSummary>;
 };
