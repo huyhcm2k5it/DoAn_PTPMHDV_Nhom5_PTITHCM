@@ -13,8 +13,10 @@ import {
 } from 'react-router-dom';
 import {
   House,
+  Menu,
   CalendarPlus,
   CalendarDays,
+  CalendarClock,
   ContactRound,
   FileHeart,
   Pill,
@@ -23,7 +25,6 @@ import {
   ClipboardList,
   FlaskConical,
   Receipt,
-  CalendarClock,
   LayoutDashboard,
 } from 'lucide-react';
 import { createPatientApi } from '../features/patient/api';
@@ -40,6 +41,13 @@ import { MyAppointments } from '../features/appointment/pages/MyAppointments';
 import { AppointmentDetail } from '../features/appointment/pages/AppointmentDetail';
 import { ReceptionQueue } from '../features/appointment/pages/ReceptionQueue';
 import { ScheduleAdmin } from '../features/appointment/pages/ScheduleAdmin';
+import { AdminLayout } from '../features/admin/AdminLayout';
+import {
+  AdminStaff,
+  AdminAudit,
+  AdminReports,
+} from '../features/admin/AdminPages';
+import { createAdminApi } from '../features/admin/api';
 import { AdminSummary } from '../features/appointment/pages/AdminSummary';
 import { createCatalogApi } from '../features/catalog/api';
 import { CatalogPage } from '../features/catalog/CatalogPage';
@@ -92,6 +100,7 @@ import { StaffPermissionsPage } from '../features/identity/StaffPermissionsPage'
 import { AuditPage } from '../features/identity/AuditPage';
 import { BillingReportPage } from '../features/billing/BillingReportPage';
 import { AdminNav } from '../shared/ui/AdminPage';
+import './workflow-clarity.css';
 
 const noAdapter = async (): Promise<Response> => {
   throw new Error(
@@ -149,12 +158,19 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
   const adminWorkspace =
     [
       '/staff/summary',
+      '/staff/prices',
+      '/staff/schedules',
       '/staff/permissions',
       '/staff/audit',
       '/staff/reports',
     ].includes(pathname) &&
     session?.actorType === 'STAFF' &&
     session.capabilities.includes('ADMIN');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(
+    () => setMobileMenuOpen(false),
+    [location.pathname, location.search],
+  );
   const search = location.search;
   const doctorVisitId = new URLSearchParams(search).get('visitId');
   const doctorVisitQuery =
@@ -172,6 +188,12 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
     '/staff/audit': 'Quản trị / Nhật ký kiểm toán',
     '/staff/reports': 'Quản trị / Báo cáo theo asOf',
     '/staff/summary': 'Quản trị / Tổng quan bệnh viện',
+    '/staff/schedules': 'Quản trị / Ca khám',
+    '/staff/admin/staff': 'Quản trị / Nhân viên & quyền',
+    '/staff/admin/audit': 'Quản trị / Nhật ký thao tác',
+    '/staff/admin/reports': 'Quản trị / Báo cáo thu–hoàn',
+    '/staff/pharmacy': 'Quầy dược / Cấp phát thuốc',
+    '/staff/pharmacy/stock': 'Quầy dược / Kho thuốc',
     '/patient/lab-results': 'Hồ sơ sức khỏe / Kết quả xét nghiệm',
     '/patient/medical-records': 'Hồ sơ sức khỏe / Đơn thuốc đã ký',
   };
@@ -220,8 +242,11 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
           ? ' patient-shell'
           : session?.actorType === 'DOCTOR'
             ? ' doctor-shell'
-            : '') +
-        (adminWorkspace ? ' admin-shell' : '')
+            : session?.actorType === 'STAFF' && !adminWorkspace
+              ? ' staff-shell'
+              : '') +
+        (adminWorkspace ? ' admin-shell' : '') +
+        (mobileMenuOpen ? ' mobile-menu-open' : '')
       }
     >
       {!adminWorkspace && (
@@ -233,9 +258,26 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
             <span className="brand-title">HQH CARE</span>
           </Link>
 
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="main-navigation"
+            onClick={() => setMobileMenuOpen((x) => !x)}
+          >
+            <Menu size={18} aria-hidden="true" />
+            <span>{mobileMenuOpen ? 'Đóng' : 'Menu'}</span>
+          </button>
           <p className="sidebar-caption">{sidebarCategory}</p>
 
-          <nav className="sidebar-nav" aria-label="Điều hướng chính">
+          <nav
+            id="main-navigation"
+            className="sidebar-nav"
+            aria-label="Điều hướng chính"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setMobileMenuOpen(false);
+            }}
+          >
             {(!session || session.actorType === 'PATIENT') && (
               <>
                 <Link
@@ -678,6 +720,10 @@ function AppRoutes({
   transport: WebRuntime['transport'];
   session?: WebRuntime['session'];
 }) {
+  const adminApi = useMemo(
+    () => createAdminApi(transport, session?.lease),
+    [transport, session?.lease],
+  );
   const identityAdminApi = useMemo(
     () => createIdentityAdminApi(transport, session?.lease),
     [transport, session?.lease],
@@ -777,7 +823,11 @@ function AppRoutes({
         <Route
           path="/patient/appointments"
           element={
-            <MyAppointments api={appointmentApi} patientApi={patientApi} />
+            <MyAppointments
+              api={appointmentApi}
+              patientApi={patientApi}
+              catalog={catalogApi}
+            />
           }
         />
         <Route
@@ -797,15 +847,17 @@ function AppRoutes({
             )
           }
         />
-        <Route
-          path="/staff/schedules"
-          element={<ScheduleAdmin api={appointmentApi} catalog={catalogApi} />}
-        />
-        <Route
-          path="/staff/prices"
-          element={<PriceVersionsPage api={catalogApi} session={session} />}
-        />
         <Route element={<AdminAccess session={session} />}>
+          <Route
+            path="/staff/schedules"
+            element={
+              <ScheduleAdmin api={appointmentApi} catalog={catalogApi} />
+            }
+          />
+          <Route
+            path="/staff/prices"
+            element={<PriceVersionsPage api={catalogApi} session={session} />}
+          />
           <Route
             path="/staff/summary"
             element={
@@ -839,6 +891,20 @@ function AppRoutes({
             }
           />
         </Route>
+        <Route element={<AdminLayout session={session} />}>
+          <Route
+            path="/staff/admin/staff"
+            element={<AdminStaff api={adminApi} catalog={catalogApi} />}
+          />
+          <Route
+            path="/staff/admin/audit"
+            element={<AdminAudit api={adminApi} />}
+          />
+          <Route
+            path="/staff/admin/reports"
+            element={<AdminReports api={adminApi} />}
+          />
+        </Route>
         <Route
           path="/staff/cashier"
           element={
@@ -852,7 +918,9 @@ function AppRoutes({
         <Route element={<PharmacyAccess session={session} />}>
           <Route
             path="/staff/pharmacy"
-            element={<PrescriptionQueue api={pharmacyApi} />}
+            element={
+              <PrescriptionQueue api={pharmacyApi} patientApi={patientApi} />
+            }
           />
           <Route
             path="/staff/pharmacy/stock"
@@ -866,11 +934,15 @@ function AppRoutes({
           />
           <Route
             path="/staff/pharmacy/prescriptions"
-            element={<PrescriptionQueue api={pharmacyApi} />}
+            element={
+              <PrescriptionQueue api={pharmacyApi} patientApi={patientApi} />
+            }
           />
           <Route
             path="/staff/pharmacy/prescriptions/:prescriptionId"
-            element={<PrescriptionQueue api={pharmacyApi} />}
+            element={
+              <PrescriptionQueue api={pharmacyApi} patientApi={patientApi} />
+            }
           />
         </Route>
         <Route
@@ -970,6 +1042,8 @@ function AppRoutes({
           element={
             <AppointmentDetail
               api={appointmentApi}
+              catalog={catalogApi}
+              patientApi={patientApi}
               records={
                 session?.actorType === 'PATIENT'
                   ? { clinical: clinicalApi, diagnostic: diagnosticApi }
@@ -980,11 +1054,25 @@ function AppRoutes({
         />
         <Route
           path="/patient/appointments/:appointmentId/reschedule"
-          element={<AppointmentDetail api={appointmentApi} mode="reschedule" />}
+          element={
+            <AppointmentDetail
+              api={appointmentApi}
+              catalog={catalogApi}
+              patientApi={patientApi}
+              mode="reschedule"
+            />
+          }
         />
         <Route
           path="/patient/appointments/:appointmentId/cancel"
-          element={<AppointmentDetail api={appointmentApi} mode="cancel" />}
+          element={
+            <AppointmentDetail
+              api={appointmentApi}
+              catalog={catalogApi}
+              patientApi={patientApi}
+              mode="cancel"
+            />
+          }
         />
         <Route
           path="*"

@@ -257,6 +257,23 @@ async function createAppointment({
   }
 }
 
+async function withRooms(connection, appointments) {
+  const slots = await getSlotModel(connection)
+    .find({ id: { $in: appointments.map((a) => a.slotId) } })
+    .select('id scheduleId')
+    .lean();
+  const schedules = await getScheduleModel(connection)
+    .find({ id: { $in: slots.map((s) => s.scheduleId) } })
+    .select('id room')
+    .lean();
+  return appointments.map((a) => ({
+    ...a,
+    room:
+      schedules.find(
+        (s) => s.id === slots.find((slot) => slot.id === a.slotId)?.scheduleId,
+      )?.room ?? null,
+  }));
+}
 async function getAppointment({ connection, appointmentId, principalId }) {
   const Appointment = getAppointmentRepository(connection);
   const appointment = await Appointment.findOne({
@@ -270,7 +287,7 @@ async function getAppointment({ connection, appointmentId, principalId }) {
   if (!appointment)
     throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy lịch hẹn.');
   return {
-    appointment,
+    appointment: (await withRooms(connection, [appointment]))[0],
     chargeStatus: appointment.chargeStatus || 'PENDING',
     refundStatus: appointment.refundStatus || 'NONE',
     chargeSync: {
@@ -319,7 +336,7 @@ async function listPatientAppointments({
       .lean(),
     Appointment.countDocuments(query),
   ]);
-  return { items, total };
+  return { items: await withRooms(connection, items), total };
 }
 
 function assertExpectedVersion(value) {

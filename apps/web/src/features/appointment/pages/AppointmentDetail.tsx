@@ -1,5 +1,11 @@
 import { appointmentLabels, formatAppointmentTime } from '../display';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { PatientApi } from '../../patient/types';
+import type { CatalogApi } from '../../catalog/types';
+import { useAppointmentCatalog } from '../useAppointmentCatalog';
+import { AppointmentIdentity } from '../AppointmentIdentity';
+import { safePatientReturnTo } from '../../../shared/patientNavigation';
+import { chargeLabels, chargeSyncLabels } from '../display';
 import {
   Link,
   useNavigate,
@@ -14,6 +20,7 @@ import { useAppointmentPolling } from '../hooks/useAppointmentPolling';
 import { AppointmentRecords } from './AppointmentRecords';
 import type { ClinicalApi } from '../../clinical/types';
 import type { DiagnosticApi } from '../../diagnostic/types';
+import { RescheduleAppointment } from './RescheduleAppointment';
 
 const refundLabels: Record<string, string> = {
   PENDING_SYNC: 'Đang đồng bộ yêu cầu hoàn tiền',
@@ -27,14 +34,19 @@ export function AppointmentDetail({
   api,
   mode,
   records,
+  patientApi,
+  catalog,
 }: {
   api: AppointmentApi;
+  patientApi?: PatientApi;
+  catalog?: CatalogApi;
   mode?: 'reschedule' | 'cancel';
   records?: { clinical: ClinicalApi; diagnostic: DiagnosticApi };
 }) {
+  const labels = useAppointmentCatalog(catalog);
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const requestedBack = params.get('returnTo');
+  const requestedBack = safePatientReturnTo(params.get('returnTo'));
   const back = requestedBack?.startsWith('/patient/appointments?')
     ? requestedBack
     : '/patient/appointments';
@@ -49,6 +61,19 @@ export function AppointmentDetail({
   const [actionError, setActionError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const intention = useRef<{ signature: string; key: string } | null>(null);
+  const currentStart = data?.appointment?.startAt;
+  useEffect(() => {
+    if (mode !== 'reschedule' || typeof currentStart !== 'string') return;
+    const start = new Date(currentStart);
+    if (Number.isFinite(start.getTime()))
+      setDate(
+        (value) =>
+          value ||
+          new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+          }).format(start),
+      );
+  }, [mode, currentStart]);
   function mutationKey(signature: string) {
     if (intention.current?.signature !== signature)
       intention.current = { signature, key: crypto.randomUUID() };
@@ -129,7 +154,7 @@ export function AppointmentDetail({
           JSON.stringify([appointmentId, 'cancel', reasonCode, version]),
         ),
       );
-      navigate(detailPath, { replace: true });
+      navigate(detailPath + '?' + context, { replace: true });
       retry();
     } catch (caught) {
       setActionError(caught);
@@ -150,7 +175,7 @@ export function AppointmentDetail({
           JSON.stringify([appointmentId, 'reschedule', newSlotId, version]),
         ),
       );
-      navigate(detailPath, { replace: true });
+      navigate(detailPath + '?' + context, { replace: true });
       retry();
     } catch (caught) {
       setActionError(caught);
@@ -158,6 +183,67 @@ export function AppointmentDetail({
       setBusy(false);
     }
   }
+
+  if (mode === 'reschedule')
+    return (
+      <section className="page-content quan-workflow reschedule-page">
+        <Link className="back-link" to={detailPath + '?' + context}>
+          ← Chi tiết lịch khám
+        </Link>
+        <header className="page-heading">
+          <div>
+            <p className="eyebrow">QUẢN LÝ LỊCH HẸN</p>
+            <h1>Đổi lịch khám</h1>
+            <p>
+              Chọn thời gian mới cho lịch #
+              {data.appointmentId.slice(0, 8).toUpperCase()}.
+            </p>
+          </div>
+          <span className="status-pill">
+            {appointmentLabels[appointmentState] ?? appointmentState}
+          </span>
+        </header>
+        {canReschedule ? (
+          <RescheduleAppointment
+            currentTime={appointment.startAt}
+            identity={
+              <AppointmentIdentity
+                appointment={appointment}
+                labels={labels}
+                patientApi={patientApi}
+                detailsId="reschedule-summary-fields"
+              />
+            }
+            paymentLabel={
+              chargeLabels[data.chargeStatus ?? 'PENDING'] ??
+              'Đang kiểm tra thanh toán'
+            }
+            date={date}
+            slots={slots}
+            selectedId={newSlotId}
+            searching={searching}
+            busy={busy}
+            error={actionError}
+            back={detailPath + '?' + context}
+            onDate={(value) => {
+              setDate(value);
+              setNewSlotId('');
+              setSlots(undefined);
+              setActionError(undefined);
+            }}
+            onSelect={setNewSlotId}
+            onSearch={findSlots}
+            onConfirm={() => void reschedule()}
+          />
+        ) : (
+          <div className="state-card" role="status">
+            <h2>Lịch này chưa thể thay đổi</h2>
+            <p>Trạng thái hiện tại không cho phép thao tác này.</p>
+            <Link to={detailPath + '?' + context}>Xem chi tiết lịch khám</Link>
+          </div>
+        )}
+      </section>
+    );
 
   return (
     <section className="page-content quan-workflow">
@@ -174,8 +260,7 @@ export function AppointmentDetail({
                 ? 'Đổi lịch khám'
                 : 'Chi tiết lịch khám'}
           </h1>
-          <p>{data.appointmentId}</p>
-          <p>Theo dõi trạng thái do Appointment/Billing xác nhận.</p>
+          <p>Mã lịch #{data.appointmentId.slice(0, 8).toUpperCase()}</p>
         </div>
         <span
           className="status-pill"
@@ -184,6 +269,11 @@ export function AppointmentDetail({
           {appointmentLabels[appointmentState] ?? appointmentState}
         </span>
       </div>
+      <AppointmentIdentity
+        appointment={appointment}
+        labels={labels}
+        patientApi={patientApi}
+      />
       {!mode && records && patientId && (
         <nav className="quan-record-tabs" aria-label="Nội dung lịch khám">
           <Link
@@ -217,36 +307,45 @@ export function AppointmentDetail({
         />
       ) : (
         <>
-          <dl className="detail-grid state-card">
-            <div>
-              <dt>Thời gian khám</dt>
-              <dd>{formatAppointmentTime(appointment.startAt)}</dd>
-            </div>
-            <div>
-              <dt>Đồng bộ phí</dt>
-              <dd>
-                {(typeof data.chargeSync === 'object'
-                  ? data.chargeSync?.state
-                  : data.chargeSync) ?? 'PENDING'}
-              </dd>
-            </div>
-            <div>
-              <dt>Trạng thái phí</dt>
-              <dd>{data.chargeStatus ?? 'PENDING'}</dd>
-            </div>
-            <div>
-              <dt>Trạng thái hoàn</dt>
-              <dd>
-                {appointmentState === 'CANCELLED'
-                  ? refundLabel
-                  : 'Chưa phát sinh'}
-              </dd>
-            </div>
-            <div>
-              <dt>Mã hồ sơ</dt>
-              <dd>{String(appointment.patientId ?? 'Chưa có')}</dd>
-            </div>
-          </dl>
+          <section className="state-card appointment-payment">
+            <h2>Thời gian và thanh toán</h2>
+            <dl className="detail-grid">
+              <div>
+                <dt>Thời gian khám</dt>
+                <dd>{formatAppointmentTime(appointment.startAt)}</dd>
+              </div>
+              <div>
+                <dt>Đồng bộ phí</dt>
+                <dd>
+                  {chargeSyncLabels[
+                    typeof data.chargeSync === 'object'
+                      ? data.chargeSync?.state
+                      : (data.chargeSync ?? 'PENDING')
+                  ] ?? 'Đang kiểm tra đồng bộ'}
+                </dd>
+              </div>
+              <div>
+                <dt>Trạng thái phí</dt>
+                <dd>
+                  {chargeLabels[data.chargeStatus ?? 'PENDING'] ??
+                    'Đang kiểm tra thanh toán'}
+                </dd>
+              </div>
+              <div>
+                <dt>Trạng thái hoàn</dt>
+                <dd>
+                  {appointmentState === 'CANCELLED'
+                    ? refundLabel
+                    : 'Chưa phát sinh'}
+                </dd>
+              </div>
+            </dl>
+            <details className="appointment-reference">
+              <summary>Mã đối chiếu lịch và hồ sơ</summary>
+              <p>Mã lịch: {data.appointmentId}</p>
+              <p>Mã hồ sơ: {String(appointment.patientId ?? 'Chưa có')}</p>
+            </details>
+          </section>
           {appointmentState === 'CANCELLED' &&
             ['PENDING_SYNC', 'REQUESTED', 'FAILED'].includes(refund) && (
               <button
@@ -312,62 +411,7 @@ export function AppointmentDetail({
               </div>
             </form>
           )}
-          {mode === 'reschedule' && canReschedule && (
-            <div className="state-card quan-review">
-              <form className="quan-actions" onSubmit={findSlots}>
-                <label>
-                  Ngày khám mới
-                  <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(event) => {
-                      setDate(event.target.value);
-                      setNewSlotId('');
-                      setSlots(undefined);
-                    }}
-                    disabled={busy || searching}
-                  />
-                </label>
-                <button
-                  className="button button-secondary"
-                  disabled={busy || searching}
-                >
-                  {searching ? 'Đang tìm…' : 'Tìm khung giờ'}
-                </button>
-              </form>
-              {slots?.length === 0 && <p>Không có khung giờ phù hợp.</p>}
-              {slots && slots.length > 0 && (
-                <label>
-                  Khung giờ mới
-                  <select
-                    value={newSlotId}
-                    disabled={busy}
-                    onChange={(event) => setNewSlotId(event.target.value)}
-                  >
-                    <option value="">Chọn khung giờ</option>
-                    {slots.map((slot) => (
-                      <option key={slot.slotId} value={slot.slotId}>
-                        {formatAppointmentTime(slot.startAt)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div className="quan-actions">
-                <Link to={detailPath + '?' + context}>Quay lại</Link>
-                <button
-                  className="button button-primary"
-                  disabled={!newSlotId || busy || searching}
-                  onClick={() => void reschedule()}
-                >
-                  Xác nhận đổi lịch
-                </button>
-              </div>
-            </div>
-          )}
-          {((mode === 'cancel' && !canCancel) ||
-            (mode === 'reschedule' && !canReschedule)) && (
+          {mode === 'cancel' && !canCancel && (
             <p role="status">
               Trạng thái hiện tại không cho phép thao tác này.{' '}
               <Link to={detailPath + '?' + context}>

@@ -359,10 +359,10 @@
   border-color: #9ed4c8;
   background: #f0faf7;
 }
-.patient-shell {
+:is(.patient-shell, .staff-shell) {
   display: block;
 }
-.patient-shell .app-sidebar {
+:is(.patient-shell, .staff-shell) .app-sidebar {
   position: relative;
   width: 100%;
   height: auto;
@@ -372,40 +372,40 @@
   display: block;
   background: #fff;
 }
-.patient-shell .brand-section {
+:is(.patient-shell, .staff-shell) .brand-section {
   position: absolute;
   left: 40px;
   top: 20px;
   margin: 0;
   padding: 0;
 }
-.patient-shell .sidebar-caption,
-.patient-shell .sidebar-support-card {
+:is(.patient-shell, .staff-shell) .sidebar-caption,
+:is(.patient-shell, .staff-shell) .sidebar-support-card {
   display: none;
 }
-.patient-shell .sidebar-nav {
+:is(.patient-shell, .staff-shell) .sidebar-nav {
   display: flex;
   gap: 8px;
   margin: 0;
   padding: 86px 40px 12px;
 }
-.patient-shell .sidebar-nav-item {
+:is(.patient-shell, .staff-shell) .sidebar-nav-item {
   width: auto;
   padding: 12px 16px;
   white-space: nowrap;
 }
-.patient-shell .sidebar-logout-btn {
+:is(.patient-shell, .staff-shell) .sidebar-logout-btn {
   position: absolute;
   right: 36px;
   bottom: 22px;
   margin: 0;
   width: auto;
 }
-.patient-shell .app-main-container {
+:is(.patient-shell, .staff-shell) .app-main-container {
   margin-left: 0;
   width: 100%;
 }
-.patient-shell .app-header {
+:is(.patient-shell, .staff-shell) .app-header {
   position: absolute;
   left: 260px;
   right: 140px;
@@ -415,14 +415,14 @@
   border: 0;
   padding: 0 20px;
 }
-.patient-shell .app-content {
+:is(.patient-shell, .staff-shell) .app-content {
   padding: 32px 40px;
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
 }
-.patient-shell .app-footer {
+:is(.patient-shell, .staff-shell) .app-footer {
   padding-inline: 40px;
 }
 @media (max-width: 1180px) {
@@ -430,14 +430,14 @@
   .booking-columns {
     grid-template-columns: minmax(0, 1fr) minmax(290px, 0.85fr);
   }
-  .patient-shell .sidebar-nav {
+  :is(.patient-shell, .staff-shell) .sidebar-nav {
     gap: 0;
     padding-inline: 20px;
   }
-  .patient-shell .sidebar-nav-item {
+  :is(.patient-shell, .staff-shell) .sidebar-nav-item {
     padding: 12px 10px;
   }
-  .patient-shell .header-tagline {
+  :is(.patient-shell, .staff-shell) .header-tagline {
     display: none;
   }
 }
@@ -450,16 +450,16 @@
   .overview-cards {
     grid-template-columns: repeat(2, 1fr);
   }
-  .patient-shell .app-header {
+  :is(.patient-shell, .staff-shell) .app-header {
     position: static;
     height: 60px;
     padding: 0 20px;
   }
-  .patient-shell .sidebar-nav {
+  :is(.patient-shell, .staff-shell) .sidebar-nav {
     padding-top: 72px;
     flex-wrap: wrap;
   }
-  .patient-shell .sidebar-logout-btn {
+  :is(.patient-shell, .staff-shell) .sidebar-logout-btn {
     bottom: auto;
     top: 24px;
   }
@@ -468,21 +468,21 @@
   }
 }
 
-.patient-shell {
+:is(.patient-shell, .staff-shell) {
   position: relative;
 }
-.patient-shell .sidebar-nav {
+:is(.patient-shell, .staff-shell) .sidebar-nav {
   flex-direction: row;
   flex: initial;
 }
-.patient-shell .app-main-container {
+:is(.patient-shell, .staff-shell) .app-main-container {
   position: static;
 }
-.patient-shell .app-header {
+:is(.patient-shell, .staff-shell) .app-header {
   z-index: 10;
 }
 
-.patient-shell .app-header {
+:is(.patient-shell, .staff-shell) .app-header {
   z-index: 30;
 }
 
@@ -502,6 +502,118 @@
 .schedule-design .pharmacy-table-wrap {
   max-height: 650px;
   overflow: auto;
+}
+
+/* Shared desktop frames follow the horizontal navigation in the ZIP export. */
+.staff-shell .app-content {
+  max-width: 1200px;
+  padding: 28px 32px;
+}
+:is(.patient-shell, .staff-shell) .sidebar-nav {
+  padding-right: 120px;
+}
+.quan-workflow .status-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+.patient-master-detail {
+  grid-template-columns: minmax(300px, 402px) minmax(0, 1fr);
+  gap: 24px;
+}
+.family-list {
+  max-height: 480px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.profile-read-fields {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+.profile-read-fields dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.profile-read-fields dd {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.profile-contact-details {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.profile-contact-details summary {
+  cursor: pointer;
+}
+.appointments-list {
+  align-content: start;
+}
+.appointment-card {
+  align-items: start;
+  gap: 12px;
+}
+.booking-profile-list {
+  max-height: 460px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+.appointment-card .status-pill {
+  margin: 0 0 12px;
+}
+.appointment-ticket .ticket-code {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.schedule-design table {
+  table-layout: auto;
+  min-width: 640px;
+}
+.schedule-design table th:nth-child(4),
+.schedule-design table td:nth-child(4) {
+  min-width: 100px;
+}
+.overview-chart .overview-bar-track {
+  height: 145px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.overview-chart .overview-bar {
+  display: block;
+  width: min(44px, 80%);
+  background: #b5d9e8;
+  border-radius: 5px 5px 0 0;
+}
+.overview-chart .overview-bar.is-selected {
+  background: var(--primary);
+}
+.prescription-option strong,
+.prescription-main .page-heading p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .patient-master-detail {
+    grid-template-columns: 1fr;
+  }
+  :is(.patient-shell, .staff-shell) .sidebar-nav {
+    padding-right: 20px;
+  }
+  :is(.patient-shell, .staff-shell) .app-content {
+    padding: 24px 16px;
+  }
+  .family-list {
+    max-height: 300px;
+  }
 }
 .schedule-design thead {
   position: sticky;

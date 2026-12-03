@@ -167,6 +167,8 @@ export function createAppointmentApi(
     listQueue(input, signal) {
       const query = new URLSearchParams({
         ticketType: input.ticketType,
+        page: String(input.page ?? 1),
+        limit: String(input.limit ?? 20),
         ...(input.date ? { date: input.date } : {}),
         ...(input.doctorId ? { doctorId: input.doctorId } : {}),
       });
@@ -252,7 +254,9 @@ export function createAppointmentApi(
       return data;
     },
     listSchedules(input = {}, signal) {
-      const query = new URLSearchParams(input);
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(input))
+        if (value !== undefined && value !== '') query.set(key, String(value));
       return request<{
         items: Array<ScheduleResult['schedule']>;
         total: number;

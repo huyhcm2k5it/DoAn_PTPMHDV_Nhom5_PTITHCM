@@ -240,7 +240,10 @@ export function AdminSummary({
                 )}
               </section>
               <section className="state-card">
-                <h2>Viện phí trong ngày</h2>
+                <div className="page-heading">
+                  <h2>Viện phí trong ngày</h2>
+                  <Link to="/staff/admin/reports">Xem báo cáo theo kỳ →</Link>
+                </div>
                 {!revenue && !errors.revenue && (
                   <Loading label="Đang tải viện phí trong ngày" />
                 )}

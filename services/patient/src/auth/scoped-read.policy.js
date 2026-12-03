@@ -34,7 +34,11 @@ function createScopedReadPolicy(connection, { authorizeCareRead } = {}) {
     );
     if (authContext.actorType === 'STAFF') {
       if (capabilities.includes('RECEPTION')) return true;
-      if (!capabilities.some((cap) => ['LAB_TECH', 'LAB_REVIEW'].includes(cap)))
+      if (
+        !capabilities.some((cap) =>
+          ['LAB_TECH', 'LAB_REVIEW', 'PHARMACY'].includes(cap),
+        )
+      )
         return false;
     } else if (authContext.actorType !== 'DOCTOR') return false;
     // Huy supplies trusted Clinical/Diagnostic evidence. Roles/scopes alone never establish a care relationship.

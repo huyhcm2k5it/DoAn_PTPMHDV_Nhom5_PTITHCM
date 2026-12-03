@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+import { safePatientReturnTo } from '../../../shared/patientNavigation';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { PharmacyApi } from '../types';
 import type { PatientApi, PatientProfile } from '../../patient/types';
+import { formatBirthDate } from '../../patient/display';
 import type {
   ClinicalApi,
   MedicalRecord,
@@ -127,6 +129,10 @@ export function PatientMedicationStatus({
   clinicalApi?: ClinicalApi;
 }) {
   const [params, setParams] = useSearchParams();
+  const back = safePatientReturnTo(params.get('returnTo'));
+  const preservedOrigin: Record<string, string> = back
+    ? { returnTo: back }
+    : {};
   const id = params.get('prescriptionId') ?? '';
   const patientId = params.get('patientId') ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -171,7 +177,14 @@ export function PatientMedicationStatus({
   useEffect(() => {
     if (patientId || id || !profiles?.length) return;
     const initial = profiles.find((x) => x.relation === 'SELF') ?? profiles[0];
-    setParams({ patientId: initial.id }, { replace: true });
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set('patientId', initial.id);
+        return next;
+      },
+      { replace: true },
+    );
   }, [profiles, patientId, id, setParams]);
   const profile = profiles?.find((x) => x.id === patientId);
   useEffect(() => {
@@ -203,7 +216,12 @@ export function PatientMedicationStatus({
     (x) => x.id === id,
   );
   function selectPrescription(rx: Prescription) {
-    setParams({ patientId, prescriptionId: rx.id, page: String(page) });
+    setParams({
+      ...preservedOrigin,
+      patientId,
+      prescriptionId: rx.id,
+      page: String(page),
+    });
   }
   return (
     <section className="page-content quan-workflow patient-medication-page">
@@ -216,8 +234,9 @@ export function PatientMedicationStatus({
         <Link
           className="button button-secondary"
           to={
+            back ??
             '/patient/medical-records' +
-            (patientId ? '?patientId=' + encodeURIComponent(patientId) : '')
+              (patientId ? '?' + new URLSearchParams({ patientId }) : '')
           }
         >
           <FileText size={16} />
@@ -268,7 +287,7 @@ export function PatientMedicationStatus({
                     {profile.relation === 'SELF'
                       ? 'Hồ sơ bản thân'
                       : 'Hồ sơ người thân'}{' '}
-                    · {profile.birthDate}
+                    · {formatBirthDate(profile.birthDate)}
                   </p>
                 )}
                 {patientId && profiles && !profile && (
@@ -338,7 +357,11 @@ export function PatientMedicationStatus({
                     <button
                       disabled={page === 1}
                       onClick={() =>
-                        setParams({ patientId, page: String(page - 1) })
+                        setParams({
+                          ...preservedOrigin,
+                          patientId,
+                          page: String(page - 1),
+                        })
                       }
                     >
                       Trước
@@ -347,7 +370,11 @@ export function PatientMedicationStatus({
                     <button
                       disabled={page * 10 >= current.total}
                       onClick={() =>
-                        setParams({ patientId, page: String(page + 1) })
+                        setParams({
+                          ...preservedOrigin,
+                          patientId,
+                          page: String(page + 1),
+                        })
                       }
                     >
                       Sau
@@ -368,6 +395,7 @@ export function PatientMedicationStatus({
                 const value = draft.trim();
                 if (value)
                   setParams({
+                    ...preservedOrigin,
                     ...(patientId ? { patientId } : {}),
                     prescriptionId: value,
                     page: String(page),

@@ -13,6 +13,7 @@ import { Loading } from '../../../shared/ui/Loading';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import '../appointment.css';
+import { formatBirthDate } from '../../patient/display';
 
 const today = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
@@ -58,6 +59,7 @@ export function AvailableSlots({
   const [doctorTotal, setDoctorTotal] = useState(0);
   const [keyword, setKeyword] = useState('');
   const [profiles, setProfiles] = useState<PatientProfile[]>();
+  const [profilesExpanded, setProfilesExpanded] = useState(false);
   const [profileError, setProfileError] = useState<unknown>();
   const [catalogError, setCatalogError] = useState<unknown>();
   const [slotState, setSlotState] = useState<{
@@ -73,12 +75,14 @@ export function AvailableSlots({
   );
   const holdLock = useRef(false);
   function choose(values: Record<string, string>, clear: string[] = []) {
-    const next = new URLSearchParams(params);
-    clear.forEach((key) => next.delete(key));
-    Object.entries(values).forEach(([key, value]) =>
-      value ? next.set(key, value) : next.delete(key),
-    );
-    setParams(next);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      clear.forEach((key) => next.delete(key));
+      Object.entries(values).forEach(([key, value]) =>
+        value ? next.set(key, value) : next.delete(key),
+      );
+      return next;
+    });
     setHoldError(undefined);
   }
   useEffect(() => {
@@ -434,35 +438,75 @@ export function AvailableSlots({
                   ) : !profiles ? (
                     <Loading label="Đang tải hồ sơ" />
                   ) : (
-                    <div className="booking-profile-list">
-                      {profiles.map((x) => (
+                    <div
+                      className="booking-profile-picker"
+                      data-expanded={profilesExpanded || !patientId}
+                    >
+                      {patientId && (
                         <button
-                          key={x.id}
-                          className={
-                            'booking-profile-option' +
-                            (patientId === x.id ? ' is-selected' : '')
-                          }
-                          aria-pressed={patientId === x.id}
-                          onClick={() => choose({ patientId: x.id })}
+                          type="button"
+                          className="booking-profile-toggle"
+                          aria-label="Đổi người khám"
+                          aria-expanded={profilesExpanded || !patientId}
+                          aria-controls="booking-profile-options"
+                          onClick={() => setProfilesExpanded((x) => !x)}
                         >
-                          <strong>{x.fullName}</strong>
                           <span>
-                            {x.relation === 'SELF' ? 'Bản thân' : 'Người thân'}{' '}
-                            · {x.birthDate}
+                            {profiles.find((x) => x.id === patientId)
+                              ?.fullName ?? 'Chọn người khám'}
                           </span>
                           <small>
-                            {patientId === x.id
-                              ? 'Đã chọn người khám'
-                              : 'Chọn hồ sơ này'}
+                            {profilesExpanded || !patientId
+                              ? 'Thu gọn'
+                              : 'Đổi người khám'}
                           </small>
                         </button>
-                      ))}
-                      {!profiles.length && (
-                        <EmptyState title="Bạn chưa có hồ sơ người khám" />
                       )}
-                      <Link to="/patient/profiles/new">
-                        + Thêm hồ sơ người khám
-                      </Link>
+                      <div
+                        className="booking-profile-list"
+                        id="booking-profile-options"
+                      >
+                        {profiles
+                          .slice()
+                          .sort(
+                            (a, b) =>
+                              Number(b.relation === 'SELF') -
+                              Number(a.relation === 'SELF'),
+                          )
+                          .map((x) => (
+                            <button
+                              key={x.id}
+                              className={
+                                'booking-profile-option' +
+                                (patientId === x.id ? ' is-selected' : '')
+                              }
+                              aria-pressed={patientId === x.id}
+                              onClick={() => {
+                                choose({ patientId: x.id });
+                                setProfilesExpanded(false);
+                              }}
+                            >
+                              <strong>{x.fullName}</strong>
+                              <span>
+                                {x.relation === 'SELF'
+                                  ? 'Bản thân'
+                                  : 'Người thân'}{' '}
+                                · {formatBirthDate(x.birthDate)}
+                              </span>
+                              <small>
+                                {patientId === x.id
+                                  ? 'Đã chọn người khám'
+                                  : 'Chọn hồ sơ này'}
+                              </small>
+                            </button>
+                          ))}
+                        {!profiles.length && (
+                          <EmptyState title="Bạn chưa có hồ sơ người khám" />
+                        )}
+                        <Link to="/patient/profiles/new">
+                          + Thêm hồ sơ người khám
+                        </Link>
+                      </div>
                     </div>
                   )}
                 </section>
@@ -478,7 +522,7 @@ export function AvailableSlots({
                       <dt>Thời gian</dt>
                       <dd>
                         {slot
-                          ? date + ' · ' + time(slot.startAt)
+                          ? formatBirthDate(date) + ' · ' + time(slot.startAt)
                           : 'Khung giờ không còn khả dụng'}
                       </dd>
                     </div>

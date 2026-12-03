@@ -39,7 +39,7 @@ it('renders the real AP-011 chargeSync object without crashing', async () => {
       <AppointmentDetail api={api} />
     </MemoryRouter>,
   );
-  expect(await screen.findByText('CREATED')).toBeTruthy();
+  expect(await screen.findByText('Đã tạo khoản thu')).toBeTruthy();
   expect(
     screen.getByRole('heading', { name: 'Chi tiết lịch khám' }),
   ).toBeTruthy();

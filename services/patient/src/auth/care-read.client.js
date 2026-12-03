@@ -4,6 +4,7 @@ const { ApiError } = require('../core/errors');
 function createCareReadClient({
   clinicalUrl,
   diagnosticUrl,
+  pharmacyUrl,
   fetchImpl = fetch,
   timeoutMs = 6000,
 } = {}) {
@@ -31,29 +32,44 @@ function createCareReadClient({
   return async ({ authContext, patientId, authorization }) => {
     if (!/^Bearer [^\s]+$/i.test(authorization || '')) throw unavailable();
     if (!/^[0-9a-f-]{36}$/i.test(patientId || '')) throw unavailable();
-    const base =
+    const primary =
       authContext.actorType === 'DOCTOR'
         ? clinicalUrl
         : authContext.actorType === 'STAFF'
-          ? diagnosticUrl
+          ? authContext.capabilities?.includes('PHARMACY')
+            ? pharmacyUrl
+            : diagnosticUrl
           : null;
-    let response;
-    try {
-      response = await fetchImpl(endpoint(base, patientId), {
-        method: 'GET',
-        redirect: 'error',
-        cache: 'no-store',
-        signal: AbortSignal.timeout(timeoutMs),
-        headers: { Authorization: authorization, Accept: 'application/json' },
-      });
-      if (response.status === 401 || response.status === 403) return false;
-      if (response.status !== 200) throw unavailable();
-      const body = await response.json();
-      if (typeof body?.data?.allowed !== 'boolean') throw unavailable();
-      return body.data.allowed;
-    } catch {
+    const bases = [primary];
+    if (
+      authContext.actorType === 'STAFF' &&
+      authContext.capabilities?.includes('PHARMACY') &&
+      authContext.capabilities.some((cap) =>
+        ['LAB_TECH', 'LAB_REVIEW'].includes(cap),
+      )
+    )
+      bases.push(diagnosticUrl);
+    const results = await Promise.allSettled(
+      bases.map(async (base) => {
+        const response = await fetchImpl(endpoint(base, patientId), {
+          method: 'GET',
+          redirect: 'error',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(timeoutMs),
+          headers: { Authorization: authorization, Accept: 'application/json' },
+        });
+        if (response.status === 401 || response.status === 403) return false;
+        if (response.status !== 200) throw unavailable();
+        const body = await response.json();
+        if (typeof body?.data?.allowed !== 'boolean') throw unavailable();
+        return body.data.allowed;
+      }),
+    );
+    if (results.some((result) => result.status === 'fulfilled' && result.value))
+      return true;
+    if (results.some((result) => result.status === 'rejected'))
       throw unavailable();
-    }
+    return false;
   };
 }
 module.exports = { createCareReadClient };
