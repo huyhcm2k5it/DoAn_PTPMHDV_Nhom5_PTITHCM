@@ -33,22 +33,20 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.umccare.R
-import com.umccare.core.network.AuthApi
-import com.umccare.core.network.LoginRequest
-import com.umccare.core.session.SessionManager
 import kotlinx.coroutines.launch
 
-private val BrandBlue = Color(0xFF1764D5)
-private val TextDark = Color(0xFF142D4D)
-private val TextMuted = Color(0xFF62738B)
-private val BorderStroke = Color(0xFFE2E8F1)
-private val InputBg = Color(0xFFFFFFFF)
+internal val AuthBrandBlue = Color(0xFF1764D5)
+internal val AuthTextDark = Color(0xFF142D4D)
+internal val AuthTextMuted = Color(0xFF62738B)
+internal val AuthBorderStroke = Color(0xFFE2E8F1)
+internal val AuthInputBg = Color(0xFFFFFFFF)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    authApi: AuthApi,
-    sessionManager: SessionManager,
+    authController: AuthController,
+    infoBanner: String? = null,
+    onNavigateRegister: () -> Unit,
+    onNavigateForgotPassword: () -> Unit,
     onLoginSuccess: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -76,32 +74,10 @@ fun LoginScreen(
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 1. Logo chữ thập y tế UMC CARE (Lấy từ Figma 3:4041)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_medical_cross),
-                    contentDescription = "UMC Logo",
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "UMC CARE",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BrandBlue,
-                    letterSpacing = (-0.6).sp
-                )
-            }
+            UmcBrandHeader()
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 2. Ảnh minh họa hộp y tế chăm sóc sức khỏe (Lấy từ Figma 3:4045)
             Image(
                 painter = painterResource(id = R.drawable.img_healthcare_banner),
                 contentDescription = "Minh họa chăm sóc sức khỏe",
@@ -114,12 +90,11 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. Khối Tiêu đề Chào mừng
             Text(
                 text = "Chào mừng trở lại!",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextDark,
+                color = AuthTextDark,
                 textAlign = TextAlign.Center,
                 letterSpacing = (-0.8).sp
             )
@@ -127,124 +102,80 @@ fun LoginScreen(
             Text(
                 text = "Đăng nhập để đặt lịch và quản lý\nthông tin khám bệnh của bạn.",
                 fontSize = 14.sp,
-                color = TextMuted,
+                color = AuthTextMuted,
                 textAlign = TextAlign.Center,
                 lineHeight = 21.sp
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // Banner lỗi nếu có
+            if (!infoBanner.isNullOrBlank()) {
+                AuthBanner(message = infoBanner, isError = false)
+            }
+
             errorMessage?.let { error ->
-                Surface(
-                    color = Color(0xFFFFEBEE),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                ) {
-                    Text(
-                        text = error,
-                        color = Color(0xFFC62828),
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(12.dp),
-                        textAlign = TextAlign.Center
-                    )
-                }
+                AuthBanner(message = error, isError = true)
             }
 
-            // 4. Form: Số điện thoại
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Số điện thoại",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    placeholder = { Text("0912 345 678", color = Color(0xFFA0AEC0)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Phone,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = InputBg,
-                        unfocusedContainerColor = InputBg,
-                        focusedBorderColor = BrandBlue,
-                        unfocusedBorderColor = BorderStroke,
-                        focusedTextColor = TextDark,
-                        unfocusedTextColor = TextDark
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                )
-            }
+            RequiredFieldLabel("Số điện thoại")
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                placeholder = { Text("0912 345 678", color = Color(0xFFA0AEC0)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Phone,
+                        contentDescription = null,
+                        tint = AuthTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = authTextFieldColors(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Form: Mật khẩu
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Mật khẩu",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    placeholder = { Text("••••••••••", color = Color(0xFFA0AEC0)) },
-                    leadingIcon = {
+            RequiredFieldLabel("Mật khẩu")
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                placeholder = { Text("••••••••••", color = Color(0xFFA0AEC0)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = AuthTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = TextMuted,
+                            imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
+                            tint = AuthTextMuted,
                             modifier = Modifier.size(20.dp)
                         )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                            Icon(
-                                imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
-                                tint = TextMuted,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    },
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = InputBg,
-                        unfocusedContainerColor = InputBg,
-                        focusedBorderColor = BrandBlue,
-                        unfocusedBorderColor = BorderStroke,
-                        focusedTextColor = TextDark,
-                        unfocusedTextColor = TextDark
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                )
-            }
+                    }
+                },
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = authTextFieldColors(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Quên mật khẩu?
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.CenterEnd
@@ -253,56 +184,32 @@ fun LoginScreen(
                     text = "Quên mật khẩu?",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = BrandBlue,
+                    color = AuthBrandBlue,
                     modifier = Modifier
-                        .clickable { /* Quên mật khẩu */ }
+                        .clickable(enabled = !loading) { onNavigateForgotPassword() }
                         .padding(vertical = 4.dp)
                 )
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Nút bấm Đăng nhập
             Button(
                 onClick = {
                     loading = true
                     errorMessage = null
                     coroutineScope.launch {
-                        try {
-                            val response = authApi.login(LoginRequest(phone.trim(), password))
-                            if (response.isSuccessful && response.body()?.data != null) {
-                                val authData = response.body()!!.data!!
-                                sessionManager.saveTokens(
-                                    accessToken = authData.accessToken,
-                                    refreshToken = authData.refreshToken,
-                                    userId = "patient-user",
-                                    actorType = authData.actorType
-                                )
-                                onLoginSuccess()
-                            } else {
-                                val errBodyStr = response.errorBody()?.string()
-                                val parsedError = try {
-                                    if (!errBodyStr.isNullOrBlank()) {
-                                        com.google.gson.Gson().fromJson(errBodyStr, com.umccare.core.network.AuthResponse::class.java)
-                                    } else null
-                                } catch (_: Exception) {
-                                    null
-                                }
-                                errorMessage = parsedError?.error?.message ?: response.body()?.error?.message
-                                    ?: "Số điện thoại hoặc mật khẩu không đúng."
-                            }
-                        } catch (e: Exception) {
-                            errorMessage = "Lỗi kết nối Gateway: ${e.localizedMessage}"
-                        } finally {
-                            loading = false
+                        when (val outcome = authController.login(phone, password)) {
+                            is AuthOutcome.Success -> onLoginSuccess()
+                            is AuthOutcome.Failure -> errorMessage = outcome.message
                         }
+                        loading = false
                     }
                 },
                 enabled = !loading && phone.isNotBlank() && password.isNotBlank(),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = BrandBlue,
-                    disabledContainerColor = BrandBlue.copy(alpha = 0.5f)
+                    containerColor = AuthBrandBlue,
+                    disabledContainerColor = AuthBrandBlue.copy(alpha = 0.5f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -321,7 +228,6 @@ fun LoginScreen(
             }
         }
 
-        // 5. Chân trang: Đăng ký & Chiếc khiên bảo mật (Lấy từ Figma 3:4066)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -330,15 +236,15 @@ fun LoginScreen(
         ) {
             val signupText = buildAnnotatedString {
                 append("Chưa có tài khoản? ")
-                withStyle(style = SpanStyle(color = BrandBlue, fontWeight = FontWeight.Bold)) {
+                withStyle(style = SpanStyle(color = AuthBrandBlue, fontWeight = FontWeight.Bold)) {
                     append("Đăng ký")
                 }
             }
             Text(
                 text = signupText,
                 fontSize = 14.sp,
-                color = TextMuted,
-                modifier = Modifier.clickable { /* Chuyển trang đăng ký */ }
+                color = AuthTextMuted,
+                modifier = Modifier.clickable(enabled = !loading) { onNavigateRegister() }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -350,16 +256,90 @@ fun LoginScreen(
                 Icon(
                     imageVector = Icons.Default.SecurityUpdateGood,
                     contentDescription = null,
-                    tint = TextMuted,
+                    tint = AuthTextMuted,
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Thông tin của bạn luôn được bảo mật",
                     fontSize = 11.sp,
-                    color = TextMuted
+                    color = AuthTextMuted
                 )
             }
         }
     }
 }
+
+@Composable
+internal fun UmcBrandHeader() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_medical_cross),
+            contentDescription = "HQH Logo",
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "HQH CARE",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = AuthBrandBlue,
+            letterSpacing = (-0.6).sp
+        )
+    }
+}
+
+@Composable
+internal fun RequiredFieldLabel(label: String) {
+    val text = buildAnnotatedString {
+        append(label)
+        append(" ")
+        withStyle(SpanStyle(color = Color(0xFFD32F2F))) {
+            append("*")
+        }
+    }
+    Text(
+        text = text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = AuthTextDark,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+internal fun AuthBanner(message: String, isError: Boolean) {
+    Surface(
+        color = if (isError) Color(0xFFFFEBEE) else Color(0xFFE8F5E9),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+    ) {
+        Text(
+            text = message,
+            color = if (isError) Color(0xFFC62828) else Color(0xFF2E7D32),
+            fontSize = 13.sp,
+            modifier = Modifier.padding(12.dp),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+internal fun authTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = AuthInputBg,
+    unfocusedContainerColor = AuthInputBg,
+    focusedBorderColor = AuthBrandBlue,
+    unfocusedBorderColor = AuthBorderStroke,
+    focusedTextColor = AuthTextDark,
+    unfocusedTextColor = AuthTextDark
+)
