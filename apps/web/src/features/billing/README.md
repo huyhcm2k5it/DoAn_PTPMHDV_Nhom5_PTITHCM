@@ -49,6 +49,10 @@ vẫn ở `tests/booking-pages.test.tsx`. Chạy `npm run typecheck`, `npm test`
   AP-011 để phân biệt trạng thái Appointment. BI-006 chỉ mở biên nhận khớp khoản thu.
 - Tiền khách đưa/tiền thừa là hỗ trợ tại quầy; backend không lưu hai trường này.
   Biên nhận chỉ hiển thị các trường do server phát hành, không gán người thu/ngày thu mẫu.
+- Nút `In biên nhận` gọi chức năng in của trình duyệt sau BI-006, chỉ bật khi
+  mã biên nhận, khoản thu, mã giao dịch và số tiền khớp dữ liệu server. Đang tải,
+  lỗi, sai dữ liệu hoặc thiếu giao dịch đối chiếu đều không được in. CSS in chỉ
+  giữ nội dung biên nhận; bỏ menu, danh sách khoản thu và nút thao tác.
 - Hoàn tiền xử lý yêu cầu đã có từ luồng hủy của owner; không tự tạo cancellation
   evidence. BI-008 gửi transactionId, scenario SUCCESS và expectedVersion đọc mới.
   FAILED thử lại chính refund cũ; SUCCEEDED chỉ đọc. 409 yêu cầu kiểm tra lại dữ liệu.
@@ -59,7 +63,23 @@ vẫn ở `tests/booking-pages.test.tsx`. Chạy `npm run typecheck`, `npm test`
 Hồi quy màn 09 và hợp đồng API ở `tests/hung-cashier.test.tsx`.
 Thông báo nhóm 13 được mô tả tại [Notification](../notification/README.md).
 
-## Phần bàn giao còn lại
+## Màn 12.05 · Báo cáo theo asOf
 
-U-07: component thu/hoàn và `asOf` cho 12.05/khung tổng quan của Quân cần tiếp tục
-theo hợp đồng BI-010; không suy ra đã hoàn thành từ việc có adapter/types.
+U-07: `/staff/reports` dùng `BillingReportPage`, yêu cầu STAFF[ADMIN]. Chọn ngày
+theo giờ Việt Nam, cùng kỳ với tổng quan; BI-010 gửi `from` và ngày kế tiếp làm
+`to` loại trừ. Hiển thị tiền thu/hoàn nguyên VND và `asOf` Billing. AP-019 đọc
+lịch đặt/khám hoàn tất cho cùng ngày, giữ `asOf` và trạng thái đồng bộ riêng.
+Lỗi một nguồn không che kết quả nguồn còn lại; không dùng 0 để thay lỗi.
+KPI công suất/chờ LAB còn thiếu nguồn, được ghi rõ trên màn hình.
+Ngày lưu trong query `date`; đường từ tổng quan mở đúng ngày đã chọn và refresh
+giữ nguyên kỳ. Ngày rỗng/không hợp lệ không gọi API. Adapter BI-010 kiểm số
+nguyên không âm và asOf cho cả tổng quan lẫn báo cáo.
+
+Giao diện báo cáo dùng hai khối viện phí/hoạt động khám, nút về hôm nay và mốc
+cập nhật từng nguồn. Hai thanh thu/hoàn so sánh số tiền trên cùng thang đo;
+không suy ra tỷ lệ hoàn tất khám hoặc biểu đồ xu hướng từ các tổng theo ngày.
+CSS nằm riêng tại `billing-report.css`; hiệu ứng tắt khi giảm chuyển động.
+
+Tham chiếu [Figma 12.05](https://www.figma.com/design/SWT7Z7CgenxY5rRw45SjnL/HQH_Care?node-id=183-4696);
+hồi quy tại `tests/hung-admin.test.tsx`. Đã đối chiếu bố cục trong tab Figma với
+bản xem thử local dùng fixture; chưa nghiệm thu E2E online.

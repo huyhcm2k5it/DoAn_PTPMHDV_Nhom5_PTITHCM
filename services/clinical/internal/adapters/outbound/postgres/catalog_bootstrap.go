@@ -22,6 +22,7 @@ type CatalogSnapshotEntry struct {
 	EntityVersion int             `json:"entityVersion"`
 	Mode          string          `json:"mode"`
 	FullSnapshot  json.RawMessage `json:"fullSnapshot"`
+	EffectiveAt   *time.Time      `json:"effectiveAt,omitempty"`
 }
 
 type CatalogSnapshotImport struct {

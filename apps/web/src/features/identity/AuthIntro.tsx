@@ -33,3 +33,25 @@ export function AuthIntro() {
     </section>
   );
 }
+
+export function AuthLanguage() {
+  return (
+    <div className="login-language">
+      <label className="login-language-label" htmlFor="login-language">
+        Ngôn ngữ
+      </label>
+      <select id="login-language" defaultValue="vi">
+        <option value="vi">Tiếng Việt</option>
+      </select>
+    </div>
+  );
+}
+
+export function AuthSecurity() {
+  return (
+    <div className="login-security">
+      <strong>Thông tin của bạn luôn được bảo mật</strong>
+      <span>Kết nối an toàn · Quyền riêng tư được ưu tiên</span>
+    </div>
+  );
+}

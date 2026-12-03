@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CatalogApi, Session } from './types';
+import type { CatalogApi, Session, PriceVersion } from './types';
 import { can } from './types';
 import { PriceForm, type PriceChoice } from './PriceForm';
 import { PriceHistory } from './PriceHistory';
@@ -16,6 +16,7 @@ export function PriceVersionsPage({
   const [revision, setRevision] = useState(0);
   const [reload, setReload] = useState(0);
   const [showForm, setShowForm] = useState(false);
+  const [replacement, setReplacement] = useState<PriceVersion>();
   const [state, setState] = useState<{
     pending: boolean;
     choices: PriceChoice[];
@@ -24,7 +25,7 @@ export function PriceVersionsPage({
   const allowed = can(session, 'ADMIN');
   useEffect(() => {
     // Load the three protected catalogs only when the creation form is needed.
-    if (!allowed || !showForm) return;
+    if (!allowed || !showForm || replacement) return;
     const abort = new AbortController();
     setState({ pending: true, choices: [] });
     Promise.all([
@@ -61,7 +62,7 @@ export function PriceVersionsPage({
       },
     );
     return () => abort.abort();
-  }, [api, allowed, showForm, reload]);
+  }, [api, allowed, showForm, reload, replacement]);
   if (!allowed)
     return (
       <section className="umc-catalog" role="alert">
@@ -80,13 +81,34 @@ export function PriceVersionsPage({
       </header>
       <button
         type="button"
-        onClick={() => setShowForm((value) => !value)}
+        onClick={() => {
+          setReplacement(undefined);
+          setShowForm((value) => (replacement ? true : !value));
+        }}
         aria-expanded={showForm}
       >
-        {showForm ? 'Đóng biểu mẫu' : 'Tạo phiên bản giá'}
+        {replacement
+          ? 'Tạo phiên bản giá khác'
+          : showForm
+            ? 'Đóng biểu mẫu'
+            : 'Tạo phiên bản giá'}
       </button>
       {showForm &&
-        (state.pending ? (
+        (replacement ? (
+          <PriceForm
+            key={replacement.priceVersionId}
+            api={api}
+            replacement={replacement}
+            choices={[
+              {
+                type: replacement.itemType,
+                id: replacement.itemId,
+                name: `${replacement.itemCode} · ${replacement.itemName}`,
+              },
+            ]}
+            onSaved={() => setRevision((n) => n + 1)}
+          />
+        ) : state.pending ? (
           <p role="status">Đang tải danh mục…</p>
         ) : state.error ? (
           <div role="alert">
@@ -102,7 +124,14 @@ export function PriceVersionsPage({
             onSaved={() => setRevision((n) => n + 1)}
           />
         ))}
-      <PriceHistory api={api} revision={revision} />
+      <PriceHistory
+        api={api}
+        revision={revision}
+        onReplace={(item) => {
+          setReplacement(item);
+          setShowForm(true);
+        }}
+      />
     </section>
   );
 }

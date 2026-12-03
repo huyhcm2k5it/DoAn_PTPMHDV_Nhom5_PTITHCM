@@ -80,9 +80,25 @@ func (p *priceTx) LockItem(ctx context.Context, typ, id string) (bool, error) {
 	}
 	return err == nil, err
 }
+func (p *priceTx) WithdrawPrice(ctx context.Context, input domain.PriceInput, successor string) (domain.Price, error) {
+	var old domain.Price
+	var withdrawn bool
+	err := p.tx.QueryRow(ctx, `SELECT id::text,item_type,item_id::text,revision,amount_vnd,effective_from,effective_to,withdrawn_at IS NOT NULL
+        FROM price_versions WHERE id=$1 FOR UPDATE`, input.ReplacesPriceVersionID).Scan(
+		&old.PriceVersionID, &old.ItemType, &old.ItemID, &old.Revision, &old.AmountVND, &old.EffectiveFrom, &old.EffectiveTo, &withdrawn)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (withdrawn || old.ItemType != input.ItemType || !strings.EqualFold(old.ItemID, input.ItemID) ||
+		!input.EffectiveFrom.After(old.EffectiveFrom) || (old.EffectiveTo != nil && !input.EffectiveFrom.Before(*old.EffectiveTo)))) {
+		return old, domain.Fail("PRICE_VERSION_CONFLICT", "The selected price no longer covers the requested change time; reload price history")
+	}
+	if err != nil {
+		return old, err
+	}
+	_, err = p.tx.Exec(ctx, `UPDATE price_versions SET withdrawn_at=$2,replaced_by=$3,withdrawn_by=$4,withdrawal_recorded_at=now() WHERE id=$1`, old.PriceVersionID, input.EffectiveFrom, successor, p.actor)
+	return old, err
+}
 func (p *priceTx) Overlap(ctx context.Context, input domain.PriceInput) (bool, error) {
 	var overlap bool
-	err := p.tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM price_versions WHERE item_type=$1 AND item_id=$2 AND tstzrange(effective_from,effective_to,'[)') && tstzrange($3::timestamptz,$4::timestamptz,'[)'))`, input.ItemType, input.ItemID, input.EffectiveFrom, input.EffectiveTo).Scan(&overlap)
+	err := p.tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM price_versions WHERE item_type=$1 AND item_id=$2 AND tstzrange(effective_from,COALESCE(withdrawn_at,effective_to),'[)') && tstzrange($3::timestamptz,$4::timestamptz,'[)'))`, input.ItemType, input.ItemID, input.EffectiveFrom, input.EffectiveTo).Scan(&overlap)
 	return overlap, err
 }
 func (p *priceTx) NextRevision(ctx context.Context, typ, id string) (int, error) {
@@ -112,5 +128,9 @@ func (p *priceTx) AppendChanged(ctx context.Context, e ports.Changed) error {
 	if err != nil {
 		return err
 	}
-	return insertCatalogOutbox(ctx, p.tx, e.Price.ItemID, e.Price.Revision, raw)
+	version := e.EntityVersion
+	if version == 0 {
+		version = e.Price.Revision
+	}
+	return insertCatalogOutbox(ctx, p.tx, e.Price.ItemID, version, raw)
 }

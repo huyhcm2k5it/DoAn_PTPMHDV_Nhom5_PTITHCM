@@ -7,6 +7,8 @@ Owner: Quân. Runtime: Node.js 24, Express 5, Mongoose 9 and JavaScript CommonJS
 - GET /health/live and GET /health/ready.
 - Public GET /api/v1/slots/available with UUID/date validation, an Asia/Ho_Chi_Minh day window, schedule filtering and remaining-capacity calculation.
 - Owner-only Mongo URI guard and the appointment_db storage/index bootstrap.
+- Mongo connections expire after 60 seconds idle; connection and socket deadlines are 5 and 10 seconds so broken remote sockets are discarded instead of leaving API reads waiting indefinitely. The driver's normal retryable-read behavior remains enabled.
+- Redis connects in the background with a 30-second connection deadline and retry delay. Cache operations still fall back to Mongo after 100 ms. Rapid socket retries cannot cancel pending DNS lookups and can exhaust the shared DNS worker pool, blocking otherwise healthy Mongo connections.
 - AP-008/AP-009 transactional holds with 10-minute expiry, patient overlap protection, idempotency and single-release capacity CAS.
 - AP-010/AP-011/AP-012 booking, detail and patient-list APIs. AP-010 returns `202 PENDING_PAYMENT` and writes `RequestCharge` to outbox in the same transaction; booking fails closed when the Catalog price snapshot is missing or stale.
 - Fail-closed auth dependency injection plus local access projections for Identity/Patient policy versions.

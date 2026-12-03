@@ -211,7 +211,7 @@ it('filters unread through the server and shows the read-all empty state after m
   fireEvent.click(
     screen.getByRole('button', { name: /Đánh dấu thông báo này đã đọc/ }),
   );
-  expect(await screen.findByText('Bạn đã đọc hết tin')).toBeTruthy();
+  expect(await screen.findByText('Bạn đã đọc hết thông báo')).toBeTruthy();
   expect(api.list).toHaveBeenCalledWith(
     { page: 1, limit: 20, unreadOnly: true },
     expect.any(AbortSignal),

@@ -10,6 +10,9 @@ async function connectDatabase(uri) {
   const connection = await mongoose
     .createConnection(uri, {
       serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+      socketTimeoutMS: 10000,
+      maxIdleTimeMS: 60000,
       autoCreate: false,
       autoIndex: false,
       runtimeAdapters: { os: require('node:os') },

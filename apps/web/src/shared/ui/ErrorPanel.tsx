@@ -8,9 +8,11 @@ export type ApiFailure = {
 export function ErrorPanel({
   error,
   onRetry,
+  title,
 }: {
   error: unknown;
   onRetry?: () => void;
+  title?: string;
 }) {
   const failure = (error ?? {}) as ApiFailure;
   const status = failure.status;
@@ -34,7 +36,9 @@ export function ErrorPanel({
       <span className="state-icon" aria-hidden="true">
         !
       </span>
-      <h2>{status === 403 ? 'Không đủ quyền' : 'Chưa tải được dữ liệu'}</h2>
+      <h2>
+        {title ?? (status === 403 ? 'Không đủ quyền' : 'Chưa tải được dữ liệu')}
+      </h2>
       <p>{message}</p>
       {failure.correlationId && (
         <small>Mã tra cứu: {failure.correlationId}</small>

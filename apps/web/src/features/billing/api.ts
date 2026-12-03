@@ -7,6 +7,8 @@ import type {
   PaymentResult,
   Receipt,
   Refund,
+  StripeCheckoutSession,
+  StripeConfirmResult,
 } from './types';
 
 export function createBillingApi(
@@ -109,6 +111,27 @@ export function createBillingApi(
       });
     },
 
+    async createStripeCheckoutSession(input, idempotencyKey, signal) {
+      return request<StripeCheckoutSession>(
+        '/api/v1/payments/stripe/checkout-session',
+        {
+          method: 'POST',
+          signal,
+          headers: await mutationHeaders('BI-004', idempotencyKey),
+          body: JSON.stringify(input),
+        },
+      );
+    },
+
+    async confirmStripePayment(input, signal) {
+      return request<StripeConfirmResult>('/api/v1/payments/stripe/confirm', {
+        method: 'POST',
+        signal,
+        headers: await mutationHeaders('BI-004'),
+        body: JSON.stringify(input),
+      });
+    },
+
     async counterPayment(input, idempotencyKey, signal) {
       return request<PaymentResult>('/api/v1/payments/counter', {
         method: 'POST',
@@ -169,10 +192,25 @@ export function createBillingApi(
       return result.refund;
     },
 
-    async getReportSummary(signal) {
-      return request<AdminReportSummary>('/api/v1/admin/reports/summary', {
-        signal,
-      });
+    async getReportSummary(query, signal) {
+      const data = await request<AdminReportSummary>(
+        '/api/v1/admin/reports/summary?' + new URLSearchParams(query),
+        { signal },
+      );
+      if (
+        !data ||
+        ![data.receivedVnd, data.refundedVnd].every(
+          (n) => Number.isSafeInteger(n) && n >= 0,
+        ) ||
+        typeof data.asOf !== 'string' ||
+        !Number.isFinite(Date.parse(data.asOf))
+      ) {
+        throw Object.assign(
+          new Error('Số liệu viện phí không đúng định dạng.'),
+          { status: 502, code: 'INVALID_RESPONSE' },
+        );
+      }
+      return data;
     },
   };
 }

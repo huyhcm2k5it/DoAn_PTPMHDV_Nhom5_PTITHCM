@@ -88,6 +88,20 @@ export type PaymentResult = {
   statusUrl?: string;
 };
 
+export type StripeCheckoutSession = {
+  sessionId: string;
+  checkoutUrl: string;
+  chargeId: string;
+  amountVnd: number;
+  currency: string;
+};
+
+export type StripeConfirmResult = PaymentResult & {
+  chargeId?: string;
+  sourceType?: ChargeSourceType;
+  sourceId?: string;
+};
+
 export type AdminReportSummary = {
   receivedVnd: number;
   refundedVnd: number;
@@ -133,6 +147,17 @@ export type BillingApi = {
     signal?: AbortSignal,
   ): Promise<PaymentResult>;
 
+  createStripeCheckoutSession(
+    input: { chargeId: string },
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<StripeCheckoutSession>;
+
+  confirmStripePayment(
+    input: { sessionId: string },
+    signal?: AbortSignal,
+  ): Promise<StripeConfirmResult>;
+
   counterPayment(
     input: {
       chargeId: string;
@@ -165,5 +190,8 @@ export type BillingApi = {
 
   getRefund(refundId: string, signal?: AbortSignal): Promise<Refund>;
 
-  getReportSummary(signal?: AbortSignal): Promise<AdminReportSummary>;
+  getReportSummary(
+    query: { from: string; to: string },
+    signal?: AbortSignal,
+  ): Promise<AdminReportSummary>;
 };

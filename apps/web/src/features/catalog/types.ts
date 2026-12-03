@@ -23,12 +23,17 @@ export type PriceInput = {
   amountVnd: number;
   effectiveFrom: string;
   effectiveTo?: string;
+  replacesPriceVersionId?: string;
 };
 export type Price = PriceInput & { priceVersionId: string; revision: number };
 export type PriceVersion = Price & {
   itemCode: string;
   itemName: string;
   createdBy: string;
+  withdrawnAt?: string | null;
+  replacedBy?: string;
+  withdrawnBy?: string;
+  withdrawalRecordedAt?: string | null;
 };
 export type MedicalService = {
   id: string;

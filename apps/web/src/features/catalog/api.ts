@@ -111,6 +111,8 @@ export function errorMessage(error: unknown): string {
       FORBIDDEN: 'Tài khoản hoặc quyền hiện tại không cho phép thao tác này.',
       OVERLAPPING_PRICE_PERIOD:
         'Khoảng thời gian này trùng một phiên bản giá. Hãy kiểm tra lại khoảng hiệu lực.',
+      PRICE_VERSION_CONFLICT:
+        'Phiên bản giá đã thay đổi hoặc không còn bao phủ ngày đã chọn. Hãy tải lại lịch sử và chọn lại phiên bản.',
       IDEMPOTENCY_CONFLICT:
         'Mã yêu cầu đã gắn với một nội dung khác. Hãy kiểm tra lại thao tác.',
       SERVICE_UNAVAILABLE: 'Dịch vụ tạm thời chưa sẵn sàng. Hãy thử lại.',

@@ -40,7 +40,7 @@ func New(cfg Config, app ports.Catalog, auth Authenticator) *echo.Echo {
 			status = 401
 		case "FORBIDDEN":
 			status = 403
-		case "OVERLAPPING_PRICE_PERIOD", "IDEMPOTENCY_CONFLICT":
+		case "OVERLAPPING_PRICE_PERIOD", "IDEMPOTENCY_CONFLICT", "PRICE_VERSION_CONFLICT":
 			status = 409
 		}
 		var de *domain.Error
@@ -256,6 +256,12 @@ func priceBody(c *echo.Context, out *domain.PriceInput) error {
 	for _, field := range []string{"itemType", "itemId", "amountVnd", "effectiveFrom"} {
 		if value, ok := fields[field]; !ok || string(value) == "null" {
 			return domain.Fail("VALIDATION_ERROR", field+" is required")
+		}
+	}
+	if _, ok := fields["replacesPriceVersionId"]; ok {
+		_, hasEnd := fields["effectiveTo"]
+		if !domain.ValidID(out.ReplacesPriceVersionID) || hasEnd {
+			return domain.Fail("VALIDATION_ERROR", "Replacement requires a price UUID and must omit effectiveTo")
 		}
 	}
 	return nil

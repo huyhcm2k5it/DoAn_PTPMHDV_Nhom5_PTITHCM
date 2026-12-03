@@ -138,6 +138,9 @@ def start_consumer():
             try:
                 if conn and conn.is_open:
                     conn.close()
+            except Exception:
+                # A broken broker socket can also fail on close; keep reconnecting.
+                pass
             finally:
                 # Workers have no request lifecycle to discard broken DB sessions.
                 connections.close_all()

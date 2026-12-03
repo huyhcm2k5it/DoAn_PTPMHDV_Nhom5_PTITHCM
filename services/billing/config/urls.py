@@ -1,5 +1,5 @@
 from django.urls import path
-from app.api import view_health, view_charges, view_payments, view_receipts, view_reports, view_refunds
+from app.api import view_health, view_charges, view_payments, view_receipts, view_reports, view_refunds, view_stripe
 
 urlpatterns = [
     # Health checks cho Docker / Envoy Gateway
@@ -20,6 +20,11 @@ urlpatterns = [
 
     # BI-005: Thu viện phí tại quầy bệnh viện (CASHIER)
     path("api/v1/payments/counter", view_payments.counter_payment_view, name="payments-counter"),
+
+    # Stripe Sandbox: Tạo Checkout Session, xác nhận thanh toán và nhận Webhook
+    path("api/v1/payments/stripe/checkout-session", view_stripe.stripe_checkout_session_view, name="payments-stripe-checkout-session"),
+    path("api/v1/payments/stripe/confirm", view_stripe.stripe_confirm_view, name="payments-stripe-confirm"),
+    path("api/v1/payments/stripe/webhook", view_stripe.stripe_webhook_view, name="payments-stripe-webhook"),
 
     # BI-006: Chi tiết biên nhận điện tử
     path("api/v1/receipts/<uuid:receipt_id>", view_receipts.receipt_detail_view, name="receipt-detail"),

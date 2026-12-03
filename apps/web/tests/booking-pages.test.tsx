@@ -115,6 +115,21 @@ function mockBillingApi(overrides: Partial<BillingApi> = {}): BillingApi {
       paymentId: 'pay-1',
       state: 'SUCCEEDED',
     }),
+    createStripeCheckoutSession: vi.fn().mockResolvedValue({
+      sessionId: 'cs_test_1',
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1',
+      chargeId: 'charge-1',
+      amountVnd: 175000,
+      currency: 'vnd',
+    }),
+    confirmStripePayment: vi.fn().mockResolvedValue({
+      requestId: 'req-1',
+      paymentId: 'pay-1',
+      state: 'PENDING',
+      chargeId: 'charge-1',
+      sourceType: 'APPOINTMENT',
+      sourceId: 'apt-1',
+    }),
     counterPayment: vi.fn().mockResolvedValue({
       requestId: 'req-1',
       paymentId: 'pay-1',
@@ -153,7 +168,7 @@ describe('appointment booking screens', () => {
     );
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
     await waitFor(() =>
       expect(appointmentApi.createAppointment).toHaveBeenCalledWith(
@@ -181,17 +196,18 @@ describe('appointment booking screens', () => {
     );
     expect(screen.getByText('Thiếu thông tin giữ chỗ')).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.queryByRole('button', { name: 'Thanh toán qua Stripe' }),
     ).toBeNull();
   });
 
-  it('handles simulate payment flow with BillingApi and confirms appointment', async () => {
+  it('handles stripe checkout flow with BillingApi and redirects to Stripe', async () => {
     const appointmentApi = api();
     vi.mocked(appointmentApi.getAppointment).mockResolvedValueOnce({
       appointmentId: 'apt-1',
       state: 'PENDING_PAYMENT',
     });
     const billing = mockBillingApi();
+    const onRedirect = vi.fn();
     render(
       <MemoryRouter
         initialEntries={[
@@ -207,27 +223,30 @@ describe('appointment booking screens', () => {
           },
         ]}
       >
-        <BookingReview api={appointmentApi} billingApi={billing} />
+        <BookingReview
+          api={appointmentApi}
+          billingApi={billing}
+          onRedirect={onRedirect}
+        />
       </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
 
     await waitFor(() => {
       expect(appointmentApi.createAppointment).toHaveBeenCalledTimes(1);
-      expect(billing.simulatePayment).toHaveBeenCalledWith(
-        { chargeId: 'charge-1', transactionId: expect.any(String) },
+      expect(billing.createStripeCheckoutSession).toHaveBeenCalledWith(
+        { chargeId: 'charge-1' },
         expect.any(String),
         expect.any(AbortSignal),
       );
+      expect(onRedirect).toHaveBeenCalledWith(
+        'https://checkout.stripe.com/c/pay/cs_test_1',
+      );
     });
-
-    expect(
-      await screen.findByRole('link', { name: 'Xem lịch khám của tôi →' }),
-    ).toBeTruthy();
   });
 
   it('handles counter payment method: creates appointment in waiting counter state', async () => {
@@ -274,8 +293,8 @@ describe('appointment booking screens', () => {
       );
     });
 
-    // Không gọi simulate payment
-    expect(billing.simulatePayment).not.toHaveBeenCalled();
+    // Không gọi Stripe checkout
+    expect(billing.createStripeCheckoutSession).not.toHaveBeenCalled();
 
     // Hiển thị nút Xem lịch chờ thanh toán
     expect(
@@ -283,18 +302,16 @@ describe('appointment booking screens', () => {
     ).toBeTruthy();
   });
 
-  it('handles simulate payment failure and allows retry', async () => {
+  it('handles stripe checkout creation failure and allows status check', async () => {
     const appointmentApi = api();
     vi.mocked(appointmentApi.getAppointment).mockResolvedValueOnce({
       appointmentId: 'apt-1',
       state: 'PENDING_PAYMENT',
     });
     const billing = mockBillingApi({
-      simulatePayment: vi.fn().mockResolvedValue({
-        requestId: 'req-1',
-        paymentId: 'pay-1',
-        state: 'FAILED',
-      }),
+      createStripeCheckoutSession: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Stripe unavailable')),
     });
 
     render(
@@ -318,11 +335,11 @@ describe('appointment booking screens', () => {
 
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
 
     expect(
-      await screen.findByRole('button', { name: 'Thử lại thanh toán' }),
+      await screen.findByRole('button', { name: 'Kiểm tra trạng thái' }),
     ).toBeTruthy();
   });
 

@@ -53,7 +53,7 @@ catalog = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "urn:umc-care:catalog-changed:v1",
     "title": "CatalogChanged v1",
-    "description": "Full entity snapshots, tombstones and stream checkpoints. New producer identity is lowercase catalog; uppercase Catalog is accepted only for already persisted v1 deliveries.",
+    "description": "Full entity snapshots, tombstones and stream checkpoints. New producer identity is lowercase catalog; uppercase Catalog is accepted only for already persisted v1 deliveries. PRICE_VERSION TOMBSTONE is a timed withdrawal: effectiveAt is its cutoff, fullSnapshot preserves the original immutable price and entityVersion is the successor revision (may exceed fullSnapshot.revision). Late older UPSERT must not resurrect it. Owner snapshot exports include effectiveAt for price tombstones.",
     **envelope("CatalogChanged", {"enum": ["catalog", "Catalog"]}, catalog_payload),
 }
 (OUT / "catalog.v1.schema.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

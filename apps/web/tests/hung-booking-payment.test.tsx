@@ -52,13 +52,22 @@ function setup() {
   const billingApi = {
     getPatientCharges: vi.fn().mockResolvedValue({ items: [charge], total: 1 }),
     getCharge: vi.fn().mockResolvedValue({ charge }),
-    simulatePayment: vi.fn().mockResolvedValue({
-      requestId: 'req-1',
-      paymentId: 'pay-1',
-      state: 'PENDING',
+    createStripeCheckoutSession: vi.fn().mockResolvedValue({
+      sessionId: 'cs_test_1',
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1',
+      chargeId: 'charge-1',
+      amountVnd: 175000,
+      currency: 'vnd',
     }),
   } as unknown as BillingApi;
-  return { api, billingApi, patientId: 'patient-1', holdId: 'hold-1' };
+  const onRedirect = vi.fn();
+  return {
+    api,
+    billingApi,
+    patientId: 'patient-1',
+    holdId: 'hold-1',
+    onRedirect,
+  };
 }
 beforeEach(() => {
   sessionStorage.clear();
@@ -79,7 +88,7 @@ async function tick(ms = 6000) {
   });
 }
 
-it('waits for Appointment confirmation after an accepted PENDING payment and blocks duplicate clicks', async () => {
+it('redirects to Stripe checkout once and blocks duplicate clicks', async () => {
   const props = setup();
   const { result } = renderHook(() => useBookingPayment(props));
   await flush(() => {
@@ -87,14 +96,11 @@ it('waits for Appointment confirmation after an accepted PENDING payment and blo
     void result.current.pay();
   });
   expect(props.api.createAppointment).toHaveBeenCalledTimes(1);
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
+  expect(props.onRedirect).toHaveBeenCalledWith(
+    'https://checkout.stripe.com/c/pay/cs_test_1',
+  );
   expect(result.current.phase).toBe('processing');
-  await tick();
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
-  expect(result.current.phase).not.toBe('confirmed');
-  vi.mocked(props.api.getAppointment).mockResolvedValue(confirmed);
-  await tick();
-  expect(result.current.phase).toBe('confirmed');
 });
 
 it('searches all pages and never pays an unrelated charge', async () => {
@@ -114,8 +120,8 @@ it('searches all pages and never pays an unrelated charge', async () => {
     { page: 2, limit: 100 },
     expect.any(AbortSignal),
   );
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledWith(
-    { chargeId: 'charge-1', transactionId: expect.any(String) },
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledWith(
+    { chargeId: 'charge-1' },
     expect.any(String),
     expect.any(AbortSignal),
   );
@@ -132,7 +138,7 @@ it('waits for charge synchronization and never synthesizes a charge ID', async (
     void result.current.pay();
   });
   expect(result.current.phase).toBe('preparing');
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
   await tick(61000);
   expect(result.current.phase).toBe('reconciling');
   expect(result.current.working).toBe(false);
@@ -152,29 +158,31 @@ it('keeps IN_DOUBT locked and stops automatic polling after sixty seconds', asyn
   const calls = vi.mocked(props.api.getAppointment).mock.calls.length;
   await tick(10000);
   expect(props.api.getAppointment).toHaveBeenCalledTimes(calls);
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
 });
 
 it('retains the same payment intent after a lost response and reuses it on explicit retry', async () => {
   const props = setup();
-  vi.mocked(props.billingApi.simulatePayment).mockRejectedValueOnce(
+  vi.mocked(props.billingApi.createStripeCheckoutSession).mockRejectedValueOnce(
     new TypeError('Network error'),
   );
   const { result } = renderHook(() => useBookingPayment(props));
   await flush(() => {
     void result.current.pay();
   });
-  const first = vi.mocked(props.billingApi.simulatePayment).mock.calls[0];
+  const first = vi.mocked(props.billingApi.createStripeCheckoutSession).mock
+    .calls[0];
   expect(result.current.phase).toBe('reconciling');
   await flush(() => {
     void result.current.check();
   });
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
   expect(result.current.phase).toBe('ready');
   await flush(() => {
     void result.current.pay();
   });
-  const second = vi.mocked(props.billingApi.simulatePayment).mock.calls[1];
+  const second = vi.mocked(props.billingApi.createStripeCheckoutSession).mock
+    .calls[1];
   expect(second[0]).toEqual(first[0]);
   expect(second[1]).toBe(first[1]);
   expect(props.api.createAppointment).toHaveBeenCalledTimes(1);
@@ -192,7 +200,7 @@ it('recovers after reload through GET requests without recreating the appointmen
   await flush(() => {});
   expect(next.result.current.phase).toBe('confirmed');
   expect(props.api.createAppointment).toHaveBeenCalledTimes(1);
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
 });
 
 it('recognizes asynchronous FAILED and allows switching to counter on the same appointment', async () => {
@@ -201,28 +209,29 @@ it('recognizes asynchronous FAILED and allows switching to counter on the same a
   await flush(() => {
     void result.current.pay();
   });
-  const intent = vi.mocked(props.billingApi.simulatePayment).mock.calls[0][0];
   const detail: ChargeDetail = {
     charge,
     latestPayment: {
       id: 'pay-1',
       receiptId: null,
-      transactionId: intent.transactionId,
+      transactionId: 'stripe:pi_old',
       amountVnd: charge.amountVnd,
       state: 'FAILED',
-      method: 'SIMULATION',
+      method: 'STRIPE',
       paidAt: null,
     },
   };
   vi.mocked(props.billingApi.getCharge).mockResolvedValue(detail);
-  await tick();
+  await flush(() => {
+    void result.current.check();
+  });
   expect(result.current.phase).toBe('failed');
   await flush(() => {
     void result.current.useCounter();
   });
   expect(result.current.phase).toBe('waiting_counter');
   expect(props.api.createAppointment).toHaveBeenCalledTimes(1);
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
 });
 
 it('does not submit payment for an expired appointment or mismatched patient', async () => {
@@ -237,7 +246,7 @@ it('does not submit payment for an expired appointment or mismatched patient', a
     void first.result.current.pay();
   });
   expect(first.result.current.phase).toBe('expired');
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
   first.unmount();
   sessionStorage.clear();
   vi.mocked(props.api.getAppointment).mockResolvedValue({
@@ -249,7 +258,7 @@ it('does not submit payment for an expired appointment or mismatched patient', a
     void next.result.current.pay();
   });
   expect(next.result.current.phase).toBe('error');
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
 });
 
 it('never pays again when Billing is PAID but Appointment still awaits synchronization', async () => {
@@ -262,11 +271,15 @@ it('never pays again when Billing is PAID but Appointment still awaits synchroni
     void result.current.pay();
   });
   expect(result.current.phase).toBe('processing');
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
 });
 
 it('aborts polling when leaving the payment screen', async () => {
   const props = setup();
+  vi.mocked(props.billingApi.getPatientCharges).mockResolvedValue({
+    items: [],
+    total: 0,
+  });
   const { result, unmount } = renderHook(() => useBookingPayment(props));
   await flush(() => {
     void result.current.pay();
@@ -302,7 +315,7 @@ it('offers exactly the two designed methods and blocks an expired hold before cr
   expect(screen.getAllByRole('radio')).toHaveLength(2);
   expect(screen.getByRole('link', { name: 'Chọn lại khung giờ' })).toBeTruthy();
   expect(
-    screen.queryByRole('button', { name: 'Thanh toán mô phỏng' }),
+    screen.queryByRole('button', { name: 'Thanh toán qua Stripe' }),
   ).toBeNull();
   expect(props.api.createAppointment).not.toHaveBeenCalled();
 });
@@ -331,26 +344,29 @@ it('uses the server charge amount and keeps native keyboard-accessible payment i
   fireEvent.click(screen.getByRole('checkbox'));
   await flush(() => {
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
   });
   expect(screen.getAllByText('175.000 đ')).toHaveLength(2);
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
   expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(
     false,
   );
   expect(
     screen
-      .getByRole('button', { name: 'Thanh toán mô phỏng' })
+      .getByRole('button', { name: 'Thanh toán qua Stripe' })
       .matches(':disabled'),
   ).toBe(true);
   fireEvent.click(screen.getByRole('checkbox'));
   await flush(() => {
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
   });
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
+  expect(props.onRedirect).toHaveBeenCalledWith(
+    'https://checkout.stripe.com/c/pay/cs_test_1',
+  );
   expect(
     screen
       .getByRole('radio', { name: /Thanh toán tại quầy/ })
@@ -390,7 +406,7 @@ it('does not present a hold quote as a paid amount when Appointment is already c
   fireEvent.click(screen.getByRole('checkbox'));
   await flush(() => {
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
   });
   expect(screen.getByText('Phí khám đã thanh toán')).toBeTruthy();
@@ -398,7 +414,7 @@ it('does not present a hold quote as a paid amount when Appointment is already c
   expect(
     screen.getByRole('link', { name: 'Xem lịch khám của tôi →' }),
   ).toBeTruthy();
-  expect(props.billingApi.simulatePayment).not.toHaveBeenCalled();
+  expect(props.billingApi.createStripeCheckoutSession).not.toHaveBeenCalled();
 });
 
 it('shows a cancelled appointment instead of its frozen payment deadline', async () => {
@@ -411,7 +427,7 @@ it('shows a cancelled appointment instead of its frozen payment deadline', async
   fireEvent.click(screen.getByRole('checkbox'));
   await flush(() => {
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
   });
   expect(screen.getByText('Đã hủy')).toBeTruthy();
@@ -432,7 +448,7 @@ it('recovers an unresolved creation with the same key after its hold expires', a
   fireEvent.click(screen.getByRole('checkbox'));
   await flush(() => {
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
   });
   const first = vi.mocked(props.api.createAppointment).mock.calls[0];
@@ -443,14 +459,14 @@ it('recovers an unresolved creation with the same key after its hold expires', a
   expect(screen.queryByRole('link', { name: 'Chọn lại khung giờ' })).toBeNull();
   await flush(() => {
     fireEvent.click(
-      screen.getByRole('button', { name: 'Thanh toán mô phỏng' }),
+      screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
     );
   });
   const calls = vi.mocked(props.api.createAppointment).mock.calls;
   expect(calls).toHaveLength(2);
   expect(calls[1][0]).toEqual(first[0]);
   expect(calls[1][1]).toBe(first[1]);
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
 });
 
 it('allows recovery after API replacement interrupts pending appointment creation', async () => {
@@ -488,16 +504,17 @@ it('allows recovery after API replacement interrupts pending appointment creatio
   expect(view.result.current.appointmentId).toBe('apt-1');
 });
 
-it('lets an unmatched old failure reach same-intent retry without switching an unresolved simulation to counter', async () => {
+it('lets an unmatched old failure reach same-intent retry without switching an unresolved stripe attempt to counter', async () => {
   const props = setup();
-  vi.mocked(props.billingApi.simulatePayment).mockRejectedValueOnce(
+  vi.mocked(props.billingApi.createStripeCheckoutSession).mockRejectedValueOnce(
     new TypeError('Response lost'),
   );
   const { result } = renderHook(() => useBookingPayment(props));
   await flush(() => {
     void result.current.pay();
   });
-  const first = vi.mocked(props.billingApi.simulatePayment).mock.calls[0];
+  const first = vi.mocked(props.billingApi.createStripeCheckoutSession).mock
+    .calls[0];
   vi.mocked(props.billingApi.getCharge).mockResolvedValue({
     charge,
     latestPayment: {
@@ -506,7 +523,7 @@ it('lets an unmatched old failure reach same-intent retry without switching an u
       transactionId: 'old-transaction',
       amountVnd: charge.amountVnd,
       state: 'FAILED',
-      method: 'SIMULATION',
+      method: 'STRIPE',
       paidAt: null,
     },
   });
@@ -518,21 +535,37 @@ it('lets an unmatched old failure reach same-intent retry without switching an u
     void result.current.useCounter();
   });
   expect(result.current.phase).toBe('ready');
-  expect(result.current.method).toBe('simulate');
+  expect(result.current.method).toBe('stripe');
   expect(result.current.hasUnresolvedIntent).toBe(true);
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
   await flush(() => {
     void result.current.pay();
   });
-  const calls = vi.mocked(props.billingApi.simulatePayment).mock.calls;
+  const calls = vi.mocked(props.billingApi.createStripeCheckoutSession).mock
+    .calls;
   expect(calls).toHaveLength(2);
   expect(calls[1][0]).toEqual(first[0]);
   expect(calls[1][1]).toBe(first[1]);
   expect(result.current.phase).toBe('processing');
 });
 
-it('keeps polling an accepted intent while the read still contains an older FAILED payment', async () => {
+it('keeps processing an in-flight checkout attempt while the read still contains an older FAILED payment', async () => {
   const props = setup();
+  let resolveCheckout!: (value: {
+    sessionId: string;
+    checkoutUrl: string;
+    chargeId: string;
+    amountVnd: number;
+    currency: string;
+  }) => void;
+  vi.mocked(
+    props.billingApi.createStripeCheckoutSession,
+  ).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveCheckout = resolve;
+      }),
+  );
   vi.mocked(props.billingApi.getCharge).mockResolvedValue({
     charge,
     latestPayment: {
@@ -541,7 +574,7 @@ it('keeps polling an accepted intent while the read still contains an older FAIL
       transactionId: 'old-transaction',
       amountVnd: charge.amountVnd,
       state: 'FAILED',
-      method: 'SIMULATION',
+      method: 'STRIPE',
       paidAt: null,
     },
   });
@@ -549,10 +582,18 @@ it('keeps polling an accepted intent while the read still contains an older FAIL
   await flush(() => {
     void result.current.pay();
   });
-  await tick();
   expect(result.current.phase).toBe('processing');
-  expect(props.billingApi.simulatePayment).toHaveBeenCalledTimes(1);
+  expect(props.billingApi.createStripeCheckoutSession).toHaveBeenCalledTimes(1);
   expect(result.current.hasUnresolvedIntent).toBe(true);
+  await act(async () =>
+    resolveCheckout({
+      sessionId: 'cs_test_1',
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1',
+      chargeId: 'charge-1',
+      amountVnd: 175000,
+      currency: 'vnd',
+    }),
+  );
 });
 
 it('reacquires a transiently unavailable lease before sending the billing POST', async () => {
@@ -569,7 +610,13 @@ it('reacquires a transiently unavailable lease before sending the billing POST',
       return Response.json({ data: { charge } });
     posts(url, init);
     return Response.json({
-      data: { requestId: 'req-1', paymentId: 'pay-1', state: 'PENDING' },
+      data: {
+        sessionId: 'cs_test_1',
+        checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1',
+        chargeId: 'charge-1',
+        amountVnd: 175000,
+        currency: 'vnd',
+      },
     });
   });
   const billingApi = createBillingApi(transport, lease);
@@ -591,12 +638,12 @@ it('reacquires a transiently unavailable lease before sending the billing POST',
   expect(lease).toHaveBeenLastCalledWith('BI-004');
   expect(posts).toHaveBeenCalledTimes(1);
   const [url, init] = posts.mock.calls[0];
-  expect(url).toBe('/api/v1/payments/simulate');
+  expect(url).toBe('/api/v1/payments/stripe/checkout-session');
   expect(new Headers(init.headers).get('X-Authorization-Lease')).toBe(
     'new-lease',
   );
   expect(new Headers(init.headers).get('Idempotency-Key')).toBe(saved.key);
-  expect(JSON.parse(init.body).transactionId).toBe(saved.transactionId);
+  expect(JSON.parse(init.body).chargeId).toBe('charge-1');
 });
 
 it('retries releasing the same hold before returning to the assisted reception screen', async () => {
@@ -672,10 +719,12 @@ it('blocks payment while releasing a hold and cancels that release on leaving th
   });
   expect(
     screen
-      .getByRole('button', { name: 'Thanh toán mô phỏng' })
+      .getByRole('button', { name: 'Thanh toán qua Stripe' })
       .matches(':disabled'),
   ).toBe(true);
-  fireEvent.click(screen.getByRole('button', { name: 'Thanh toán mô phỏng' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
+  );
   expect(props.api.createAppointment).not.toHaveBeenCalled();
   const signal = vi.mocked(props.api.releaseHold).mock.calls[0][2]!;
   view.unmount();

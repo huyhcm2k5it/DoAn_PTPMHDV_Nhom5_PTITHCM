@@ -26,7 +26,8 @@ export function withAuthRedirect(
     const response = await transport(url, init);
     if (
       response.status === 401 &&
-      !(await isExpiredAuthorizationLease(response))
+      !(await isExpiredAuthorizationLease(response)) &&
+      !init?.signal?.aborted
     )
       onUnauthorized();
     return response;
@@ -54,51 +55,64 @@ declare global {
 let currentAccessToken: string | null = null;
 let currentRefreshToken: string | null = null;
 let currentSession: WebSession | undefined = undefined;
+let rememberSession = false;
 
-// Khôi phục phiên từ sessionStorage khi F5/reload (không lưu mật khẩu hay OTP)
+// Chỉ lưu phiên qua lần đóng trình duyệt khi người dùng chọn ghi nhớ.
 if (typeof window !== 'undefined') {
-  try {
-    const savedAccess = window.sessionStorage.getItem('umc_access_token');
-    const savedRefresh = window.sessionStorage.getItem('umc_refresh_token');
-    const savedSession = window.sessionStorage.getItem('umc_session');
-    if (savedAccess && savedSession) {
-      currentAccessToken = savedAccess;
-      currentRefreshToken = savedRefresh;
-      currentSession = JSON.parse(savedSession);
-      if (currentSession) {
-        currentSession.lease = fetchAuthorizationLease;
+  for (const name of ['sessionStorage', 'localStorage'] as const) {
+    try {
+      const storage = window[name];
+      if (name === 'localStorage' && storage.getItem('umc_remember') !== 'true')
+        continue;
+      const savedAccess = storage.getItem('umc_access_token');
+      const savedSession = storage.getItem('umc_session');
+      if (savedAccess && savedSession) {
+        const session: WebSession | null = JSON.parse(savedSession);
+        if (!session) continue;
+        session.lease = fetchAuthorizationLease;
+        currentSession = session;
+        currentAccessToken = savedAccess;
+        currentRefreshToken = storage.getItem('umc_refresh_token');
+        rememberSession = name === 'localStorage';
+        break;
       }
+    } catch {
+      // Một nơi lưu bị chặn hoặc hỏng không ngăn thử nơi còn lại.
     }
-  } catch {
-    // Không chặn ứng dụng nếu sessionStorage bị hạn chế
   }
 }
 
-function syncStorage(rememberMe = true) {
+function syncStorage(rememberMe = rememberSession) {
+  rememberSession = rememberMe;
   if (typeof window === 'undefined') return;
-  try {
-    if (currentAccessToken && currentSession) {
-      window.sessionStorage.setItem('umc_access_token', currentAccessToken);
-      if (currentRefreshToken) {
-        window.sessionStorage.setItem('umc_refresh_token', currentRefreshToken);
+  for (const name of ['sessionStorage', 'localStorage'] as const) {
+    try {
+      const storage = window[name];
+      if (
+        !currentAccessToken ||
+        !currentSession ||
+        (name === 'localStorage') !== rememberSession
+      ) {
+        for (const key of [
+          'umc_access_token',
+          'umc_refresh_token',
+          'umc_session',
+          'umc_remember',
+        ])
+          storage.removeItem(key);
+        continue;
       }
+      storage.setItem('umc_access_token', currentAccessToken);
+      if (currentRefreshToken)
+        storage.setItem('umc_refresh_token', currentRefreshToken);
+      else storage.removeItem('umc_refresh_token');
       // Loại bỏ lease function trước khi serialize
       const { lease: _, ...serializableSession } = currentSession;
-      window.sessionStorage.setItem(
-        'umc_session',
-        JSON.stringify(serializableSession),
-      );
-      if (rememberMe) {
-        window.localStorage.setItem('umc_remember', 'true');
-      }
-    } else {
-      window.sessionStorage.removeItem('umc_access_token');
-      window.sessionStorage.removeItem('umc_refresh_token');
-      window.sessionStorage.removeItem('umc_session');
-      window.localStorage.removeItem('umc_remember');
+      storage.setItem('umc_session', JSON.stringify(serializableSession));
+      if (rememberSession) storage.setItem('umc_remember', 'true');
+    } catch {
+      // Không chặn phiên trong bộ nhớ khi browser storage bị hạn chế.
     }
-  } catch {
-    // Không làm gián đoạn luồng chính
   }
 }
 
@@ -111,6 +125,12 @@ export function clearAuthSession() {
   currentRefreshToken = null;
   currentSession = undefined;
   syncStorage(false);
+}
+
+/** Forget a session already revoked by Identity, without another HTTP logout. */
+export function endWebSession() {
+  clearAuthSession();
+  notifyListeners();
 }
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -324,8 +344,59 @@ export async function logoutUser(): Promise<void> {
     }
   }
 
-  clearAuthSession();
-  notifyListeners();
+  endWebSession();
+}
+
+/** IA-012 bumps tokenVersion, so reload both JWT and capabilities after editing our own account. */
+export async function refreshSessionPermissions(): Promise<void> {
+  const generation = authGeneration;
+  const userId = currentSession?.userId;
+  if (!userId) throw new Error('Vui lòng đăng nhập lại để cập nhật quyền.');
+  try {
+    const token = await refreshAccessToken();
+    if (generation !== authGeneration) return;
+    if (!token)
+      throw new Error('Không làm mới được phiên. Vui lòng đăng nhập lại.');
+    const response = await defaultTransport('/api/v1/auth/session');
+    const body = await response.json();
+    if (generation !== authGeneration) return;
+    const data = body?.data;
+    if (
+      !response.ok ||
+      data?.userId !== userId ||
+      data.actorType !== 'STAFF' ||
+      !Array.isArray(data.capabilities)
+    ) {
+      throw new Error(
+        'Không cập nhật được quyền hiện tại. Vui lòng đăng nhập lại.',
+      );
+    }
+    const capabilities = data.capabilities
+      .filter(
+        (c: unknown) =>
+          typeof c === 'string' ||
+          (!!c &&
+            typeof c === 'object' &&
+            typeof (c as { capability?: unknown }).capability === 'string' &&
+            (c as { enabled?: boolean }).enabled !== false),
+      )
+      .map((c: string | { capability: string }) =>
+        typeof c === 'string' ? c : c.capability,
+      );
+    authGeneration++;
+    currentSession = {
+      userId,
+      actorType: 'STAFF',
+      capabilities,
+      tokenVersion: data.tokenVersion,
+      lease: fetchAuthorizationLease,
+    };
+    syncStorage();
+    notifyListeners();
+  } catch (error) {
+    if (generation === authGeneration) notifyUnauthorized();
+    throw error;
+  }
 }
 
 /**

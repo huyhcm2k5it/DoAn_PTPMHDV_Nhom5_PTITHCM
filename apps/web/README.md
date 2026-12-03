@@ -15,7 +15,7 @@ Tài liệu có kiểm kê tên **đủ 138 PDF** (gồm 21 biến thể thông 
 | **Hưng** | Identity, Billing, Notification | 01; Billing trong 04; 09 thu/hoàn/biên nhận; 12.03 quyền, 12.04 audit, phần Billing của 12.05 báo cáo; thông báo; JWT/lease/refresh/transport | `src/features/identity/`, `billing/`, `notification/`; `src/app/runtime.ts`, `src/shared/api/`       |
 
 - **05.06/05.07 giữ trang riêng** như ZIP: `/patient/lab-results`, `/patient/medical-records`. Quân thêm tab/nút từ lịch khám và giữ hồ sơ/ngữ cảnh; Huy hoàn thiện nội dung. Không chép Clinical/Diagnostic vào Appointment.
-- **04 giữ route review hiện có**: Quân bàn giao hold/Appointment, Hưng ghép Billing. Chưa có FE Billing adapter đầy đủ; không coi tạo lịch là đã thanh toán.
+- **04 giữ route review hiện có**: Quân bàn giao hold/Appointment, Hưng ghép Billing. Đã có adapter và luồng thanh toán; không coi tạo lịch là đã thanh toán.
 - **12 chia theo service**: Quân điều phối khung và ca, Huy giá, Hưng quyền/audit/số thu hoàn; các KPI thiếu API phải ghi rõ chờ nguồn.
 - **Thông báo đã đọc làm một lần dùng chung**: Hưng cung cấp component/API, Quân gắn shell. Không sao chép từng page theo biến thể PDF.
 
@@ -23,7 +23,21 @@ Tài liệu có kiểm kê tên **đủ 138 PDF** (gồm 21 biến thể thông 
 
 Có các feature Patient/Appointment/Pharmacy, Catalog/Clinical/Diagnostic và page tài khoản Identity. Hai trang Huy đọc kết quả/toa theo hồ sơ đã có adapter, Develop đã có tab/nút và AppointmentRecords của Quân để ghép theo lịch; trang riêng Huy hiển thị theo hồ sơ, giữ patientId qua ba tab và đường quay lại.
 
-Thu ngân `/staff/cashier` hiện còn khung tĩnh; Billing đã có api.ts/types.ts và phần thanh toán ở BookingReview; Notification chưa có FE component. Các page quản trị quyền/audit/Billing report chưa có. Huy đã bổ sung trang `/staff/prices`, API CA-007 đọc lịch sử giá và lease CA-004 khi tạo giá, không thay schema DB. Tài liệu phân công giao rõ Q-01–Q-08, H-01–H-07, U-01–U-09 và B-01–B-08 để xử lý các phần này.
+Hưng đã có thanh toán, thu ngân/hoàn tiền tại `/staff/cashier` và thông báo dùng chung. Ba màn STAFF[ADMIN] đã được ghép: `/staff/permissions` (IA-011/012), `/staff/audit` (IA-013, chỉ Identity), `/staff/reports` (BI-010 + AP-019, giữ asOf từng nguồn). Test mô phỏng không thay nghiệm thu backend online hoặc đối chiếu ảnh Figma. Huy đã bổ sung trang `/staff/prices`, API CA-007 đọc lịch sử giá và lease CA-004 khi tạo giá, không thay schema DB.
+
+Luồng tài khoản của Hưng đã có gửi lại OTP REGISTER/RESET dùng chung, khôi phục
+hai bước (xác thực mã rồi nhập/xác nhận mật khẩu mới), menu tài khoản và
+`/account/password`. Đổi mật khẩu thành công xóa phiên và về đăng nhập; phản hồi
+cũ bị bỏ qua khi rời màn/đổi tài khoản. Thu ngân có in biên nhận đã đối chiếu với
+khoản thu/giao dịch/số tiền server. Chi tiết tại [Identity](src/features/identity/README.md)
+và [Billing](src/features/billing/README.md); kiểm thử ghi dùng mock, nghiệm thu
+OTP/mật khẩu/thanh toán online bằng tài khoản kiểm thử là bước riêng.
+
+Tổng quan `/staff/summary` đã ghép cùng header/menu quản trị và guard STAFF[ADMIN].
+Các ngày trong biểu đồ tuần tải độc lập; tổng quan và báo cáo giữ ngày qua query
+`date`. AP-019/BI-010 kiểm định dạng số liệu trước khi hiển thị. Phạm vi đợt
+hoàn thiện là frontend theo API hiện có: KPI công suất/chờ LAB và audit xuyên
+service vẫn chờ nguồn backend, có ghi rõ trên giao diện.
 
 Thứ tự làm: (1) chốt session/props/route/nguồn API; (2) hồ sơ → đặt lịch → thanh toán → 05 và hai trang Huy; (3) tiếp nhận → khám → LAB → ký → thuốc/hoàn; (4) quản trị/thông báo và đối chiếu đủ PDF. Mỗi owner tiếp tục sửa phần đã có, không dựng lại ứng dụng.
 
@@ -67,3 +81,5 @@ Sau đó đối chiếu luồng đi/về, refresh/deep link, đổi hồ sơ/tà
 `tests/fixtures/huy-demo.json` chỉ là fixture kiểm thử. Không fallback fixture thành dữ liệu online khi request lỗi. Không commit env thật, private PEM, token hay log có bí mật. Chạy test mô phỏng/build thành công chưa chứng minh DB/JWT/message liên service đã thông suốt.
 
 Sau cập nhật phân công đã thực hiện code phần Huy, chạy kiểm tra tự động phù hợp; chưa chạy E2E online hoặc ghi/migrate dữ liệu Neon. Runtime Catalog/Clinical đã gỡ seed demo; fixture chỉ dành cho test, không được đưa vào binary. Xem [Clinical](src/features/clinical/README.md), [Diagnostic](src/features/diagnostic/README.md), [shell](src/app/README.md), [shared API](src/shared/api/README.md), [HTTP contracts](../../contracts/http/README.md) và [phân công đầy đủ](PHAN_CONG_VA_QUY_DINH_FRONTEND.md).
+
+Đối chiếu Figma phần Hưng ngày 03/12/2026: xem [bảng đối chiếu và giới hạn nghiệm thu](../../docs/ban-giao-hqh-care/hung-figma-check.md).

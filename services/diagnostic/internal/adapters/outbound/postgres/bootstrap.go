@@ -18,6 +18,7 @@ type CatalogSnapshotEntry struct {
 	EntityVersion int             `json:"entityVersion"`
 	Mode          string          `json:"mode"`
 	FullSnapshot  json.RawMessage `json:"fullSnapshot"`
+	EffectiveAt   *time.Time      `json:"effectiveAt,omitempty"`
 }
 
 type CatalogSnapshotImport struct {
@@ -148,9 +149,6 @@ func (p *Probe) ImportCatalogSnapshot(ctx context.Context, snapshot CatalogSnaps
 					return err
 				}
 			case "PRICE_VERSION":
-				if item.Mode == "TOMBSTONE" {
-					continue
-				}
 				var price catalogPriceSnapshot
 				if json.Unmarshal(item.FullSnapshot, &price) != nil {
 					return domain.Fail("VALIDATION_ERROR", "Invalid price snapshot")
@@ -158,10 +156,18 @@ func (p *Probe) ImportCatalogSnapshot(ctx context.Context, snapshot CatalogSnaps
 				if price.ItemType != "LAB" {
 					continue
 				}
-				if !domain.ValidID(price.ItemID) || domain.ID(price.PriceVersionID) != domain.ID(item.EntityID) || price.Revision != item.EntityVersion || price.AmountVND < 0 || price.EffectiveFrom.IsZero() {
+				if !domain.ValidID(price.ItemID) || domain.ID(price.PriceVersionID) != domain.ID(item.EntityID) || price.Revision < 1 || price.Revision > item.EntityVersion || (item.Mode == "UPSERT" && price.Revision != item.EntityVersion) || price.AmountVND < 0 || price.EffectiveFrom.IsZero() {
 					return domain.Fail("VALIDATION_ERROR", "Invalid LAB price snapshot")
 				}
 				priceHistory[domain.ID(price.ItemID)] = append(priceHistory[domain.ID(price.ItemID)], price)
+				if item.Mode == "TOMBSTONE" {
+					if item.EffectiveAt == nil || item.EffectiveAt.IsZero() {
+						return domain.Fail("VALIDATION_ERROR", "Price withdrawal time required")
+					}
+					if err = t.Put(ctx, "price_withdrawals", domain.ID(item.EntityID), *item.EffectiveAt); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		for itemID, history := range priceHistory {

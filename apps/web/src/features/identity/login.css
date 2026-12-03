@@ -501,78 +501,38 @@
   cursor: not-allowed;
 }
 
-.otp-input {
-  position: relative;
-  width: 100%;
-}
-
-.otp-input-real {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: text;
-}
-
-.otp-boxes {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.otp-box {
-  display: flex;
+.login-success-link {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  height: 48px;
-  border: 1px solid #dce4eb;
-  border-radius: 7px;
-  background: #fff;
-  color: #1b324d;
-  font-size: 20px;
-  font-weight: 600;
+  padding: 12px 20px;
+  text-decoration: none;
+  text-align: center;
 }
 
-.otp-input:focus-within .otp-box {
-  border-color: #0875a7;
+.login-field .otp-input {
+  letter-spacing: 0.5em;
+  font-variant-numeric: tabular-nums;
 }
 
-.otp-input:focus-within .otp-boxes {
-  outline: 3px solid rgb(8 117 167 / 15%);
-  outline-offset: 3px;
-  border-radius: 7px;
+.login-field input[aria-invalid='true'] {
+  border-color: #a22d2d;
 }
 
 .otp-hint {
-  color: #718195;
+  display: block;
+  margin-top: 8px;
+  color: #536f83;
   font-size: 12px;
 }
 
-.otp-box {
-  position: relative;
+.otp-resend {
+  margin: 12px 0;
 }
 
-.otp-input:focus-within .otp-box-next::after {
-  width: 2px;
-  height: 24px;
-  border-radius: 1px;
-  background: #0875a7;
-  content: '';
-  animation: otp-caret-blink 1s step-end infinite;
-}
-
-@keyframes otp-caret-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .otp-input:focus-within .otp-box-next::after {
-    animation: none;
-  }
+.login-register:has(> a + a) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
 }

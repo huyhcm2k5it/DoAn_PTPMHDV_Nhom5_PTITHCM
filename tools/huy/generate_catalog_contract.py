@@ -24,15 +24,17 @@ price_ref = {"oneOf": [ref("Price"), {"type": "null"}]}
 schemas = {
     "Department": obj({"id": uuid, "code": string, "name": string, "status": status}),
     "Doctor": obj({"id": uuid, "departmentId": uuid, "displayName": string, "status": status}),
-    "PriceInput": obj(price_input, price_required),
+    "PriceInput": obj({**price_input}, price_required),
     "Price": obj({"priceVersionId": uuid, "revision": {"type": "integer", "minimum": 1}, **price_input}, ["priceVersionId", "revision", *price_required]),
     "PriceResult": obj({"priceVersionId": uuid, "revision": {"type": "integer", "minimum": 1}, "effectiveFrom": stamp}),
     "MedicalService": obj({"id": uuid, "departmentId": uuid, "code": string, "name": string, "status": status, "price": price_ref}),
     "Medicine": obj({"id": uuid, "code": string, "name": string, "unit": string, "strength": string, "form": string, "status": status, "price": price_ref}, ["id", "code", "name", "unit", "status", "price"]),
     "LabTest": obj({"id": uuid, "code": string, "name": string, "specimenType": string, "unit": string, "referenceRange": string, "revision": {"type": "integer", "minimum": 1}, "status": status, "price": price_ref}, ["id", "code", "name", "specimenType", "revision", "status", "price"]),
     "Meta": obj({"correlationId": {"type": "string", "minLength": 1, "maxLength": 100}}),
-    "Error": obj({"error": obj({"code": {"type": "string", "enum": ["VALIDATION_ERROR", "UNAUTHENTICATED", "AUTHZ_LEASE_EXPIRED", "FORBIDDEN", "OVERLAPPING_PRICE_PERIOD", "IDEMPOTENCY_CONFLICT", "SERVICE_UNAVAILABLE", "NOT_FOUND", "METHOD_NOT_ALLOWED"]}, "message": string}), "meta": ref("Meta")}),
+    "Error": obj({"error": obj({"code": {"type": "string", "enum": ["VALIDATION_ERROR", "UNAUTHENTICATED", "AUTHZ_LEASE_EXPIRED", "FORBIDDEN", "OVERLAPPING_PRICE_PERIOD", "IDEMPOTENCY_CONFLICT", "PRICE_VERSION_CONFLICT", "SERVICE_UNAVAILABLE", "NOT_FOUND", "METHOD_NOT_ALLOWED"]}, "message": string}), "meta": ref("Meta")}),
 }
+schemas["PriceInput"]["properties"]["replacesPriceVersionId"] = {**uuid, "description": "Explicit source version to replace. Omit effectiveTo; successor inherits source end."}
+schemas["PriceInput"]["allOf"] = [{"if": {"required": ["replacesPriceVersionId"]}, "then": {"not": {"required": ["effectiveTo"]}}}]
 
 def envelope(schema):
     return obj({"data": schema, "meta": ref("Meta")})
@@ -59,7 +61,7 @@ def operation(code, summary, response, description, params=None, protected=False
         errors.update({401: "UNAUTHENTICATED: Missing, invalid or expired bearer", 403: "FORBIDDEN: Insufficient current permission or authorization lease"})
     if create:
         errors[401] = "UNAUTHENTICATED, AUTHZ_LEASE_EXPIRED: Missing, invalid or expired bearer or lease"
-        errors[409] = "OVERLAPPING_PRICE_PERIOD or IDEMPOTENCY_CONFLICT"
+        errors[409] = "OVERLAPPING_PRICE_PERIOD or IDEMPOTENCY_CONFLICT; PRICE_VERSION_CONFLICT when the explicitly selected source has changed or does not cover the change time."
     responses = {str(k): {"description": v, "headers": headers, "content": {"application/json": {"schema": ref("Error")}}} for k, v in errors.items()}
     responses["201" if create else "200"] = {"description": "Created (also on an idempotent replay)" if create else "Success", "headers": headers, "content": {"application/json": {"schema": ref(response)}}}
     result = {"operationId": code, "summary": summary, "description": description, "tags": ["Catalog"], "parameters": [correlation, *([parameter("X-Authorization-Lease", string, "header", True)] if create else []), *(params or [])], "security": [{"bearerAuth": [], **({"authorizationLease": []} if create else {})}] if protected else [], "responses": responses}
@@ -78,6 +80,14 @@ paths = {
     "/api/v1/catalog/lab-tests": {"get": operation("CA_006", "List laboratory test catalog", "LabTestsResponse", "DOCTOR or STAFF with LAB_TECH/LAB_REVIEW/ADMIN, verified against current local access projection. data is an array.", search, True)},
 }
 schemas["PriceVersion"] = obj({"priceVersionId":uuid,"revision":{"type":"integer","minimum":1},**price_input,"itemCode":string,"itemName":string,"createdBy":uuid},["priceVersionId","revision",*price_required,"itemCode","itemName","createdBy"])
+schemas["PriceVersion"]["properties"].update({
+    "withdrawnAt": {**stamp, "type": ["string", "null"]},
+    "replacedBy": string,
+    "withdrawnBy": string,
+    "withdrawalRecordedAt": {**stamp, "type": ["string", "null"]},
+})
+paths["/api/v1/prices"]["post"]["summary"] = "Create a future price or explicitly replace a selected price"
+paths["/api/v1/prices"]["post"]["description"] += " Optional replacesPriceVersionId explicitly withdraws that immutable snapshot at effectiveFrom, then creates its successor atomically. effectiveFrom must be strictly inside its remaining interval; effectiveTo must be omitted and is inherited. Original amount/from/to/creator are never changed. One-time withdrawal metadata records successor, actor and recorded time. Withdrawal TOMBSTONE and successor UPSERT are committed in the same transaction; no automatic replacement for ordinary creates. A concurrent/stale source returns 409 PRICE_VERSION_CONFLICT."
 schemas["PriceHistoryResponse"] = envelope(obj({"items":array(ref("PriceVersion")),"total":{"type":"integer","minimum":0}}))
 paths["/api/v1/prices"]["get"] = operation("CA_007","Read immutable price history","PriceHistoryResponse","STAFF ADMIN only; current access projection checked on every read. Includes past, current and future versions. Read-only; no lease required. Stable ordering by effectiveFrom descending, itemType/itemId, revision descending and ID.",[
  parameter("itemType",{"type":"string","enum":["EXAM","LAB","MEDICINE"]}),parameter("itemId",uuid),parameter("page",{"type":"integer","minimum":1,"maximum":1000000,"default":1}),parameter("limit",{"type":"integer","minimum":1,"maximum":100,"default":20})],True)

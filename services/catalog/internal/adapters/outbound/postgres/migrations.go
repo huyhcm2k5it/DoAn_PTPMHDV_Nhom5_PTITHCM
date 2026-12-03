@@ -18,6 +18,7 @@ var catalogMigrations = [...]struct {
 	{4, "000004_catalog_erd_alignment.up.sql"},
 	{5, "000005_broker_delivery.up.sql"},
 	{6, "000006_outbox_stream_order.up.sql"},
+	{7, "000007_price_replacement.up.sql"},
 }
 
 func (s *Store) Ready(ctx context.Context) error {

@@ -2,16 +2,18 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AuthIntro } from './AuthIntro';
+import { AuthIntro, AuthLanguage, AuthSecurity } from './AuthIntro';
+import { useAuthCommand } from './useAuthCommand';
 import './login.css';
 
 export function RegisterPage() {
+  const command = useAuthCommand();
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = command.pending;
   const navigate = useNavigate();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -45,18 +47,14 @@ export function RegisterPage() {
     }
 
     setError('');
-    setIsSubmitting(true);
     try {
-      const response = await fetch('/api/v1/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: normalizedPhone,
-          email: normalizedEmail,
-          password,
-        }),
+      const outcome = await command.send('/api/v1/auth/register', {
+        phone: normalizedPhone,
+        email: normalizedEmail,
+        password,
       });
-      const result = await response.json();
+      if (!outcome) return;
+      const { response, result } = outcome;
       if (result?.error?.code === 'PHONE_ALREADY_REGISTERED') {
         setError('Số điện thoại này đã được đăng ký.');
         return;
@@ -77,8 +75,6 @@ export function RegisterPage() {
       });
     } catch {
       setError('Chưa thể gửi mã xác thực. Vui lòng thử lại sau.');
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -87,6 +83,7 @@ export function RegisterPage() {
       <AuthIntro />
 
       <section className="login-form-panel">
+        <AuthLanguage />
         <div className="login-form-wrapper">
           <h2>Đăng ký tài khoản</h2>
 
@@ -201,10 +198,7 @@ export function RegisterPage() {
             </Link>
           </div>
 
-          <div className="login-security">
-            <strong>Thông tin của bạn luôn được bảo mật</strong>
-            <span>Kết nối an toàn · Quyền riêng tư được ưu tiên</span>
-          </div>
+          <AuthSecurity />
         </div>
       </section>
     </main>

@@ -311,8 +311,8 @@
     "/api/v1/prices": {
       "post": {
         "operationId": "CA_004",
-        "summary": "Create an immutable future price version",
-        "description": "STAFF with ADMIN in verified JWT and current access projection; requires an RS256 authorization lease for action CA-004, at most 30 seconds. effectiveFrom >= server now + 5 minutes; periods are half-open [from,to), missing/null to is unbounded; no automatic closing of old prices. Price, idempotency response, sequence and outbox insert commit atomically. Same actor/key + canonical body replays original 201, including after effectiveFrom; changed body is 409. Int64 VND; browser form restricts writes to safe integers. Maximum body 64 KiB. Unknown JSON fields are rejected.",
+        "summary": "Create a future price or explicitly replace a selected price",
+        "description": "STAFF with ADMIN in verified JWT and current access projection; requires an RS256 authorization lease for action CA-004, at most 30 seconds. effectiveFrom >= server now + 5 minutes; periods are half-open [from,to), missing/null to is unbounded; no automatic closing of old prices. Price, idempotency response, sequence and outbox insert commit atomically. Same actor/key + canonical body replays original 201, including after effectiveFrom; changed body is 409. Int64 VND; browser form restricts writes to safe integers. Maximum body 64 KiB. Unknown JSON fields are rejected. Optional replacesPriceVersionId explicitly withdraws that immutable snapshot at effectiveFrom, then creates its successor atomically. effectiveFrom must be strictly inside its remaining interval; effectiveTo must be omitted and is inherited. Original amount/from/to/creator are never changed. One-time withdrawal metadata records successor, actor and recorded time. Withdrawal TOMBSTONE and successor UPSERT are committed in the same transaction; no automatic replacement for ordinary creates. A concurrent/stale source returns 409 PRICE_VERSION_CONFLICT.",
         "tags": [
           "Catalog"
         ],
@@ -427,7 +427,7 @@
             }
           },
           "409": {
-            "description": "OVERLAPPING_PRICE_PERIOD or IDEMPOTENCY_CONFLICT",
+            "description": "OVERLAPPING_PRICE_PERIOD or IDEMPOTENCY_CONFLICT; PRICE_VERSION_CONFLICT when the explicitly selected source has changed or does not cover the change time.",
             "headers": {
               "X-Correlation-ID": {
                 "description": "Correlation ID for this response",
@@ -1154,6 +1154,11 @@
             "format": "date-time",
             "pattern": "T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
+          },
+          "replacesPriceVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Explicit source version to replace. Omit effectiveTo; successor inherits source end."
           }
         },
         "required": [
@@ -1162,7 +1167,23 @@
           "amountVnd",
           "effectiveFrom"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "replacesPriceVersionId"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "effectiveTo"
+                ]
+              }
+            }
+          }
+        ]
       },
       "Price": {
         "type": "object",
@@ -1421,6 +1442,7 @@
                   "FORBIDDEN",
                   "OVERLAPPING_PRICE_PERIOD",
                   "IDEMPOTENCY_CONFLICT",
+                  "PRICE_VERSION_CONFLICT",
                   "SERVICE_UNAVAILABLE",
                   "NOT_FOUND",
                   "METHOD_NOT_ALLOWED"
@@ -1642,6 +1664,26 @@
           "createdBy": {
             "type": "string",
             "format": "uuid"
+          },
+          "withdrawnAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "replacedBy": {
+            "type": "string"
+          },
+          "withdrawnBy": {
+            "type": "string"
+          },
+          "withdrawalRecordedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "required": [

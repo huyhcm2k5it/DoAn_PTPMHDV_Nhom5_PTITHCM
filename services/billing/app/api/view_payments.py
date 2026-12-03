@@ -72,7 +72,8 @@ def require_idempotency_key(request):
 
 
 def settle_payment(
-    request, charge_uuid, transaction_id, method, idempotency_key, scope, payload, request_id
+    request, charge_uuid, transaction_id, method, idempotency_key, scope, payload, request_id,
+    check_principal=True,
 ):
     """Tạo saga + payment PENDING trong một transaction, kèm bản ghi idempotency.
 
@@ -92,7 +93,7 @@ def settle_payment(
                     "meta": {"correlationId": correlation_id}
                 }, status=404)
 
-            if not can_read_patient_resource(request.principal, charge.patient_id):
+            if check_principal and not can_read_patient_resource(request.principal, charge.patient_id):
                 return None, patient_scope_error(request)
             # Kiểm tra lại sau khi đã giữ khóa dòng charge để chặn hai request song song
             data, conflict = idempotency.replay(scope, idempotency_key, payload)

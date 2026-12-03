@@ -47,6 +47,9 @@ type Changed struct {
 	OccurredAt    time.Time
 	Price         domain.Price
 	Sequence      int64
+	Mode          string
+	EffectiveAt   time.Time
+	EntityVersion int
 }
 type Outgoing struct {
 	MessageID  string
@@ -88,6 +91,7 @@ type PriceTx interface {
 	Overlap(context.Context, domain.PriceInput) (bool, error)
 	NextRevision(context.Context, string, string) (int, error)
 	InsertPrice(context.Context, domain.Price) error
+	WithdrawPrice(context.Context, domain.PriceInput, string) (domain.Price, error)
 	SaveReplay(context.Context, string, string, string, domain.PriceResult) error
 	NextSequence(context.Context) (int64, error)
 	AppendChanged(context.Context, Changed) error

@@ -226,6 +226,16 @@ func (s *Service) CreatePrice(ctx context.Context, p domain.Principal, key strin
 		if e = input.Validate(s.clock.Now()); e != nil {
 			return e
 		}
+		priceID := domain.NewID()
+		var previous *domain.Price
+		if input.ReplacesPriceVersionID != "" {
+			old, withdrawErr := tx.WithdrawPrice(ctx, input, priceID)
+			if withdrawErr != nil {
+				return withdrawErr
+			}
+			previous = &old
+			input.EffectiveTo = old.EffectiveTo
+		}
 		overlap, e := tx.Overlap(ctx, input)
 		if e != nil {
 			return e
@@ -237,9 +247,20 @@ func (s *Service) CreatePrice(ctx context.Context, p domain.Principal, key strin
 		if e != nil {
 			return e
 		}
-		price := domain.Price{PriceVersionID: domain.NewID(), Revision: revision, PriceInput: input}
+		snapshot := input
+		snapshot.ReplacesPriceVersionID = ""
+		price := domain.Price{PriceVersionID: priceID, Revision: revision, PriceInput: snapshot}
 		if e = tx.InsertPrice(ctx, price); e != nil {
 			return e
+		}
+		if previous != nil {
+			sequence, seqErr := tx.NextSequence(ctx)
+			if seqErr != nil {
+				return seqErr
+			}
+			if e = tx.AppendChanged(ctx, ports.Changed{MessageID: domain.NewID(), CorrelationID: meta.CorrelationID, RequestID: meta.RequestID, OccurredAt: now, Price: *previous, Sequence: sequence, Mode: "TOMBSTONE", EffectiveAt: price.EffectiveFrom, EntityVersion: revision}); e != nil {
+				return e
+			}
 		}
 		sequence, e := tx.NextSequence(ctx)
 		if e != nil {
