@@ -19,7 +19,10 @@
       "const": 1
     },
     "producer": {
-      "enum": ["catalog", "Catalog"]
+      "enum": [
+        "catalog",
+        "Catalog"
+      ]
     },
     "aggregateId": {
       "type": "string",
@@ -83,7 +86,11 @@
           "maximum": 9223372036854775807
         },
         "mode": {
-          "enum": ["UPSERT", "TOMBSTONE", "CHECKPOINT"]
+          "enum": [
+            "UPSERT",
+            "TOMBSTONE",
+            "CHECKPOINT"
+          ]
         }
       },
       "required": [
@@ -117,7 +124,10 @@
           "if": {
             "properties": {
               "mode": {
-                "enum": ["UPSERT", "TOMBSTONE"]
+                "enum": [
+                  "UPSERT",
+                  "TOMBSTONE"
+                ]
               }
             }
           },

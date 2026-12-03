@@ -22,7 +22,9 @@
         "operationId": "CA_001",
         "summary": "List active departments",
         "description": "Public; stable ordering by name/id.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -99,7 +101,9 @@
         "operationId": "CA_002",
         "summary": "List active doctors",
         "description": "Public. Uses Catalog doctorId; never returns Identity user IDs. No name search parameter in the baseline.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -210,7 +214,9 @@
         "operationId": "CA_003",
         "summary": "List medical services with price effective at a time",
         "description": "Public. Default at is server now. Price is null when unavailable. Displayed price is not a Billing quote.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -307,7 +313,9 @@
         "operationId": "CA_004",
         "summary": "Create a future price or explicitly replace a selected price",
         "description": "STAFF with ADMIN in verified JWT and current access projection; requires an RS256 authorization lease for action CA-004, at most 30 seconds. effectiveFrom >= server now + 5 minutes; periods are half-open [from,to), missing/null to is unbounded; no automatic closing of old prices. Price, idempotency response, sequence and outbox insert commit atomically. Same actor/key + canonical body replays original 201, including after effectiveFrom; changed body is 409. Int64 VND; browser form restricts writes to safe integers. Maximum body 64 KiB. Unknown JSON fields are rejected. Optional replacesPriceVersionId explicitly withdraws that immutable snapshot at effectiveFrom, then creates its successor atomically. effectiveFrom must be strictly inside its remaining interval; effectiveTo must be omitted and is inherited. Original amount/from/to/creator are never changed. One-time withdrawal metadata records successor, actor and recorded time. Withdrawal TOMBSTONE and successor UPSERT are committed in the same transaction; no automatic replacement for ordinary creates. A concurrent/stale source returns 409 PRICE_VERSION_CONFLICT.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -484,7 +492,9 @@
         "operationId": "CA_007",
         "summary": "Read immutable price history",
         "description": "STAFF ADMIN only; current access projection checked on every read. Includes past, current and future versions. Read-only; no lease required. Stable ordering by effectiveFrom descending, itemType/itemId, revision descending and ID.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -502,7 +512,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["EXAM", "LAB", "MEDICINE"]
+              "enum": [
+                "EXAM",
+                "LAB",
+                "MEDICINE"
+              ]
             },
             "description": ""
           },
@@ -645,7 +659,9 @@
         "operationId": "CA_005",
         "summary": "List medicine catalog",
         "description": "DOCTOR or STAFF with PHARMACY/ADMIN, verified against current local access projection. No inventory/stock fields. data is an array.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -673,7 +689,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["ACTIVE", "INACTIVE"]
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ]
             },
             "description": "Defaults to ACTIVE"
           }
@@ -782,7 +801,9 @@
         "operationId": "CA_006",
         "summary": "List laboratory test catalog",
         "description": "DOCTOR or STAFF with LAB_TECH/LAB_REVIEW/ADMIN, verified against current local access projection. data is an array.",
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "parameters": [
           {
             "name": "X-Correlation-ID",
@@ -810,7 +831,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["ACTIVE", "INACTIVE"]
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ]
             },
             "description": "Defaults to ACTIVE"
           }
@@ -932,10 +956,18 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "INACTIVE"]
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
           }
         },
-        "required": ["id", "code", "name", "status"],
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status"
+        ],
         "additionalProperties": false
       },
       "Doctor": {
@@ -954,10 +986,18 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "INACTIVE"]
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
           }
         },
-        "required": ["id", "departmentId", "displayName", "status"],
+        "required": [
+          "id",
+          "departmentId",
+          "displayName",
+          "status"
+        ],
         "additionalProperties": false
       },
       "PriceInput": {
@@ -965,7 +1005,11 @@
         "properties": {
           "itemType": {
             "type": "string",
-            "enum": ["EXAM", "LAB", "MEDICINE"]
+            "enum": [
+              "EXAM",
+              "LAB",
+              "MEDICINE"
+            ]
           },
           "itemId": {
             "type": "string",
@@ -984,7 +1028,10 @@
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
           },
           "effectiveTo": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "pattern": "T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
@@ -995,16 +1042,25 @@
             "description": "Explicit source version to replace. Omit effectiveTo; successor inherits source end."
           }
         },
-        "required": ["itemType", "itemId", "amountVnd", "effectiveFrom"],
+        "required": [
+          "itemType",
+          "itemId",
+          "amountVnd",
+          "effectiveFrom"
+        ],
         "additionalProperties": false,
         "allOf": [
           {
             "if": {
-              "required": ["replacesPriceVersionId"]
+              "required": [
+                "replacesPriceVersionId"
+              ]
             },
             "then": {
               "not": {
-                "required": ["effectiveTo"]
+                "required": [
+                  "effectiveTo"
+                ]
               }
             }
           }
@@ -1023,7 +1079,11 @@
           },
           "itemType": {
             "type": "string",
-            "enum": ["EXAM", "LAB", "MEDICINE"]
+            "enum": [
+              "EXAM",
+              "LAB",
+              "MEDICINE"
+            ]
           },
           "itemId": {
             "type": "string",
@@ -1042,7 +1102,10 @@
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
           },
           "effectiveTo": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "pattern": "T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
@@ -1074,7 +1137,11 @@
             "format": "date-time"
           }
         },
-        "required": ["priceVersionId", "revision", "effectiveFrom"],
+        "required": [
+          "priceVersionId",
+          "revision",
+          "effectiveFrom"
+        ],
         "additionalProperties": false
       },
       "MedicalService": {
@@ -1096,7 +1163,10 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "INACTIVE"]
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
           },
           "price": {
             "oneOf": [
@@ -1109,7 +1179,14 @@
             ]
           }
         },
-        "required": ["id", "departmentId", "code", "name", "status", "price"],
+        "required": [
+          "id",
+          "departmentId",
+          "code",
+          "name",
+          "status",
+          "price"
+        ],
         "additionalProperties": false
       },
       "Medicine": {
@@ -1136,7 +1213,10 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "INACTIVE"]
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
           },
           "price": {
             "oneOf": [
@@ -1149,7 +1229,14 @@
             ]
           }
         },
-        "required": ["id", "code", "name", "unit", "status", "price"],
+        "required": [
+          "id",
+          "code",
+          "name",
+          "unit",
+          "status",
+          "price"
+        ],
         "additionalProperties": false
       },
       "LabTest": {
@@ -1180,7 +1267,10 @@
           },
           "status": {
             "type": "string",
-            "enum": ["ACTIVE", "INACTIVE"]
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ]
           },
           "price": {
             "oneOf": [
@@ -1193,7 +1283,15 @@
             ]
           }
         },
-        "required": ["id", "code", "name", "specimenType", "revision", "status", "price"],
+        "required": [
+          "id",
+          "code",
+          "name",
+          "specimenType",
+          "revision",
+          "status",
+          "price"
+        ],
         "additionalProperties": false
       },
       "Meta": {
@@ -1205,7 +1303,9 @@
             "maxLength": 100
           }
         },
-        "required": ["correlationId"],
+        "required": [
+          "correlationId"
+        ],
         "additionalProperties": false
       },
       "Error": {
@@ -1223,6 +1323,7 @@
                   "FORBIDDEN",
                   "OVERLAPPING_PRICE_PERIOD",
                   "IDEMPOTENCY_CONFLICT",
+                  "PRICE_VERSION_CONFLICT",
                   "SERVICE_UNAVAILABLE",
                   "NOT_FOUND",
                   "METHOD_NOT_ALLOWED"
@@ -1232,14 +1333,20 @@
                 "type": "string"
               }
             },
-            "required": ["code", "message"],
+            "required": [
+              "code",
+              "message"
+            ],
             "additionalProperties": false
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["error", "meta"],
+        "required": [
+          "error",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "DepartmentsResponse": {
@@ -1255,14 +1362,19 @@
                 }
               }
             },
-            "required": ["items"],
+            "required": [
+              "items"
+            ],
             "additionalProperties": false
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "DoctorsResponse": {
@@ -1282,14 +1394,20 @@
                 "minimum": 0
               }
             },
-            "required": ["items", "total"],
+            "required": [
+              "items",
+              "total"
+            ],
             "additionalProperties": false
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "ServicesResponse": {
@@ -1305,14 +1423,19 @@
                 }
               }
             },
-            "required": ["items"],
+            "required": [
+              "items"
+            ],
             "additionalProperties": false
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "MedicinesResponse": {
@@ -1328,7 +1451,10 @@
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "LabTestsResponse": {
@@ -1344,7 +1470,10 @@
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "PriceResponse": {
@@ -1357,7 +1486,10 @@
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       },
       "PriceVersion": {
@@ -1373,7 +1505,11 @@
           },
           "itemType": {
             "type": "string",
-            "enum": ["EXAM", "LAB", "MEDICINE"]
+            "enum": [
+              "EXAM",
+              "LAB",
+              "MEDICINE"
+            ]
           },
           "itemId": {
             "type": "string",
@@ -1392,7 +1528,10 @@
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
           },
           "effectiveTo": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "pattern": "T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|[+-]\\d{2}:\\d{2})$",
             "description": "At most 6 fractional-second digits (PostgreSQL microsecond precision)"
@@ -1408,7 +1547,10 @@
             "format": "uuid"
           },
           "withdrawnAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "replacedBy": {
@@ -1418,7 +1560,10 @@
             "type": "string"
           },
           "withdrawalRecordedAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
@@ -1452,14 +1597,20 @@
                 "minimum": 0
               }
             },
-            "required": ["items", "total"],
+            "required": [
+              "items",
+              "total"
+            ],
             "additionalProperties": false
           },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           }
         },
-        "required": ["data", "meta"],
+        "required": [
+          "data",
+          "meta"
+        ],
         "additionalProperties": false
       }
     },
