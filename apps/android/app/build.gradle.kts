@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use(::load)
+}
+val debugGatewayUrl = (localProps.getProperty("gateway.url") ?: "http://10.0.2.2:8080")
+    .trim()
+    .replace("\"", "\\\"")
 
 android {
     namespace = "com.umccare"
@@ -33,7 +43,7 @@ android {
             buildConfigField("String", "GATEWAY_URL", "\"https://api.umccare.vn\"")
         }
         debug {
-            buildConfigField("String", "GATEWAY_URL", "\"http://10.0.2.2:8080\"")
+            buildConfigField("String", "GATEWAY_URL", "\"$debugGatewayUrl\"")
         }
     }
     compileOptions {
@@ -73,4 +83,8 @@ dependencies {
 
     // Android Keystore backed EncryptedSharedPreferences
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // JVM Unit Tests
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
