@@ -10,9 +10,11 @@ function dateLabel(value?: string | null) {
 export function PriceHistory({
   api,
   revision = 0,
+  onReplace,
 }: {
   api: CatalogApi;
   revision?: number;
+  onReplace?: (price: PriceVersion) => void;
 }) {
   const [type, setType] = useState<ItemType | ''>('');
   const [page, setPage] = useState(1);
@@ -94,6 +96,7 @@ export function PriceHistory({
                 <th>Giá VND</th>
                 <th>Từ</th>
                 <th>Đến</th>
+                {onReplace && <th>Thao tác</th>}
               </tr>
             </thead>
             <tbody>
@@ -112,7 +115,31 @@ export function PriceHistory({
                       : 'Giá vượt giới hạn hiển thị'}
                   </td>
                   <td>{dateLabel(item.effectiveFrom)}</td>
-                  <td>{dateLabel(item.effectiveTo)}</td>
+                  <td>
+                    {dateLabel(item.withdrawnAt ?? item.effectiveTo)}
+                    {item.withdrawnAt && (
+                      <small>
+                        Đổi sang phiên bản mới. Kết thúc ban đầu:{' '}
+                        {dateLabel(item.effectiveTo)}.
+                      </small>
+                    )}
+                  </td>
+                  {onReplace && (
+                    <td>
+                      <button
+                        type="button"
+                        disabled={
+                          !!item.withdrawnAt ||
+                          (!!item.effectiveTo &&
+                            Date.parse(item.effectiveTo) <=
+                              Date.now() + 5 * 60000)
+                        }
+                        onClick={() => onReplace(item)}
+                      >
+                        Đổi giá từ ngày…
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

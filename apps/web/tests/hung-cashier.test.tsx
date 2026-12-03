@@ -25,6 +25,7 @@ import type {
   Charge,
   ChargeDetail,
   Refund,
+  Receipt,
 } from '../src/features/billing/types';
 import type { WebSession } from '../src/app/runtime';
 
@@ -59,6 +60,19 @@ const session: WebSession = {
   capabilities: ['CASHIER'],
 };
 const noop = () => {};
+const paidDetail: ChargeDetail = {
+  charge: { ...charge, state: 'PAID' },
+  receiptId: 'receipt-1',
+  latestPayment: {
+    id: 'pay-1',
+    transactionId: 'txn-1',
+    amountVnd: charge.amountVnd,
+    state: 'SUCCEEDED',
+    method: 'COUNTER',
+    receiptId: 'receipt-1',
+    paidAt: '2026-11-30T10:00:00Z',
+  },
+};
 
 it('sends the required report date range and abort signal through the Billing adapter', async () => {
   const summary = {
@@ -199,6 +213,124 @@ it('calculates change and reads a genuine receipt only for the selected paid cha
   expect(
     screen.queryByRole('button', { name: 'Xác nhận thu tại quầy' }),
   ).toBeNull();
+});
+
+it('prints only after loading a server receipt matching the charge, payment and amount', async () => {
+  const api = mockApi();
+  vi.mocked(api.getCharge).mockResolvedValue(paidDetail);
+  let resolve!: (receipt: Receipt) => void;
+  vi.mocked(api.getReceipt).mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  const print = vi.spyOn(window, 'print').mockImplementation(noop);
+  const { container } = render(
+    <MemoryRouter>
+      <ChargePanel
+        api={api}
+        id={charge.id}
+        userId={session.userId}
+        onUpdated={noop}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Xem biên nhận viện phí' }),
+  );
+  const button = screen.getByRole('button', { name: 'In biên nhận' });
+  expect(button).toHaveProperty('disabled', true);
+  fireEvent.click(button);
+  expect(print).not.toHaveBeenCalled();
+  expect(container.querySelector('.hc-receipt-printable')).toBeNull();
+  await act(async () => {
+    resolve({
+      id: 'receipt-1',
+      receiptNo: 'BN-001',
+      chargeId: charge.id,
+      paymentId: 'pay-1',
+      amountVnd: charge.amountVnd,
+      issuedAt: null,
+    });
+  });
+  expect(button).toHaveProperty('disabled', false);
+  expect(
+    container.querySelector('.hc-receipt-printable')?.textContent,
+  ).toContain('BN-001');
+  expect(screen.getByText('pay-1')).toBeTruthy();
+  fireEvent.click(button);
+  expect(print).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  'id',
+  'chargeId',
+  'paymentId',
+  'amountVnd',
+  'receiptNo',
+  'error',
+  'missing-payment',
+  'payment-amount',
+  'payment-state',
+])('prevents printing when receipt validation fails: %s', async (scenario) => {
+  const api = mockApi();
+  const invalidPayment = scenario.startsWith('payment-');
+  vi.mocked(api.getCharge).mockResolvedValue(
+    scenario === 'missing-payment'
+      ? { ...paidDetail, latestPayment: undefined }
+      : invalidPayment
+        ? {
+            ...paidDetail,
+            latestPayment: {
+              ...paidDetail.latestPayment!,
+              ...(scenario === 'payment-amount'
+                ? { amountVnd: 1 }
+                : { state: 'FAILED' as const }),
+            },
+          }
+        : paidDetail,
+  );
+  if (scenario === 'error')
+    vi.mocked(api.getReceipt).mockRejectedValue(
+      new Error('Không tải được biên nhận'),
+    );
+  else if (scenario !== 'missing-payment' && !invalidPayment)
+    vi.mocked(api.getReceipt).mockResolvedValue({
+      id: 'receipt-1',
+      receiptNo: 'BN-001',
+      chargeId: charge.id,
+      paymentId: 'pay-1',
+      amountVnd: charge.amountVnd,
+      issuedAt: null,
+      [scenario]:
+        scenario === 'amountVnd'
+          ? charge.amountVnd + 1
+          : scenario === 'receiptNo'
+            ? ''
+            : 'other',
+    });
+  const print = vi.spyOn(window, 'print').mockImplementation(noop);
+  const { container } = render(
+    <MemoryRouter>
+      <ChargePanel
+        api={api}
+        id={charge.id}
+        userId={session.userId}
+        onUpdated={noop}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Xem biên nhận viện phí' }),
+  );
+  if (scenario === 'missing-payment' || invalidPayment)
+    await screen.findByText('Chưa đủ thông tin giao dịch để in biên nhận.');
+  else await screen.findByRole('alert');
+  const button = screen.getByRole('button', { name: 'In biên nhận' });
+  expect(button).toHaveProperty('disabled', true);
+  fireEvent.click(button);
+  expect(print).not.toHaveBeenCalled();
+  expect(container.querySelector('.hc-receipt-printable')).toBeNull();
 });
 
 it('rejects a receipt for another charge', async () => {

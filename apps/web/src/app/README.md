@@ -7,9 +7,18 @@
 ## Tích hợp còn lại
 
 - Q-05: develop đã có `AppointmentRecords` ghép kết quả LAB/toa vào lịch khám. Giữ mapping lịch/visit và hồ sơ khi điều hướng. Hai route bệnh nhân của Huy đọc dữ liệu theo hồ sơ đã chọn, có đường quay lại lịch hẹn.
-- U-03 + Q-01: Hưng bàn giao component thu ngân có API để thay `CashierQueueRoute` đang là khung tĩnh.
-- Q-08 + H-07 + U-05/U-06/U-07: Huy đã có `/staff/prices` đọc lịch sử giá CA-007 và tạo giá CA-004. Các màn ca/quyền/audit/báo cáo còn ghép theo đúng owner; route đề xuất chưa có nghĩa đã triển khai.
-- U-08 + Q-01: dùng một chuông/trạng thái thông báo đã đọc chung, không sao chép từng page theo PDF.
+- U-03 + Q-01: đã ghép `CashierPage` tại `/staff/cashier` với Billing API.
+- Q-08 + H-07 + U-05/U-06/U-07: đã có `/staff/prices`, `/staff/schedules`, và ba route của Hưng `/staff/permissions`, `/staff/audit`, `/staff/reports`. Ba route mới kiểm STAFF[ADMIN] trước khi tải dữ liệu. Menu quản trị và tab tổng quan đã liên kết tới các màn này.
+- U-08 + Q-01: đã ghép chuông, provider và route `/notifications` dùng chung.
+- Menu tài khoản có `/account/password` cho mọi phiên đăng nhập; khách được
+  chuyển về `/login`. IA-009 thành công gọi `endWebSession` để xóa phiên và
+  thông báo shell, rồi về đăng nhập kèm thông báo. Request form bị abort khi
+  rời trang/đổi tài khoản; `withAuthRedirect` bỏ qua 401 của request đã hủy.
 - Các route Patient/Appointment/Pharmacy, Catalog/Clinical/Diagnostic và page Identity đã có. Nhóm 03 đã có code chọn slot/hold và 04 đã có tạo appointment; không coi là chỉ tra cứu slot, cũng không coi tạo appointment là đã thu tiền.
+
+Tổng quan `/staff/summary` và ba route quản trị mới của Hưng dùng chung
+header/menu ngang. Cả bốn route kiểm STAFF[ADMIN] trước khi tải dữ liệu.
+`AdminNav` dùng chung danh sách tab và active route. Ngày tổng quan/báo cáo
+được giữ trong query `date` để refresh/deep link và chuyển màn cùng kỳ.
 
 Owner feature gửi component, kiểu props, API adapter, capability, callback/route và tiêu chí kiểm tra cho Quân. Chưa có adapter/server phải thể hiện lỗi kết nối hoặc phần chờ hoàn thiện, không tự dùng fixture và phiên giả.

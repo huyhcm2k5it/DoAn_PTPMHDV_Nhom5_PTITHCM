@@ -28,18 +28,18 @@ Public không cần Identity. Protected không có JWT config thì fail closed: 
 
 Contract chạy bằng máy: `contracts/http/catalog.openapi.json` (OpenAPI 3.1.1). Nguồn baseline: API86 CSV v5.2 và ERD v5. Không thay file tài liệu gốc.
 
-| Mã | Method/path | Quyền |
-| --- | --- | --- |
-| CA-001 | GET `/api/v1/departments` | Public |
-| CA-002 | GET `/api/v1/doctors` | Public; departmentId/page/limit |
-| CA-003 | GET `/api/v1/medical-services` | Public; departmentId/at |
-| CA-004 | POST `/api/v1/prices` | STAFF ADMIN + lease CA-004 + UUID Idempotency-Key |
-| CA-005 | GET `/api/v1/catalog/medicines` | DOCTOR; STAFF PHARMACY/ADMIN |
-| CA-006 | GET `/api/v1/catalog/lab-tests` | DOCTOR; STAFF LAB_TECH/LAB_REVIEW/ADMIN |
+| Mã     | Method/path                     | Quyền                                             |
+| ------ | ------------------------------- | ------------------------------------------------- |
+| CA-001 | GET `/api/v1/departments`       | Public                                            |
+| CA-002 | GET `/api/v1/doctors`           | Public; departmentId/page/limit                   |
+| CA-003 | GET `/api/v1/medical-services`  | Public; departmentId/at                           |
+| CA-004 | POST `/api/v1/prices`           | STAFF ADMIN + lease CA-004 + UUID Idempotency-Key |
+| CA-005 | GET `/api/v1/catalog/medicines` | DOCTOR; STAFF PHARMACY/ADMIN                      |
+| CA-006 | GET `/api/v1/catalog/lab-tests` | DOCTOR; STAFF LAB_TECH/LAB_REVIEW/ADMIN           |
 
 Response `{data,meta:{correlationId}}`; lỗi `{error:{code,message},meta:{correlationId}}`. CA-005/006 `data` là array; ba GET public trả `data.items`, riêng doctors có `data.total`. Không thêm q cho doctors khi chưa đổi baseline.
 
-- Price VND nguyên không âm, immutable, thời điểm mới >= now + 5 phút; độ chính xác tối đa microsecond (phần lẻ giây tối đa 6 chữ số có nghĩa), vượt độ chính xác trả 400 trước khi ghi DB. Khoảng `[effectiveFrom,effectiveTo)`; null/missing end = vô hạn. Không tự cắt khoảng giá cũ. Trùng → 409 `OVERLAPPING_PRICE_PERIOD`; item không tồn tại/inactive → 400.
+- Price VND nguyên không âm, immutable, thời điểm mới >= now + 5 phút; độ chính xác tối đa microsecond (phần lẻ giây tối đa 6 chữ số có nghĩa), vượt độ chính xác trả 400 trước khi ghi DB. Khoảng `[effectiveFrom,effectiveTo)`; null/missing end = vô hạn. Không tự cắt khoảng giá cũ khi tạo thông thường. `replacesPriceVersionId` là lệnh thay giá tường minh: ghi withdrawal một lần và kế thừa ngày kết thúc cũ; không sửa snapshot gốc. Trùng → 409 `OVERLAPPING_PRICE_PERIOD`; item không tồn tại/inactive → 400.
 - Mỗi cặp type/item khóa trước khi tính revision và ghi. DB exclusion constraint bảo vệ giá không chồng. Cùng actor/key/body chuẩn hóa UTC trả lại bản 201 cũ; actor/key UUID được chuẩn hóa hoa/thường khi khóa; đổi body với key cũ → 409 `IDEMPOTENCY_CONFLICT`.
 - Chưa có giá hiệu lực → `price:null`, không phải giá 0. Giá Catalog chỉ để hiển thị, Billing chốt quote/snapshot sau.
 - Cache-aside dùng khóa `umc:catalog:v1:{generation}:{filterHash}`, TTL 60 giây ±10% jitter và tối đa dừng trước mốc đổi giá. Cache không lưu quyền truy cập; mỗi request thuốc/xét nghiệm xác minh quyền trước khi đọc cache. Redis timeout 100 ms; circuit breaker mở 15 giây sau ba lỗi; fallback PostgreSQL giới hạn 10 request đồng thời.
@@ -93,3 +93,7 @@ Use `python tools/be/run.py` from the repository root to run the entire group wi
 ## Read price history for web administration
 
 GET `/api/v1/prices` (CA-007) accepts optional itemType/itemId and page/limit, returning data.items/total for all immutable revisions. Requires STAFF ADMIN in both the JWT and current Identity projection; no lease is required for this read. It queries the existing price_versions table without schema changes or writes. Runtime migrations have no demo seed command.
+
+## Explicit price replacement
+
+POST prices with `replacesPriceVersionId` and no `effectiveTo` withdraws the selected version exactly at the successor start (at least five minutes ahead, strictly inside the source interval). The new version inherits the original end. A stale/already withdrawn source is 409 `PRICE_VERSION_CONFLICT`. The source amount, revision, from/to and creator remain immutable; history exposes withdrawnAt/replacedBy/withdrawnBy/withdrawalRecordedAt. A per-item lock, exclusion constraint, idempotency record and two ordered outbox events commit atomically. Existing locked quotes and Billing snapshots are never updated. See `docs/ban-giao-hqh-care/price-replacement.md`.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppointmentApi } from '../appointment/types';
 import type { BillingApi, Charge, ChargeDetail } from './types';
 
-export type PaymentMethod = 'simulate' | 'counter';
+export type PaymentMethod = 'stripe' | 'counter';
 export type PaymentPhase =
   | 'idle'
   | 'creating'
@@ -44,23 +44,24 @@ export type BookingPaymentState = {
 function restore(key: string): Recovery {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+    const method = saved?.method === 'simulate' ? 'stripe' : saved?.method;
     if (
       typeof saved?.createKey === 'string' &&
       (saved.creationAttempted === undefined ||
         typeof saved.creationAttempted === 'boolean') &&
       (!saved.appointmentId || typeof saved.appointmentId === 'string') &&
-      ['simulate', 'counter'].includes(saved.method) &&
+      ['stripe', 'counter'].includes(method) &&
       (!saved.intent ||
         (typeof saved.intent.chargeId === 'string' &&
           typeof saved.intent.key === 'string' &&
           typeof saved.intent.transactionId === 'string'))
     ) {
-      return saved;
+      return { ...saved, method };
     }
   } catch {
     /* Storage may be disabled. Keep in-memory retry keys in that case. */
   }
-  return { createKey: crypto.randomUUID(), method: 'simulate' };
+  return { createKey: crypto.randomUUID(), method: 'stripe' };
 }
 
 function delay(ms: number, signal: AbortSignal) {
@@ -83,11 +84,13 @@ export function useBookingPayment({
   billingApi,
   patientId,
   holdId,
+  onRedirect,
 }: {
   api: AppointmentApi;
   billingApi?: BillingApi;
   patientId: string;
   holdId: string;
+  onRedirect?: (url: string) => void;
 }) {
   const storageKey = `hqh:booking-payment:${patientId}:${holdId}`;
   const recovery = useRef<Recovery | null>(null);
@@ -146,10 +149,10 @@ export function useBookingPayment({
     };
     let submitted = false;
     try {
-      // An unresolved simulation keeps its method and retry identity until reconciled.
+      // An unresolved stripe intent keeps its method and retry identity until reconciled.
       if (selectedMethod === 'counter' && record.intent) {
-        selectedMethod = 'simulate';
-        setMethod('simulate');
+        selectedMethod = 'stripe';
+        setMethod('stripe');
       }
       record.method = selectedMethod;
       save();
@@ -341,34 +344,38 @@ export function useBookingPayment({
             const intent = record.intent;
             update({ phase: 'processing' });
             submitted = true;
-            const payment = await billingApi.simulatePayment(
-              { chargeId, transactionId: intent.transactionId },
+            const session = await billingApi.createStripeCheckoutSession(
+              { chargeId },
               intent.key,
               signal,
             );
             if (signal.aborted) return;
-            if (
-              !['FAILED', 'PENDING', 'SUCCEEDED', 'IN_DOUBT'].includes(
-                payment.state,
-              )
-            )
-              throw new Error('Chưa nhận được trạng thái giao dịch hợp lệ.');
-            if (payment.state === 'FAILED') {
-              record.intent = undefined;
-              save();
-              update({
-                phase: 'failed',
-                message:
-                  'Giao dịch thanh toán thất bại. Bạn có thể thử lại hoặc thanh toán tại quầy.',
-              });
-              return;
+            if (!session?.checkoutUrl) {
+              throw new Error('Chưa nhận được đường dẫn thanh toán Stripe.');
             }
-            intent.accepted = true;
+            try {
+              sessionStorage.setItem(
+                `hqh:stripe-return:${chargeId}`,
+                JSON.stringify({
+                  appointmentId,
+                  patientId,
+                  holdId,
+                  chargeId,
+                }),
+              );
+            } catch {
+              /* see restore */
+            }
+            record.intent = undefined;
             save();
-            allowPayment = false;
-            if (payment.state === 'IN_DOUBT') update({ phase: 'reconciling' });
-            // Re-read owner state immediately; subsequent rounds use backoff.
-            continue;
+            update({
+              phase: 'processing',
+              message: 'Đang chuyển hướng sang cổng thanh toán Stripe…',
+            });
+            const redirect =
+              onRedirect ?? ((url: string) => window.location.assign(url));
+            redirect(session.checkoutUrl);
+            return;
           }
         }
         const remaining = 60_000 - (Date.now() - startedAt);
@@ -447,7 +454,7 @@ export function useBookingPayment({
     pay: (acceptedAmountVnd?: number) => run(true, method, acceptedAmountVnd),
     check: () => run(false, method),
     useCounter: () => {
-      if (recovery.current?.intent) return run(false, 'simulate');
+      if (recovery.current?.intent) return run(false, 'stripe');
       setMethod('counter');
       return run(false, 'counter');
     },

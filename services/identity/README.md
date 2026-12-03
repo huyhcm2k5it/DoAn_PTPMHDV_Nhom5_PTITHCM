@@ -45,3 +45,9 @@ SQLite bỏ qua test concurrency/recovery PostgreSQL. Để kiểm thật, cấu
 ## Identity access event and Patient ownerPhone
 
 IdentityAccessChanged v1 now includes optional phone for the Patient ownerPhone lookup. Deploy updated Clinical, Diagnostic and Notification strict consumers before enabling the publisher. Old events without phone remain valid. Republish current users through the Identity owner with an increased access version (or use an owner snapshot) to populate existing Patient projections; never derive ownership from a patient contact phone. Passwords, password hashes and OTP values remain excluded. See docs/ban-giao-hqh-care/mapping-erd-quan.md for migration and retention requirements.
+
+Outbox worker keeps reconnecting even if closing a broken broker socket raises
+another exception. Database connections are still discarded before reconnect;
+pending rows remain durable until publisher confirmation. The socket cleanup
+regression runs in `tests/test_worker_recovery.py` with SQLite; PostgreSQL loss
+tests require the isolated database described above.

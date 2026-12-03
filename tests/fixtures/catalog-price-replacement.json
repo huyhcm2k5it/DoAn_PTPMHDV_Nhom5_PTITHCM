@@ -1,0 +1,554 @@
+{
+  "beforeAt": "2026-12-02T20:03:55Z",
+  "changeAt": "2026-12-02T20:13:55Z",
+  "events": [
+    {
+      "payload": {
+        "mode": "TOMBSTONE",
+        "entityId": "806e0baa-50f9-4537-80e6-893923b954c3",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T20:13:55Z",
+        "fullSnapshot": {
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "itemType": "EXAM",
+          "revision": 1,
+          "amountVnd": 95000,
+          "effectiveFrom": "2026-12-03T02:03:55+07:00",
+          "priceVersionId": "806e0baa-50f9-4537-80e6-893923b954c3"
+        },
+        "entityVersion": 2,
+        "streamSequence": 1
+      },
+      "producer": "catalog",
+      "messageId": "b82dd7ca-19ba-4e71-a543-47ee0df774a9",
+      "requestId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "occurredAt": "2026-12-02T20:03:56.0526708Z",
+      "aggregateId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+      "causationId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "c1c86239-9cd2-43ed-aeb7-da085639a3af",
+      "schemaVersion": 1,
+      "aggregateVersion": 2
+    },
+    {
+      "payload": {
+        "mode": "UPSERT",
+        "entityId": "56a0eae9-0dff-44e9-ad1d-7903b1fcfd68",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T20:13:55Z",
+        "fullSnapshot": {
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "itemType": "EXAM",
+          "revision": 2,
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-02T20:13:55Z",
+          "priceVersionId": "56a0eae9-0dff-44e9-ad1d-7903b1fcfd68"
+        },
+        "entityVersion": 2,
+        "streamSequence": 2
+      },
+      "producer": "catalog",
+      "messageId": "fe1a340f-5cae-41da-88e6-ff341af507e1",
+      "requestId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "occurredAt": "2026-12-02T20:03:56.0526708Z",
+      "aggregateId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+      "causationId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "c1c86239-9cd2-43ed-aeb7-da085639a3af",
+      "schemaVersion": 1,
+      "aggregateVersion": 2
+    },
+    {
+      "payload": {
+        "mode": "TOMBSTONE",
+        "entityId": "56a0eae9-0dff-44e9-ad1d-7903b1fcfd68",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T21:13:55Z",
+        "fullSnapshot": {
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "itemType": "EXAM",
+          "revision": 2,
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-03T03:13:55+07:00",
+          "priceVersionId": "56a0eae9-0dff-44e9-ad1d-7903b1fcfd68"
+        },
+        "entityVersion": 3,
+        "streamSequence": 3
+      },
+      "producer": "catalog",
+      "messageId": "db1467ac-05e6-462e-841c-7b61442b12cd",
+      "requestId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "occurredAt": "2026-12-02T20:03:56.2120579Z",
+      "aggregateId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+      "causationId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "c1c86239-9cd2-43ed-aeb7-da085639a3af",
+      "schemaVersion": 1,
+      "aggregateVersion": 3
+    },
+    {
+      "payload": {
+        "mode": "UPSERT",
+        "entityId": "fbedd790-983f-4b7e-98c0-986e414ae2f4",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T21:13:55Z",
+        "fullSnapshot": {
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "itemType": "EXAM",
+          "revision": 3,
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-02T21:13:55Z",
+          "priceVersionId": "fbedd790-983f-4b7e-98c0-986e414ae2f4"
+        },
+        "entityVersion": 3,
+        "streamSequence": 4
+      },
+      "producer": "catalog",
+      "messageId": "eec7a4c8-744c-4d31-bf6c-423e40b03bbf",
+      "requestId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "occurredAt": "2026-12-02T20:03:56.2120579Z",
+      "aggregateId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+      "causationId": "23d74163-78dd-4c48-a5eb-b35457f86c3e",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "c1c86239-9cd2-43ed-aeb7-da085639a3af",
+      "schemaVersion": 1,
+      "aggregateVersion": 3
+    },
+    {
+      "payload": {
+        "mode": "TOMBSTONE",
+        "entityId": "a6002b7e-7549-4569-aa62-308df6a51ba8",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T20:13:55Z",
+        "fullSnapshot": {
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "itemType": "LAB",
+          "revision": 1,
+          "amountVnd": 95000,
+          "effectiveFrom": "2026-12-03T02:03:55+07:00",
+          "priceVersionId": "a6002b7e-7549-4569-aa62-308df6a51ba8"
+        },
+        "entityVersion": 2,
+        "streamSequence": 5
+      },
+      "producer": "catalog",
+      "messageId": "196ab9a8-c00f-4e48-98b0-2a9629117abd",
+      "requestId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "occurredAt": "2026-12-02T20:03:56.47306Z",
+      "aggregateId": "5b679659-d149-4cc4-8f9d-87782977219c",
+      "causationId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "0c9d9c72-6447-4586-b9d3-6786a0cd44db",
+      "schemaVersion": 1,
+      "aggregateVersion": 2
+    },
+    {
+      "payload": {
+        "mode": "UPSERT",
+        "entityId": "4b61f0dc-714b-43f7-95c6-a2e80e635f51",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T20:13:55Z",
+        "fullSnapshot": {
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "itemType": "LAB",
+          "revision": 2,
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-02T20:13:55Z",
+          "priceVersionId": "4b61f0dc-714b-43f7-95c6-a2e80e635f51"
+        },
+        "entityVersion": 2,
+        "streamSequence": 6
+      },
+      "producer": "catalog",
+      "messageId": "19f7f5cb-8c58-4db7-a532-d30aeb7301a2",
+      "requestId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "occurredAt": "2026-12-02T20:03:56.47306Z",
+      "aggregateId": "5b679659-d149-4cc4-8f9d-87782977219c",
+      "causationId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "0c9d9c72-6447-4586-b9d3-6786a0cd44db",
+      "schemaVersion": 1,
+      "aggregateVersion": 2
+    },
+    {
+      "payload": {
+        "mode": "TOMBSTONE",
+        "entityId": "4b61f0dc-714b-43f7-95c6-a2e80e635f51",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T21:13:55Z",
+        "fullSnapshot": {
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "itemType": "LAB",
+          "revision": 2,
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-03T03:13:55+07:00",
+          "priceVersionId": "4b61f0dc-714b-43f7-95c6-a2e80e635f51"
+        },
+        "entityVersion": 3,
+        "streamSequence": 7
+      },
+      "producer": "catalog",
+      "messageId": "b9eebc31-ee0a-4e30-ae34-b82420a0540e",
+      "requestId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "occurredAt": "2026-12-02T20:03:56.7441792Z",
+      "aggregateId": "5b679659-d149-4cc4-8f9d-87782977219c",
+      "causationId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "0c9d9c72-6447-4586-b9d3-6786a0cd44db",
+      "schemaVersion": 1,
+      "aggregateVersion": 3
+    },
+    {
+      "payload": {
+        "mode": "UPSERT",
+        "entityId": "67453e56-4428-4ba8-8af9-e7792f333928",
+        "entityType": "PRICE_VERSION",
+        "effectiveAt": "2026-12-02T21:13:55Z",
+        "fullSnapshot": {
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "itemType": "LAB",
+          "revision": 3,
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-02T21:13:55Z",
+          "priceVersionId": "67453e56-4428-4ba8-8af9-e7792f333928"
+        },
+        "entityVersion": 3,
+        "streamSequence": 8
+      },
+      "producer": "catalog",
+      "messageId": "f7e1d13d-671f-4d9a-b39b-45b67fff31b3",
+      "requestId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "occurredAt": "2026-12-02T20:03:56.7441792Z",
+      "aggregateId": "5b679659-d149-4cc4-8f9d-87782977219c",
+      "causationId": "556ccbf3-32ff-4a8c-beb4-c66e005c4825",
+      "messageKind": "EVENT",
+      "messageType": "CatalogChanged",
+      "correlationId": "0c9d9c72-6447-4586-b9d3-6786a0cd44db",
+      "schemaVersion": 1,
+      "aggregateVersion": 3
+    }
+  ],
+  "oldPrice": {
+    "priceVersionId": "a6002b7e-7549-4569-aa62-308df6a51ba8",
+    "revision": 1,
+    "itemType": "LAB",
+    "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+    "amountVnd": 95000,
+    "effectiveFrom": "2026-12-02T19:03:55Z"
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "watermark": 8,
+    "generatedAt": "2026-12-02T20:03:56.9616422Z",
+    "checksum": "8e922fc098f60f4c034692f95323d7ef7d97571c516d690e737df7b3e802587c",
+    "entities": [
+      {
+        "entityType": "DEPARTMENT",
+        "entityId": "00000000-0000-4000-8000-000000000001",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "code": "NOI",
+          "name": "Nội tổng quát",
+          "status": "ACTIVE"
+        }
+      },
+      {
+        "entityType": "DEPARTMENT",
+        "entityId": "00000000-0000-4000-8000-000000000002",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "code": "TIM",
+          "name": "Tim mạch",
+          "status": "ACTIVE"
+        }
+      },
+      {
+        "entityType": "DEPARTMENT",
+        "entityId": "00000000-0000-4000-8000-000000000003",
+        "entityVersion": 1,
+        "mode": "TOMBSTONE",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "code": "OLD",
+          "name": "Khoa ngừng hoạt động",
+          "status": "INACTIVE"
+        }
+      },
+      {
+        "entityType": "DOCTOR",
+        "entityId": "00000000-0000-4000-8000-000000000101",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000101",
+          "identityUserId": "00000000-0000-4000-8000-000000000911",
+          "departmentId": "00000000-0000-4000-8000-000000000001",
+          "displayName": "BS. Nguyễn Minh An",
+          "status": "ACTIVE"
+        }
+      },
+      {
+        "entityType": "DOCTOR",
+        "entityId": "00000000-0000-4000-8000-000000000102",
+        "entityVersion": 1,
+        "mode": "TOMBSTONE",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "identityUserId": "00000000-0000-4000-8000-000000000912",
+          "departmentId": "00000000-0000-4000-8000-000000000002",
+          "displayName": "BS. Trần Thanh Bình",
+          "status": "INACTIVE"
+        }
+      },
+      {
+        "entityType": "LAB_TEST",
+        "entityId": "00000000-0000-4000-8000-000000000401",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000401",
+          "code": "LAB_DEMO",
+          "name": "Xét nghiệm mẫu trong đồ án",
+          "specimenType": "BLOOD",
+          "unit": "đơn vị demo",
+          "referenceRange": "Tham chiếu demo",
+          "revision": 1,
+          "status": "ACTIVE",
+          "price": null
+        }
+      },
+      {
+        "entityType": "LAB_TEST",
+        "entityId": "5b679659-d149-4cc4-8f9d-87782977219c",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "code": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "name": "Replacement test",
+          "specimenType": "Blood",
+          "revision": 1,
+          "status": "ACTIVE",
+          "price": null
+        }
+      },
+      {
+        "entityType": "MEDICINE",
+        "entityId": "00000000-0000-4000-8000-000000000301",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000301",
+          "code": "MED_DEMO",
+          "name": "Thuốc mẫu dùng trong đồ án",
+          "unit": "viên",
+          "strength": "500 mg",
+          "form": "viên nén",
+          "status": "ACTIVE",
+          "price": null
+        }
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "00000000-0000-4000-8000-000000000501",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "priceVersionId": "00000000-0000-4000-8000-000000000501",
+          "revision": 1,
+          "itemType": "EXAM",
+          "itemId": "00000000-0000-4000-8000-000000000201",
+          "amountVnd": 150000,
+          "effectiveFrom": "2026-12-01T07:00:00+07:00",
+          "effectiveTo": "2026-12-04T07:00:00+07:00"
+        }
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "00000000-0000-4000-8000-000000000502",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "priceVersionId": "00000000-0000-4000-8000-000000000502",
+          "revision": 1,
+          "itemType": "EXAM",
+          "itemId": "00000000-0000-4000-8000-000000000202",
+          "amountVnd": 200000,
+          "effectiveFrom": "2026-12-01T07:00:00+07:00",
+          "effectiveTo": "2026-12-04T07:00:00+07:00"
+        }
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "00000000-0000-4000-8000-000000000503",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "priceVersionId": "00000000-0000-4000-8000-000000000503",
+          "revision": 1,
+          "itemType": "MEDICINE",
+          "itemId": "00000000-0000-4000-8000-000000000301",
+          "amountVnd": 2000,
+          "effectiveFrom": "2026-12-01T07:00:00+07:00",
+          "effectiveTo": "2026-12-04T07:00:00+07:00"
+        }
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "00000000-0000-4000-8000-000000000504",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "priceVersionId": "00000000-0000-4000-8000-000000000504",
+          "revision": 1,
+          "itemType": "LAB",
+          "itemId": "00000000-0000-4000-8000-000000000401",
+          "amountVnd": 100000,
+          "effectiveFrom": "2026-12-01T07:00:00+07:00",
+          "effectiveTo": "2026-12-04T07:00:00+07:00"
+        }
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "4b61f0dc-714b-43f7-95c6-a2e80e635f51",
+        "entityVersion": 3,
+        "mode": "TOMBSTONE",
+        "fullSnapshot": {
+          "priceVersionId": "4b61f0dc-714b-43f7-95c6-a2e80e635f51",
+          "revision": 2,
+          "itemType": "LAB",
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-03T03:13:55+07:00"
+        },
+        "effectiveAt": "2026-12-03T04:13:55+07:00"
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "56a0eae9-0dff-44e9-ad1d-7903b1fcfd68",
+        "entityVersion": 3,
+        "mode": "TOMBSTONE",
+        "fullSnapshot": {
+          "priceVersionId": "56a0eae9-0dff-44e9-ad1d-7903b1fcfd68",
+          "revision": 2,
+          "itemType": "EXAM",
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-03T03:13:55+07:00"
+        },
+        "effectiveAt": "2026-12-03T04:13:55+07:00"
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "67453e56-4428-4ba8-8af9-e7792f333928",
+        "entityVersion": 3,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "priceVersionId": "67453e56-4428-4ba8-8af9-e7792f333928",
+          "revision": 3,
+          "itemType": "LAB",
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-03T04:13:55+07:00"
+        }
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "806e0baa-50f9-4537-80e6-893923b954c3",
+        "entityVersion": 2,
+        "mode": "TOMBSTONE",
+        "fullSnapshot": {
+          "priceVersionId": "806e0baa-50f9-4537-80e6-893923b954c3",
+          "revision": 1,
+          "itemType": "EXAM",
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "amountVnd": 95000,
+          "effectiveFrom": "2026-12-03T02:03:55+07:00"
+        },
+        "effectiveAt": "2026-12-03T03:13:55+07:00"
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "a6002b7e-7549-4569-aa62-308df6a51ba8",
+        "entityVersion": 2,
+        "mode": "TOMBSTONE",
+        "fullSnapshot": {
+          "priceVersionId": "a6002b7e-7549-4569-aa62-308df6a51ba8",
+          "revision": 1,
+          "itemType": "LAB",
+          "itemId": "5b679659-d149-4cc4-8f9d-87782977219c",
+          "amountVnd": 95000,
+          "effectiveFrom": "2026-12-03T02:03:55+07:00"
+        },
+        "effectiveAt": "2026-12-03T03:13:55+07:00"
+      },
+      {
+        "entityType": "PRICE_VERSION",
+        "entityId": "fbedd790-983f-4b7e-98c0-986e414ae2f4",
+        "entityVersion": 3,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "priceVersionId": "fbedd790-983f-4b7e-98c0-986e414ae2f4",
+          "revision": 3,
+          "itemType": "EXAM",
+          "itemId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "amountVnd": 125000,
+          "effectiveFrom": "2026-12-03T04:13:55+07:00"
+        }
+      },
+      {
+        "entityType": "SERVICE",
+        "entityId": "00000000-0000-4000-8000-000000000201",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000201",
+          "departmentId": "00000000-0000-4000-8000-000000000001",
+          "code": "KHAM_NOI",
+          "name": "Khám nội tổng quát",
+          "status": "ACTIVE",
+          "price": null
+        }
+      },
+      {
+        "entityType": "SERVICE",
+        "entityId": "00000000-0000-4000-8000-000000000202",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "00000000-0000-4000-8000-000000000202",
+          "departmentId": "00000000-0000-4000-8000-000000000002",
+          "code": "KHAM_TIM",
+          "name": "Khám tim mạch",
+          "status": "ACTIVE",
+          "price": null
+        }
+      },
+      {
+        "entityType": "SERVICE",
+        "entityId": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+        "entityVersion": 1,
+        "mode": "UPSERT",
+        "fullSnapshot": {
+          "id": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "departmentId": "00000000-0000-4000-8000-000000000001",
+          "code": "d383cd1c-dd27-40dc-8788-1e69128a661d",
+          "name": "Replacement test",
+          "status": "ACTIVE",
+          "price": null
+        }
+      }
+    ]
+  }
+}

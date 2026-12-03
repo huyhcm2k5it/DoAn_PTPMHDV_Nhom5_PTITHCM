@@ -113,7 +113,7 @@ describe('LoginPage', () => {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route
-            path="/patient/profiles"
+            path="/patient/home"
             element={<h1>Hồ sơ của tôi (Patient)</h1>}
           />
         </Routes>
@@ -143,4 +143,54 @@ describe('LoginPage', () => {
       }),
     );
   });
+
+  it.each([
+    ['STAFF', ['ADMIN', 'RECEPTION', 'CASHIER'], '/staff/summary'],
+    ['STAFF', ['CASHIER'], '/staff/cashier'],
+    ['DOCTOR', [], '/doctor/clinical'],
+  ])(
+    'uses the verified %s session for the login destination',
+    async (actorType, capabilities, destination) => {
+      vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          Response.json({
+            data: {
+              accessToken: 'fixture-access',
+              refreshToken: 'fixture-refresh',
+              expiresInSeconds: 900,
+              actorType,
+            },
+          }),
+        )
+        .mockResolvedValueOnce(
+          Response.json({
+            data: {
+              userId: 'fixture-user',
+              actorType,
+              capabilities,
+            },
+          }),
+        );
+      render(
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path={String(destination)}
+              element={<h1>Đúng trang theo phiên</h1>}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      // The default patient tab cannot grant or override the server actor/capabilities.
+      fireEvent.change(screen.getByLabelText(/Số điện thoại/), {
+        target: { value: '0912345678' },
+      });
+      fireEvent.change(screen.getByLabelText(/^Mật khẩu/), {
+        target: { value: 'fixture-password' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Đăng nhập ngay/ }));
+      await screen.findByRole('heading', { name: 'Đúng trang theo phiên' });
+    },
+  );
 });

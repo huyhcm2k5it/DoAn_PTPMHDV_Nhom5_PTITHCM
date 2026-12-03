@@ -188,7 +188,14 @@ export function ReceptionWaitingQueue({
       setNotice('Đã gọi phiếu #' + ticket.ticketId.slice(0, 8).toUpperCase());
       setRevision((x) => x + 1);
     } catch (caught) {
-      setActionError(caught);
+      const empty = (caught as { code?: string }).code === 'QUEUE_EMPTY';
+      if (empty) {
+        setSelected(undefined);
+        setHandoff('');
+        setNotice('Chưa có lượt đang chờ để gọi. Hàng chờ đang trống.');
+      } else {
+        setActionError(caught);
+      }
       if ((caught as { status?: number }).status === 409) {
         callIntent.current = undefined;
         setRevision((x) => x + 1);

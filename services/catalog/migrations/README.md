@@ -17,3 +17,7 @@
 `000006_outbox_stream_order.up.sql` adds a partial expression index matching the publisher's exact sequence/checkpoint/time/ID order. Without it, a growing pending backlog requires a full scan and sort for each delivery. This migration adds no table and changes no business row. Keep the ordering rule and the outer `next_attempt_at` check: a delayed earliest event must block later events rather than create a consumer stream gap.
 
 An index does not repair a consumer watermark or replay a dead letter. Recover Catalog and doctor-visit projections separately from a verified owner snapshot or a complete, ordered source history. Never advance a watermark, bypass authorization, or mark pending deliveries as sent merely to clear the dashboard.
+
+## Price replacement
+
+`000007_price_replacement.up.sql` adds one-time withdrawal metadata and moves the existing exclusion constraint to the operational interval `[effective_from, coalesce(withdrawn_at,effective_to))`. No historical amount, original interval, revision or creator is changed. A trigger prevents overwriting published snapshot fields or an already recorded withdrawal. Stop the old Catalog writer before applying this migration; deploy price-aware consumers first. Migration itself creates no replacement and publishes no test price.

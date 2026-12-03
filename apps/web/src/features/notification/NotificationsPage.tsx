@@ -259,9 +259,21 @@ function NotificationListPage({
       {actionError != null && <NotificationError error={actionError} />}
       {error != null && <NotificationError error={error} retry={reload} />}
       {loading && (
-        <div className="hn-loading" role="status">
-          <LoaderCircle className="hn-spinner" size={19} aria-hidden="true" />
-          Đang tải thông báo…
+        <div
+          className="hn-loading"
+          role="status"
+          aria-label="Đang tải thông báo"
+        >
+          <div className="hn-loading-title">
+            <LoaderCircle className="hn-spinner" size={19} aria-hidden="true" />
+            Đang tải thông báo…
+          </div>
+          <p>Vui lòng chờ trong giây lát.</p>
+          <div className="hn-skeleton" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
         </div>
       )}
       {!loading && error == null && data.items.length === 0 && (
@@ -271,7 +283,9 @@ function NotificationListPage({
           ) : (
             <Bell size={22} aria-hidden="true" />
           )}
-          <h2>{unreadOnly ? 'Bạn đã đọc hết tin' : 'Bạn chưa có thông báo'}</h2>
+          <h2>
+            {unreadOnly ? 'Bạn đã đọc hết thông báo' : 'Bạn chưa có thông báo'}
+          </h2>
           <p>
             {unreadOnly
               ? 'Không có thông báo chưa đọc. Bạn có thể xem lại trong mục Tất cả.'

@@ -6,7 +6,7 @@ from unittest import skipUnless
 from unittest.mock import MagicMock, patch
 
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import SimpleTestCase, TransactionTestCase
 from django.utils import timezone
 
 from app.domain.models import Notification, MessageInbox, RetryJob, DeadLetter
@@ -16,6 +16,22 @@ from app.worker import consumer
 
 class StopWorker(BaseException):
     pass
+
+
+class NotificationBrokerCleanupTests(SimpleTestCase):
+    def test_failed_broker_close_does_not_stop_reconnect(self):
+        broker = MagicMock()
+        broker.is_open = True
+        broker.process_data_events.side_effect = ConnectionError('Broker disconnected')
+        broker.close.side_effect = ConnectionError('Close on broken socket')
+        with patch.object(consumer, 'get_rabbitmq_connection', side_effect=[broker, StopWorker()]) as connect, \
+                patch.object(consumer.time, 'sleep'), \
+                patch.object(consumer.connections, 'close_all') as close_db:
+            with self.assertRaises(StopWorker):
+                start_consumer()
+        self.assertEqual(connect.call_count, 2)
+        broker.close.assert_called_once()
+        self.assertEqual(close_db.call_count, 2)
 
 
 def terminate_database_session():

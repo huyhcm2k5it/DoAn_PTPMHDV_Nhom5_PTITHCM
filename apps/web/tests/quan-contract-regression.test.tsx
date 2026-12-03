@@ -188,10 +188,15 @@ it('pays only the exact appointment charge and waits for Appointment confirmatio
         createdAt: null,
       },
     }),
-    simulatePayment: vi
-      .fn()
-      .mockResolvedValue({ state: 'PENDING', paymentId: 'pay' }),
+    createStripeCheckoutSession: vi.fn().mockResolvedValue({
+      sessionId: 'cs_test_right',
+      checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_right',
+      chargeId: 'right',
+      amountVnd: 175000,
+      currency: 'vnd',
+    }),
   } as unknown as BillingApi;
+  const onRedirect = vi.fn();
   render(
     <MemoryRouter
       initialEntries={[
@@ -207,23 +212,25 @@ it('pays only the exact appointment charge and waits for Appointment confirmatio
         },
       ]}
     >
-      <BookingReview api={api} billingApi={billing} />
+      <BookingReview api={api} billingApi={billing} onRedirect={onRedirect} />
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByRole('checkbox'));
-  fireEvent.click(screen.getByRole('button', { name: 'Thanh toán mô phỏng' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Thanh toán qua Stripe' }),
+  );
   await waitFor(() =>
-    expect(billing.simulatePayment).toHaveBeenCalledWith(
-      { chargeId: 'right', transactionId: expect.any(String) },
+    expect(billing.createStripeCheckoutSession).toHaveBeenCalledWith(
+      { chargeId: 'right' },
       expect.any(String),
       expect.any(AbortSignal),
     ),
+  );
+  expect(onRedirect).toHaveBeenCalledWith(
+    'https://checkout.stripe.com/c/pay/cs_test_right',
   );
   expect(
     screen.queryByRole('link', { name: 'Xem lịch khám của tôi →' }),
   ).toBeNull();
   await act(async () => finish({ appointmentId: 'apt', state: 'CONFIRMED' }));
-  expect(
-    await screen.findByRole('link', { name: 'Xem lịch khám của tôi →' }),
-  ).toBeTruthy();
 });

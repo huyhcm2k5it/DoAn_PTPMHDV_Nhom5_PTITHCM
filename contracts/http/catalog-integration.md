@@ -18,14 +18,14 @@ Các protected operation đối chiếu `user_access_projection` cùng status AC
 
 ## Seed ID cho phát triển
 
-| Loại | ID suffix (prefix UUID `00000000-0000-4000-8000-`) |
-| --- | --- |
-| Khoa Nội / Ngoại | `000000000001` / `000000000002` |
-| Catalog doctorId | `000000000101` / `000000000102` |
-| Identity doctor sub dự kiến | `000000000911` / `000000000912` |
-| EXAM | `000000000201` / `000000000202` |
-| MEDICINE / LAB | `000000000301` / `000000000401` |
-| STAFF ADMIN / PHARMACY / LAB_TECH | `000000000901` / `000000000902` / `000000000903` |
+| Loại                              | ID suffix (prefix UUID `00000000-0000-4000-8000-`) |
+| --------------------------------- | -------------------------------------------------- |
+| Khoa Nội / Ngoại                  | `000000000001` / `000000000002`                    |
+| Catalog doctorId                  | `000000000101` / `000000000102`                    |
+| Identity doctor sub dự kiến       | `000000000911` / `000000000912`                    |
+| EXAM                              | `000000000201` / `000000000202`                    |
+| MEDICINE / LAB                    | `000000000301` / `000000000401`                    |
+| STAFF ADMIN / PHARMACY / LAB_TECH | `000000000901` / `000000000902` / `000000000903`   |
 
 Projection seed hiện có doctor 911; 912 chưa cấp quyền protected. Identity cần tạo account/projection phù hợp hoặc thống nhất mapping mới trước demo. Không hard-code tài khoản này vào production auth. Tên seed là dữ liệu học tập.
 
@@ -44,3 +44,7 @@ Catalog runs independently with PostgreSQL, RabbitMQ and Redis adapters. Shared 
 ## Canonical CatalogChanged v1 contract
 
 `../messages/catalog.v1.schema.json` defines full-snapshot UPSERT/TOMBSTONE and STREAM CHECKPOINT events. New envelopes use `producer="catalog"`, exchange `umc.events.catalog.v1` and routing key `catalog.catalog-changed.v1`. A consumer may accept producer `Catalog` and legacy routing alias `catalog.changed.v1` only while old persisted deliveries drain; publishers must not create new uppercase events. `entityVersion` and envelope `aggregateVersion` are monotonic for an entity; `streamSequence` orders the shared feed. A consumer may not clear an observed gap by applying a later checkpoint.
+
+## Đổi giá từ ngày (CA-004, mở rộng tương thích)
+
+Thêm `replacesPriceVersionId` UUID vào POST prices để thay phiên bản đã chọn. Bỏ `effectiveTo`; server kế thừa điểm kết thúc cũ. Ngày đổi phải ở trong khoảng cũ và cách giờ server ít nhất 5 phút. Snapshot thương mại cũ bất biến. Withdrawal lưu một lần, có người ghi và phiên bản thay thế; cạnh tranh/stale trả 409 PRICE_VERSION_CONFLICT. Tạo thông thường vẫn từ chối trùng. Outbox phát PRICE_VERSION TOMBSTONE cho giá cũ ở mốc chuyển với entityVersion bằng revision kế tiếp, rồi UPSERT giá mới. FullSnapshot cũ không đổi; TOMBSTONE có hiệu lực theo effectiveAt, không theo lúc nhận. Giá đã chốt không tính lại. Snapshot recovery bổ sung effectiveAt cho PRICE_VERSION TOMBSTONE để phục hồi cả giá gốc và mốc rút giá.

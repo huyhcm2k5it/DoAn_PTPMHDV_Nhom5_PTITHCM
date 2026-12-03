@@ -6,7 +6,7 @@ from unittest import skipUnless
 from unittest.mock import MagicMock, patch
 
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import SimpleTestCase, TransactionTestCase
 
 from app.application.access_events import publish_access
 from app.domain.models import IdentityOutbox, User
@@ -15,6 +15,26 @@ from app.management.commands.run_identity_worker import Command
 
 class StopWorker(BaseException):
     pass
+
+
+class IdentityBrokerCleanupTests(SimpleTestCase):
+    def test_failed_broker_close_does_not_stop_outbox_reconnect(self):
+        broker = MagicMock()
+        broker.is_open = True
+        broker.process_data_events.side_effect = ConnectionError('Broker disconnected')
+        broker.close.side_effect = ConnectionError('Close on broken socket')
+        target = 'app.management.commands.run_identity_worker'
+        with patch.dict(os.environ, {'UMC_AMQP_URL': 'amqp://guest:guest@localhost/'}), \
+                patch(target + '.pika.BlockingConnection', side_effect=[broker, StopWorker()]) as connect, \
+                patch(target + '.IdentityOutbox.objects.filter') as pending, \
+                patch(target + '.time.sleep'), \
+                patch(target + '.connections.close_all') as close_db:
+            pending.return_value.order_by.return_value = []
+            with self.assertRaises(StopWorker):
+                Command().handle()
+        self.assertEqual(connect.call_count, 2)
+        broker.close.assert_called_once()
+        self.assertEqual(close_db.call_count, 2)
 
 
 def terminate_database_session():

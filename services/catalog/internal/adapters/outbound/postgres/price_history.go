@@ -25,7 +25,9 @@ func (s *Store) PriceHistory(ctx context.Context, q ports.PriceQuery) (ports.Pri
 	SELECT COALESCE(jsonb_agg(jsonb_build_object(
 		'priceVersionId',id,'itemType',item_type,'itemId',item_id,'revision',revision,
 		'amountVnd',amount_vnd,'effectiveFrom',effective_from,'effectiveTo',effective_to,
-		'createdBy',created_by,'itemCode',code,'itemName',name)
+		'createdBy',created_by,'itemCode',code,'itemName',name,
+		'withdrawnAt',withdrawn_at,'replacedBy',COALESCE(replaced_by::text,''),
+		'withdrawnBy',COALESCE(withdrawn_by::text,''),'withdrawalRecordedAt',withdrawal_recorded_at)
 		ORDER BY effective_from DESC,item_type,item_id,revision DESC,id),'[]'::jsonb),
 		(SELECT count(*) FROM filtered) FROM page`, q.ItemType, q.ItemID, q.Limit, (q.Page-1)*q.Limit).Scan(&raw, &out.Total)
 	if err != nil {

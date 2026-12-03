@@ -1,0 +1,148 @@
+.identity-account-menu {
+  position: relative;
+}
+.identity-account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 6px;
+  color: var(--muted);
+}
+.identity-account-menu summary::-webkit-details-marker {
+  display: none;
+}
+.identity-account-menu summary:hover {
+  background: var(--bg-page);
+}
+.identity-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 220px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(20 45 77 / 12%);
+  z-index: 30;
+}
+.identity-account-dropdown :is(a, button) {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  padding: 12px;
+  font-size: 13px;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.identity-account-dropdown :is(a, button):hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.identity-account-menu :is(summary, a, button):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.hqh-password {
+  max-width: 620px;
+  margin: 0 auto;
+}
+.hqh-password .back-link {
+  display: inline-block;
+  color: var(--primary);
+  margin-bottom: 20px;
+}
+.password-card {
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.password-card h1 {
+  margin: 16px 0 10px;
+  font-size: 26px;
+  color: var(--navy);
+}
+.password-card > p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.password-emblem {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--primary-light);
+  color: var(--primary);
+  border-radius: 14px;
+}
+.password-card fieldset {
+  border: 0;
+  margin: 24px 0 0;
+  padding: 0;
+}
+.password-card label {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 500;
+}
+.password-card input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--navy);
+  background: var(--surface);
+}
+.password-card .password-visibility {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+}
+.password-card .password-error {
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.password-card button {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--surface);
+  background: var(--primary);
+  padding: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.password-card button:hover {
+  background: var(--primary-hover);
+}
+.password-card fieldset:disabled {
+  opacity: 0.65;
+}
+.password-card :is(input, button):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .password-card {
+    padding: 24px 20px;
+  }
+}

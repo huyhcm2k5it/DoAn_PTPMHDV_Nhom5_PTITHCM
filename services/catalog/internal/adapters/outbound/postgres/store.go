@@ -58,7 +58,7 @@ func (s *Store) Doctors(ctx context.Context, q ports.DoctorQuery) (ports.Doctors
 	return result, err
 }
 
-const priceJSON = `CASE WHEN p.id IS NULL THEN NULL ELSE jsonb_build_object('priceVersionId',p.id,'revision',p.revision,'itemType',p.item_type,'itemId',p.item_id,'amountVnd',p.amount_vnd,'effectiveFrom',p.effective_from,'effectiveTo',p.effective_to) END`
+const priceJSON = `CASE WHEN p.id IS NULL THEN NULL ELSE jsonb_build_object('priceVersionId',p.id,'revision',p.revision,'itemType',p.item_type,'itemId',p.item_id,'amountVnd',p.amount_vnd,'effectiveFrom',p.effective_from,'effectiveTo',COALESCE(p.withdrawn_at,p.effective_to)) END`
 
 func decodePrice(raw []byte) (*domain.Price, error) {
 	if len(raw) == 0 || string(raw) == "null" {
@@ -69,7 +69,7 @@ func decodePrice(raw []byte) (*domain.Price, error) {
 	return &p, err
 }
 func (s *Store) MedicalServices(ctx context.Context, q ports.ServiceQuery) ([]domain.MedicalService, error) {
-	query := `SELECT m.id::text,m.department_id::text,m.code,m.name,m.status,` + priceJSON + ` FROM medical_services m LEFT JOIN LATERAL(SELECT * FROM price_versions WHERE item_type='EXAM' AND item_id=m.id AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2) ORDER BY revision DESC LIMIT 1)p ON true WHERE m.status='ACTIVE' AND(NULLIF($1::text,'') IS NULL OR m.department_id=NULLIF($1::text,'')::uuid) ORDER BY m.name,m.id`
+	query := `SELECT m.id::text,m.department_id::text,m.code,m.name,m.status,` + priceJSON + ` FROM medical_services m LEFT JOIN LATERAL(SELECT * FROM price_versions WHERE item_type='EXAM' AND item_id=m.id AND effective_from<=$2 AND (COALESCE(withdrawn_at,effective_to) IS NULL OR COALESCE(withdrawn_at,effective_to)>$2) ORDER BY revision DESC LIMIT 1)p ON true WHERE m.status='ACTIVE' AND(NULLIF($1::text,'') IS NULL OR m.department_id=NULLIF($1::text,'')::uuid) ORDER BY m.name,m.id`
 	rows, err := s.pool.Query(ctx, query, q.DepartmentID, q.At)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (s *Store) Medicines(ctx context.Context, q ports.SearchQuery, at time.Time
 	if q.Status == "" {
 		q.Status = "ACTIVE"
 	}
-	rows, err := s.pool.Query(ctx, `SELECT m.id::text,m.code,m.name,m.unit,COALESCE(m.strength,''),COALESCE(m.form,''),m.status,`+priceJSON+` FROM medicines m LEFT JOIN LATERAL(SELECT * FROM price_versions WHERE item_type='MEDICINE' AND item_id=m.id AND effective_from<=$3 AND (effective_to IS NULL OR effective_to>$3) ORDER BY revision DESC LIMIT 1)p ON true WHERE m.status=$2 AND(m.name ILIKE '%'||$1||'%' OR m.code ILIKE '%'||$1||'%') ORDER BY m.name,m.id`, q.Q, q.Status, at)
+	rows, err := s.pool.Query(ctx, `SELECT m.id::text,m.code,m.name,m.unit,COALESCE(m.strength,''),COALESCE(m.form,''),m.status,`+priceJSON+` FROM medicines m LEFT JOIN LATERAL(SELECT * FROM price_versions WHERE item_type='MEDICINE' AND item_id=m.id AND effective_from<=$3 AND (COALESCE(withdrawn_at,effective_to) IS NULL OR COALESCE(withdrawn_at,effective_to)>$3) ORDER BY revision DESC LIMIT 1)p ON true WHERE m.status=$2 AND(m.name ILIKE '%'||$1||'%' OR m.code ILIKE '%'||$1||'%') ORDER BY m.name,m.id`, q.Q, q.Status, at)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ func (s *Store) LabTests(ctx context.Context, q ports.SearchQuery, at time.Time)
 	if q.Status == "" {
 		q.Status = "ACTIVE"
 	}
-	rows, err := s.pool.Query(ctx, `SELECT m.id::text,m.code,m.name,m.specimen_type,COALESCE(m.unit,''),COALESCE(m.reference_range,''),m.revision,m.status,`+priceJSON+` FROM lab_tests m LEFT JOIN LATERAL(SELECT * FROM price_versions WHERE item_type='LAB' AND item_id=m.id AND effective_from<=$3 AND (effective_to IS NULL OR effective_to>$3) ORDER BY revision DESC LIMIT 1)p ON true WHERE m.status=$2 AND(m.name ILIKE '%'||$1||'%' OR m.code ILIKE '%'||$1||'%') ORDER BY m.name,m.id`, q.Q, q.Status, at)
+	rows, err := s.pool.Query(ctx, `SELECT m.id::text,m.code,m.name,m.specimen_type,COALESCE(m.unit,''),COALESCE(m.reference_range,''),m.revision,m.status,`+priceJSON+` FROM lab_tests m LEFT JOIN LATERAL(SELECT * FROM price_versions WHERE item_type='LAB' AND item_id=m.id AND effective_from<=$3 AND (COALESCE(withdrawn_at,effective_to) IS NULL OR COALESCE(withdrawn_at,effective_to)>$3) ORDER BY revision DESC LIMIT 1)p ON true WHERE m.status=$2 AND(m.name ILIKE '%'||$1||'%' OR m.code ILIKE '%'||$1||'%') ORDER BY m.name,m.id`, q.Q, q.Status, at)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (s *Store) NextPriceBoundary(ctx context.Context, at time.Time) (*time.Time
 	err := s.pool.QueryRow(ctx, `SELECT min(boundary) FROM (
 		SELECT effective_from AS boundary FROM price_versions WHERE effective_from>$1
 		UNION ALL
-		SELECT effective_to AS boundary FROM price_versions WHERE effective_to>$1
+		SELECT COALESCE(withdrawn_at,effective_to) AS boundary FROM price_versions WHERE COALESCE(withdrawn_at,effective_to)>$1
 	) boundaries`, at).Scan(&boundary)
 	return boundary, err
 }

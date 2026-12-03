@@ -26,7 +26,8 @@ export function withAuthRedirect(
     const response = await transport(url, init);
     if (
       response.status === 401 &&
-      !(await isExpiredAuthorizationLease(response))
+      !(await isExpiredAuthorizationLease(response)) &&
+      !init?.signal?.aborted
     )
       onUnauthorized();
     return response;
@@ -124,6 +125,12 @@ export function clearAuthSession() {
   currentRefreshToken = null;
   currentSession = undefined;
   syncStorage(false);
+}
+
+/** Forget a session already revoked by Identity, without another HTTP logout. */
+export function endWebSession() {
+  clearAuthSession();
+  notifyListeners();
 }
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -337,8 +344,59 @@ export async function logoutUser(): Promise<void> {
     }
   }
 
-  clearAuthSession();
-  notifyListeners();
+  endWebSession();
+}
+
+/** IA-012 bumps tokenVersion, so reload both JWT and capabilities after editing our own account. */
+export async function refreshSessionPermissions(): Promise<void> {
+  const generation = authGeneration;
+  const userId = currentSession?.userId;
+  if (!userId) throw new Error('Vui lòng đăng nhập lại để cập nhật quyền.');
+  try {
+    const token = await refreshAccessToken();
+    if (generation !== authGeneration) return;
+    if (!token)
+      throw new Error('Không làm mới được phiên. Vui lòng đăng nhập lại.');
+    const response = await defaultTransport('/api/v1/auth/session');
+    const body = await response.json();
+    if (generation !== authGeneration) return;
+    const data = body?.data;
+    if (
+      !response.ok ||
+      data?.userId !== userId ||
+      data.actorType !== 'STAFF' ||
+      !Array.isArray(data.capabilities)
+    ) {
+      throw new Error(
+        'Không cập nhật được quyền hiện tại. Vui lòng đăng nhập lại.',
+      );
+    }
+    const capabilities = data.capabilities
+      .filter(
+        (c: unknown) =>
+          typeof c === 'string' ||
+          (!!c &&
+            typeof c === 'object' &&
+            typeof (c as { capability?: unknown }).capability === 'string' &&
+            (c as { enabled?: boolean }).enabled !== false),
+      )
+      .map((c: string | { capability: string }) =>
+        typeof c === 'string' ? c : c.capability,
+      );
+    authGeneration++;
+    currentSession = {
+      userId,
+      actorType: 'STAFF',
+      capabilities,
+      tokenVersion: data.tokenVersion,
+      lease: fetchAuthorizationLease,
+    };
+    syncStorage();
+    notifyListeners();
+  } catch (error) {
+    if (generation === authGeneration) notifyUnauthorized();
+    throw error;
+  }
 }
 
 /**

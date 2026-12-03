@@ -538,3 +538,40 @@
   outline: 2px solid var(--primary);
   outline-offset: 4px;
 }
+
+@media print {
+  /* Isolate the verified receipt; omit other patients, navigation and controls. */
+  body:has(.hc-receipt-printable)
+    *:not(:has(.hc-receipt-printable)):not(.hc-receipt-printable):not(
+      .hc-receipt-printable *
+    ) {
+    display: none !important;
+  }
+  body:has(.hc-receipt-printable) *:has(.hc-receipt-printable) {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .hqh-cashier .hc-receipt-printable {
+    display: block;
+    color: #000;
+    background: #fff;
+    width: 100%;
+  }
+  .hqh-cashier .hc-receipt-printable .hc-card {
+    box-shadow: none;
+    margin-bottom: 16px;
+    break-inside: avoid;
+  }
+  .hc-receipt-printable :is(button, a) {
+    display: none !important;
+  }
+  .hc-receipt-printable .hc-table-scroll {
+    overflow: visible;
+  }
+}
