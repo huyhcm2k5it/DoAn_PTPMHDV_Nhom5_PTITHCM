@@ -1,3 +1,4 @@
+const { createOutboxPublishJob } = require('../../../mongo/confirmed-publish');
 const amqp = require('amqplib');
 const { connectDatabase } = require('../src/configs/database');
 const { startPatientWorker } = require('../src/workers/amqp-runtime');
@@ -19,11 +20,14 @@ async function main() {
     await connection.close();
     throw error;
   }
+  const publisher = createOutboxPublishJob({
+    broker: worker.broker,
+    publishBatch: (channel) =>
+      publishPatientOutboxBatch({ connection, channel }),
+  });
   const jobs = startBackgroundJobs({
     intervalMs: Number(process.env.OUTBOX_POLL_MS || 1000),
-    jobs: [
-      () => publishPatientOutboxBatch({ connection, channel: worker.channel }),
-    ],
+    jobs: [publisher.run],
     onError: (error) =>
       console.error('patient outbox publish failed:', error.code || error.name),
   });
@@ -32,6 +36,7 @@ async function main() {
     if (closing) return;
     closing = true;
     await jobs.close();
+    await publisher.close();
     try {
       await worker.close();
     } catch {

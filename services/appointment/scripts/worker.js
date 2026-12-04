@@ -1,3 +1,4 @@
+const { createOutboxPublishJob } = require('../../../mongo/confirmed-publish');
 const { connectDatabase } = require('../src/configs/database.js');
 const { startAppointmentWorker } = require('../src/workers/amqp-runtime.js');
 const {
@@ -12,10 +13,22 @@ const { startBackgroundJobs } = require('../../../mongo/background-jobs');
 async function main() {
   const connection = await connectDatabase(process.env.MONGODB_URI);
   const worker = await startAppointmentWorker({ connection });
+  const publisher = createOutboxPublishJob({
+    broker: worker.broker,
+    publishBatch: (channel) => publishOutboxBatch({ connection, channel }),
+  });
+  const publishing = startBackgroundJobs({
+    intervalMs: Number(process.env.OUTBOX_POLL_MS || 1000),
+    jobs: [publisher.run],
+    onError: (error) =>
+      console.error(
+        'appointment outbox publish failed:',
+        error.code || error.name,
+      ),
+  });
   const jobs = startBackgroundJobs({
     intervalMs: Number(process.env.OUTBOX_POLL_MS || 1000),
     jobs: [
-      () => publishOutboxBatch({ connection, channel: worker.channel }),
       () => expireHolds({ connection }),
       () => expirePendingAppointments({ connection }),
     ],
@@ -30,7 +43,8 @@ async function main() {
     if (stopping) return;
     stopping = true;
     console.log(`${signal}: shutting down appointment-worker`);
-    await jobs.close();
+    await Promise.all([jobs.close(), publishing.close()]);
+    await publisher.close();
     await worker.close();
     await connection.close();
   }

@@ -5,6 +5,7 @@ import { Loading } from '../../../shared/ui/Loading';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import '../patient.css';
+import { profileFields, todayVN } from '../profileInput';
 import { formatBirthDate, sexLabel } from '../display';
 
 export function ProfileList({
@@ -137,18 +138,14 @@ export function ProfileList({
     const saveTargetId = activeProfile?.id;
 
     try {
+      const fields = profileFields(formData);
       if (isCreating) {
         if (!api.create) {
           throw new Error('Chức năng tạo hồ sơ chưa sẵn sàng.');
         }
         const created = await api.create({
-          fullName: formData.fullName.trim(),
-          birthDate: formData.birthDate,
+          ...fields,
           relation: formData.relation,
-          ...(formData.sex ? { sex: formData.sex } : {}),
-          contactPhone: formData.contactPhone.trim(),
-          address: formData.address.trim(),
-          bhytSelfDeclared: formData.bhytSelfDeclared.trim(),
         });
         setCreatedProfile(created);
         setIsCreating(false);
@@ -160,12 +157,8 @@ export function ProfileList({
           throw new Error('Chức năng cập nhật hồ sơ chưa sẵn sàng.');
         }
         const updated = await api.update(activeProfile.id, {
-          fullName: formData.fullName.trim(),
-          birthDate: formData.birthDate,
-          ...(formData.sex ? { sex: formData.sex } : {}),
-          contactPhone: formData.contactPhone.trim(),
-          address: formData.address.trim(),
-          bhytSelfDeclared: formData.bhytSelfDeclared.trim(),
+          ...fields,
+          sex: formData.sex || null,
           expectedVersion: activeProfile.version ?? 1,
         });
 
@@ -181,7 +174,7 @@ export function ProfileList({
             return current;
           }
           const newItems = current.data.items.map((item) =>
-            item.id === updated.id ? { ...item, ...updated } : item,
+            item.id === updated.id ? updated : item,
           );
           return {
             ...current,
@@ -190,7 +183,7 @@ export function ProfileList({
         });
 
         if (createdProfile && createdProfile.id === updated.id) {
-          setCreatedProfile({ ...createdProfile, ...updated });
+          setCreatedProfile(updated);
         }
         setSaveSuccess('Cập nhật thông tin hồ sơ thành công!');
         setIsEditing(false);
@@ -518,6 +511,7 @@ export function ProfileList({
                       id="pf-birthdate"
                       type="date"
                       required
+                      max={todayVN()}
                       value={formData.birthDate}
                       onChange={(e) =>
                         setFormData({ ...formData, birthDate: e.target.value })

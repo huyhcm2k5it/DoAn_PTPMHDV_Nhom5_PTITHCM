@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AppointmentDetail } from '../src/features/appointment/pages/AppointmentDetail';
 import { AdminSummary } from '../src/features/appointment/pages/AdminSummary';
@@ -35,8 +35,13 @@ it('renders the real AP-011 chargeSync object without crashing', async () => {
     getAppointment: vi.fn().mockResolvedValue(detail),
   } as unknown as AppointmentApi;
   render(
-    <MemoryRouter>
-      <AppointmentDetail api={api} />
+    <MemoryRouter initialEntries={['/patient/appointments/apt']}>
+      <Routes>
+        <Route
+          path="/patient/appointments/:appointmentId"
+          element={<AppointmentDetail api={api} />}
+        />
+      </Routes>
     </MemoryRouter>,
   );
   expect(await screen.findByText('Đã tạo khoản thu')).toBeTruthy();

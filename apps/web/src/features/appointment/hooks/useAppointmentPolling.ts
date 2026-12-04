@@ -13,8 +13,11 @@ export function useAppointmentPolling(
   appointmentId: string,
   options: { intervalMs?: number; maxIntervalMs?: number } = {},
 ) {
-  const [data, setData] = useState<AppointmentSummary>();
-  const [error, setError] = useState<unknown>();
+  const [result, setData] = useState<{
+    identity: string;
+    data: AppointmentSummary;
+  }>();
+  const [failure, setError] = useState<{ identity: string; error: unknown }>();
   const [loading, setLoading] = useState(true);
   const cleanupRef = useRef<(() => void) | undefined>(undefined);
   const intervalMs = options.intervalMs ?? 3000;
@@ -39,7 +42,9 @@ export function useAppointmentPolling(
           controller.signal,
         );
         if (disposed) return;
-        setData(result);
+        if (result.appointmentId !== appointmentId)
+          throw new Error('Phản hồi không khớp lịch đang xem.');
+        setData({ identity: appointmentId, data: result });
         setLoading(false);
         const state = String(result.appointment?.state ?? result.state);
         const refund = String(
@@ -54,7 +59,7 @@ export function useAppointmentPolling(
         }
       } catch (caught) {
         if (disposed || controller.signal.aborted) return;
-        setError(caught);
+        setError({ identity: appointmentId, error: caught });
         setLoading(false);
         const status = (caught as { status?: number })?.status;
         if (status === 401 || status === 403 || status === 404) return;
@@ -73,5 +78,10 @@ export function useAppointmentPolling(
   }, [api, appointmentId, intervalMs, maxIntervalMs]);
 
   useEffect(() => load(), [load]);
-  return { data, error, loading, retry: load };
+  return {
+    data: result?.identity === appointmentId ? result.data : undefined,
+    error: failure?.identity === appointmentId ? failure.error : undefined,
+    loading: loading || result?.identity !== appointmentId,
+    retry: load,
+  };
 }

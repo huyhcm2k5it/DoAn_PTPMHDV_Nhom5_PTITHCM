@@ -88,7 +88,13 @@ export interface AppointmentApi {
   listAppointments(
     patientId: string,
     signal?: AbortSignal,
-    query?: { page?: string; state?: string; from?: string },
+    query?: {
+      page?: string;
+      limit?: string;
+      state?: string;
+      from?: string;
+      to?: string;
+    },
   ): Promise<{ items: AppointmentSummary[]; total: number }>;
   reschedule?(
     appointmentId: string,

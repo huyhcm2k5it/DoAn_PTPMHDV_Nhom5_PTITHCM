@@ -202,7 +202,7 @@ test('AP-004 returns only open available slots in the Vietnam business day', asy
       confirmedCount: 0,
     },
   ]);
-  const base = await listen(createAppointmentApp({ connection }), t);
+  const base = await listen(createAppointmentApp({ connection, now: () => new Date('2026-10-24T16:00:00Z') }), t);
   const response = await fetch(
     base +
       '/api/v1/slots/available?doctorId=' +

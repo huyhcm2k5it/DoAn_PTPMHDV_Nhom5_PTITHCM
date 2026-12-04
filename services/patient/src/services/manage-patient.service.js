@@ -51,7 +51,7 @@ function isCalendarDate(value) {
 
 function validateProfile(
   body,
-  { validateBirthDate = true, validateSex = true } = {},
+  { validateBirthDate = true, validateSex = true, now = new Date() } = {},
 ) {
   const value = body || {};
   if (
@@ -65,6 +65,18 @@ function validateProfile(
       400,
       'VALIDATION_ERROR',
       'birthDate must be a valid calendar date (YYYY-MM-DD).',
+    );
+  if (
+    validateBirthDate &&
+    value.birthDate >
+      new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+        now,
+      )
+  )
+    throw new ApiError(
+      400,
+      'VALIDATION_ERROR',
+      'Ngày sinh không được sau ngày hiện tại.',
     );
   if (!['SELF', 'OTHER'].includes(value.relation))
     throw new ApiError(
@@ -193,7 +205,7 @@ async function createPatient({
       'FORBIDDEN',
       'Actor cannot create patient profiles.',
     );
-  const profile = validateProfile(body);
+  const profile = validateProfile(body, { now });
   let ownerUserId = authContext.userId;
   let resolvedOwnerPhone;
   if (isReception) {
@@ -442,6 +454,7 @@ async function updatePatient({
       const profile = validateProfile(
         { ...cleanPatient(current), ...body },
         {
+          now,
           validateBirthDate: Object.hasOwn(body || {}, 'birthDate'),
           validateSex: Object.hasOwn(body || {}, 'sex'),
         },

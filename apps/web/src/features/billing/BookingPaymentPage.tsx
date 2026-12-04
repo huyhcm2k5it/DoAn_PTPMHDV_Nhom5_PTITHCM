@@ -16,7 +16,11 @@ import {
 import type { AppointmentApi } from '../appointment/types';
 import { formatAppointmentTime } from '../appointment/display';
 import type { BillingApi } from './types';
-import { useBookingPayment, type PaymentPhase } from './useBookingPayment';
+import {
+  useBookingPayment,
+  type BookingMode,
+  type PaymentPhase,
+} from './useBookingPayment';
 import './booking-payment.css';
 
 type BookingSelection = {
@@ -36,6 +40,7 @@ type Props = {
   api: AppointmentApi;
   billingApi?: BillingApi;
   onRedirect?: (url: string) => void;
+  mode?: BookingMode;
 };
 const money = (amount: number) => `${amount.toLocaleString('vi-VN')} đ`;
 const titles: Record<PaymentPhase, string> = {
@@ -112,7 +117,7 @@ export function BookingPaymentPage(props: Props) {
   }
   return (
     <PaymentScreen
-      key={`${patientId}:${holdId}`}
+      key={`${patientId}:${holdId}:${props.mode ?? 'patient'}`}
       {...props}
       patientId={patientId}
       holdId={holdId}
@@ -125,6 +130,7 @@ function PaymentScreen({
   api,
   billingApi,
   onRedirect,
+  mode = 'patient',
   patientId,
   holdId,
   details,
@@ -139,7 +145,10 @@ function PaymentScreen({
     patientId,
     holdId,
     onRedirect,
+    mode,
   });
+  const assisted = mode === 'assisted';
+  const [copyNote, setCopyNote] = useState('');
   const navigate = useNavigate();
   const releaseKey = useRef(crypto.randomUUID());
   const releasing = useRef(false);
@@ -233,20 +242,26 @@ function PaymentScreen({
     { status?: number; message?: string; correlationId?: string } | undefined;
   const failureMessage =
     failure?.status === 403
-      ? 'Tài khoản không có quyền thanh toán khoản thu này.'
+      ? assisted
+        ? 'Tài khoản không có quyền đặt hoặc xem lịch này.'
+        : 'Tài khoản không có quyền thanh toán khoản thu này.'
       : failure?.status === 401
         ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
         : failure?.message;
   const denied = failure?.status === 401 || failure?.status === 403;
   const statusTitle =
-    phase === 'idle' && payment.method === 'counter'
-      ? 'Thanh toán tại quầy'
-      : titles[phase];
+    assisted && phase === 'idle'
+      ? 'Chờ xác nhận đặt hộ'
+      : phase === 'idle' && payment.method === 'counter'
+        ? 'Thanh toán tại quầy'
+        : titles[phase];
   const note =
     payment.message ||
-    (phase === 'idle' && payment.method === 'counter'
-      ? 'Lịch chờ thanh toán tại quầy. Chưa xác nhận cho tới khi hoàn tất thu phí.'
-      : notes[phase]);
+    (assisted && phase === 'idle'
+      ? 'Kiểm tra người khám và khung giờ, sau đó tạo lịch chờ thu tại quầy.'
+      : phase === 'idle' && payment.method === 'counter'
+        ? 'Lịch chờ thanh toán tại quầy. Chưa xác nhận cho tới khi hoàn tất thu phí.'
+        : notes[phase]);
 
   return (
     <section
@@ -255,9 +270,11 @@ function PaymentScreen({
     >
       <header className="hp-heading">
         <span className="page-eyebrow">CHĂM SÓC SỨC KHỎE</span>
-        <h1 id="payment-heading">Xác nhận &amp; thanh toán</h1>
+        <h1 id="payment-heading">
+          {assisted ? 'Xác nhận đặt lịch hộ' : 'Xác nhận & thanh toán'}
+        </h1>
         <p>
-          {phase === 'idle' && payment.method === 'stripe'
+          {!assisted && phase === 'idle' && payment.method === 'stripe'
             ? 'Kiểm tra thông tin trước khi chuyển sang Stripe thanh toán.'
             : `${statusTitle}${payment.appointmentId ? ` · ${payment.appointmentId}` : ''} · ${details.patientName || 'Hồ sơ đã chọn'}`}
         </p>
@@ -303,51 +320,99 @@ function PaymentScreen({
               </div>
             </dl>
           </article>
-          <article className="hp-card" aria-labelledby="hp-method-heading">
-            <h2 id="hp-method-heading">Chọn phương thức thanh toán</h2>
-            <fieldset
-              className="hp-methods"
-              disabled={!canChoose || releaseBusy}
-            >
-              <legend className="hp-sr-only">Phương thức thanh toán</legend>
-              <label
-                className={`hp-method ${payment.method === 'stripe' ? 'is-selected' : ''}`}
+          {assisted ? (
+            <article className="hp-card" aria-labelledby="hp-handoff-heading">
+              <h2 id="hp-handoff-heading">Bàn giao quầy thu ngân</h2>
+              <p>
+                Tạo lịch chờ thu, sau đó chuyển mã lịch cho thu ngân để tra cứu
+                và thu phí. Chỉ tiếp nhận sau khi lịch đã được xác nhận.
+              </p>
+              {payment.appointmentId && (
+                <>
+                  <p>Mã lịch khám</p>
+                  <output
+                    aria-label="Mã lịch chờ thu"
+                    style={{ display: 'block', overflowWrap: 'anywhere' }}
+                  >
+                    {payment.appointmentId}
+                  </output>
+                  <button
+                    type="button"
+                    className="hp-text-button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          payment.appointmentId!,
+                        );
+                        setCopyNote('Đã sao chép mã lịch.');
+                      } catch {
+                        setCopyNote(
+                          'Chọn mã lịch phía trên để sao chép thủ công.',
+                        );
+                      }
+                    }}
+                  >
+                    Sao chép mã lịch
+                  </button>
+                  {copyNote && <p role="status">{copyNote}</p>}
+                  <p>
+                    <Link
+                      className="hp-text-button"
+                      to="/staff/reception?tab=r02"
+                    >
+                      Về bàn tiếp nhận
+                    </Link>
+                  </p>
+                </>
+              )}
+            </article>
+          ) : (
+            <article className="hp-card" aria-labelledby="hp-method-heading">
+              <h2 id="hp-method-heading">Chọn phương thức thanh toán</h2>
+              <fieldset
+                className="hp-methods"
+                disabled={!canChoose || releaseBusy}
               >
-                <input
-                  type="radio"
-                  name="booking-payment-method"
-                  value="stripe"
-                  checked={payment.method === 'stripe'}
-                  onChange={() => payment.setMethod('stripe')}
-                />
-                <span>
-                  <strong>Thanh toán trực tuyến (Stripe)</strong>
-                  <small>Thẻ quốc tế qua cổng Stripe Sandbox</small>
-                </span>
-              </label>
-              <label
-                className={`hp-method ${payment.method === 'counter' ? 'is-selected' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="booking-payment-method"
-                  value="counter"
-                  disabled={payment.hasUnresolvedIntent}
-                  checked={payment.method === 'counter'}
-                  onChange={() => payment.setMethod('counter')}
-                />
-                <span>
-                  <strong>Thanh toán tại quầy</strong>
-                  <small>Lịch chờ thanh toán tại quầy</small>
-                </span>
-              </label>
-            </fieldset>
-            <p className="hp-method-note">
-              {payment.method === 'stripe'
-                ? 'Bạn sẽ được chuyển sang trang Stripe Checkout để thanh toán an toàn.'
-                : 'Đến quầy thu ngân để hoàn tất phí khám trong thời hạn thanh toán.'}
-            </p>
-          </article>
+                <legend className="hp-sr-only">Phương thức thanh toán</legend>
+                <label
+                  className={`hp-method ${payment.method === 'stripe' ? 'is-selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="booking-payment-method"
+                    value="stripe"
+                    checked={payment.method === 'stripe'}
+                    onChange={() => payment.setMethod('stripe')}
+                  />
+                  <span>
+                    <strong>Thanh toán trực tuyến (Stripe)</strong>
+                    <small>Thẻ quốc tế qua cổng Stripe Sandbox</small>
+                  </span>
+                </label>
+                <label
+                  className={`hp-method ${payment.method === 'counter' ? 'is-selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="booking-payment-method"
+                    value="counter"
+                    disabled={payment.hasUnresolvedIntent}
+                    checked={payment.method === 'counter'}
+                    onChange={() => payment.setMethod('counter')}
+                  />
+                  <span>
+                    <strong>Thanh toán tại quầy</strong>
+                    <small>Lịch chờ thanh toán tại quầy</small>
+                  </span>
+                </label>
+              </fieldset>
+              <p className="hp-method-note">
+                {payment.method === 'stripe'
+                  ? 'Bạn sẽ được chuyển sang trang Stripe Checkout để thanh toán an toàn.'
+                  : 'Đến quầy thu ngân để hoàn tất phí khám trong thời hạn thanh toán.'}
+              </p>
+            </article>
+          )}
           <div
             className={`hp-status ${phase === 'confirmed' ? 'is-success' : failed ? 'is-danger' : pending ? 'is-warning' : ''}`}
             role={failed ? 'alert' : 'status'}
@@ -431,7 +496,7 @@ function PaymentScreen({
             <strong>Tổng thanh toán</strong>
             <strong>{amountLabel}</strong>
           </div>
-          {canPay && (
+          {canPay && !assisted && (
             <label className="hp-terms">
               <input
                 type="checkbox"
@@ -446,7 +511,7 @@ function PaymentScreen({
           )}
           {phase === 'confirmed' || phase === 'created' ? (
             <Link className="hp-button" to={appointmentUrl!}>
-              Xem lịch khám của tôi →
+              {assisted ? 'Xem chi tiết lịch →' : 'Xem lịch khám của tôi →'}
             </Link>
           ) : phase === 'waiting_counter' ? (
             <Link className="hp-button" to={appointmentUrl!}>
@@ -464,14 +529,18 @@ function PaymentScreen({
             <button
               className="hp-button"
               type="button"
-              disabled={!agreed || releaseBusy}
+              disabled={(!assisted && !agreed) || releaseBusy}
               onClick={() => void payment.pay(amount)}
             >
-              {payment.method === 'counter'
-                ? 'Tạo lịch chờ thanh toán'
-                : phase === 'failed'
-                  ? 'Thử lại thanh toán'
-                  : 'Thanh toán qua Stripe'}
+              {assisted
+                ? payment.appointmentId
+                  ? 'Kiểm tra lại lịch'
+                  : 'Tạo lịch chờ thu'
+                : payment.method === 'counter'
+                  ? 'Tạo lịch chờ thanh toán'
+                  : phase === 'failed'
+                    ? 'Thử lại thanh toán'
+                    : 'Thanh toán qua Stripe'}
             </button>
           ) : (
             <button className="hp-button" type="button" disabled>
@@ -483,9 +552,13 @@ function PaymentScreen({
                     aria-hidden="true"
                   />
                   {phase === 'creating' || phase === 'preparing'
-                    ? 'Đang tạo khoản thu…'
+                    ? assisted
+                      ? 'Đang kiểm tra lịch…'
+                      : 'Đang tạo khoản thu…'
                     : 'Đang xử lý · Không thanh toán lại'}
                 </>
+              ) : assisted ? (
+                'Chưa thể tạo lịch'
               ) : (
                 'Chưa thể thanh toán'
               )}
@@ -522,8 +595,10 @@ function PaymentScreen({
             </button>
           )}
           <p className="hp-security">
-            <ShieldCheck size={15} aria-hidden="true" /> Thanh toán an toàn qua
-            Stripe Sandbox
+            <ShieldCheck size={15} aria-hidden="true" />{' '}
+            {assisted
+              ? 'Thu phí và xác nhận tại quầy thu ngân.'
+              : 'Thanh toán an toàn qua Stripe Sandbox'}
           </p>
         </aside>
       </div>

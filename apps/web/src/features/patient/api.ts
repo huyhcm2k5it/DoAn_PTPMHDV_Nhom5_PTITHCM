@@ -100,9 +100,18 @@ export function createPatientApi(
   }
 
   return {
-    search(query, signal) {
+    search(query, signal, options = {}) {
       return request<PatientPage>(
-        '/api/v1/patients/search?' + new URLSearchParams({ q: query }),
+        '/api/v1/patients/search?' +
+          new URLSearchParams({
+            q: query,
+            ...(options.page !== undefined
+              ? { page: String(options.page) }
+              : {}),
+            ...(options.limit !== undefined
+              ? { limit: String(options.limit) }
+              : {}),
+          }),
         signal,
       );
     },
