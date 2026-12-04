@@ -1070,3 +1070,129 @@ test('reception booking sends the patient owner as charge recipient', async (t) 
     .findOne({ message_type: 'AppointmentChanged' });
   assert.equal(changed.payload.recipientUserId, ownerA);
 });
+
+test('past and started slots are unavailable; stale Redis results are filtered at the boundary', async (t) => {
+  const { connection, Schedule, Slot } = await setup(t);
+  const {
+    listAvailableSlots,
+  } = require('../../services/appointment/src/services/list-available-slots.service');
+  const read = (now) =>
+    listAvailableSlots({
+      Schedule,
+      Slot,
+      doctorId: doctor,
+      serviceId: service,
+      date: '2026-10-31',
+      now: new Date(now),
+    });
+  assert.equal((await read('2026-10-31T00:59:59Z')).length, 1);
+  assert.equal((await read('2026-10-31T01:00:00Z')).length, 0);
+  const {
+    getSlotCache,
+    setSlotCache,
+  } = require('../../services/appointment/src/services/slot-cache.service');
+  const old = getSlotCache();
+  t.after(() => setSlotCache(old));
+  setSlotCache({
+    read: async () => ({
+      asOf: '2026-10-31T00:59:59Z',
+      items: [{ slotId: 'slot-1', startAt: '2026-10-31T01:00:00Z' }],
+    }),
+  });
+  const {
+    createSlotsController,
+  } = require('../../services/appointment/src/controllers/slots.controller');
+  let body;
+  const res = {
+    status() {
+      return this;
+    },
+    set() {
+      return this;
+    },
+    json(value) {
+      body = value;
+    },
+  };
+  await createSlotsController({ now: () => new Date('2026-10-31T01:00:00Z') }).listAvailable(
+    { query: { date: '2026-10-31', doctorId: doctor, serviceId: service } },
+    res,
+    (e) => {
+      throw e;
+    },
+  );
+  assert.equal(body.data.items.length, 0);
+});
+test('a started slot cannot be held and a hold cannot create a booking after start; rollback preserves capacity', async (t) => {
+  const { connection, Slot } = await setup(t);
+  const args = {
+    connection,
+    patientId: patientA,
+    slotId: 'slot-1',
+    principalId: ownerA,
+    idempotencyKey: randomUUID(),
+    resolvePriceSnapshot: async () => ({
+      priceVersionId: randomUUID(),
+      amountVnd: 100000,
+      snapshotHash: 'hash',
+    }),
+  };
+  await assert.rejects(
+    createHold({ ...args, now: new Date('2026-10-31T01:00:00Z') }),
+    (e) => e.code === 'SLOT_UNAVAILABLE',
+  );
+  assert.equal((await Slot.findOne({ id: 'slot-1' }).lean()).heldCount, 0);
+  const hold = await createHold({ ...args, now: new Date('2026-10-31T00:55:00Z') });
+  await assert.rejects(
+    createAppointment({
+      connection,
+      patientId: patientA,
+      holdId: hold.holdId,
+      principalId: ownerA,
+      idempotencyKey: randomUUID(),
+      now: new Date('2026-10-31T01:00:00Z'),
+    }),
+    (e) => e.code === 'SLOT_UNAVAILABLE',
+  );
+  assert.equal(await connection.collection('appointments').countDocuments({}), 0);
+  assert.equal(
+    await connection.collection('outbox').countDocuments({ message_type: 'RequestCharge' }),
+    0,
+  );
+  assert.equal((await connection.collection('holds').findOne({ id: hold.holdId })).status, 'HELD');
+  assert.equal((await Slot.findOne({ id: 'slot-1' }).lean()).heldCount, 1);
+  await expireHolds({ connection, now: new Date('2026-10-31T01:06:00Z') });
+  assert.equal((await Slot.findOne({ id: 'slot-1' }).lean()).heldCount, 0);
+});
+test('successful booking replay after slot start returns the original result without another charge', async (t) => {
+  const { connection } = await setup(t);
+  const hold = await createHold({
+    connection,
+    patientId: patientA,
+    slotId: 'slot-1',
+    principalId: ownerA,
+    idempotencyKey: randomUUID(),
+    now: new Date('2026-10-31T00:55:00Z'),
+    resolvePriceSnapshot: async () => ({
+      priceVersionId: randomUUID(),
+      amountVnd: 100000,
+      snapshotHash: 'hash',
+    }),
+  });
+  const args = {
+    connection,
+    patientId: patientA,
+    holdId: hold.holdId,
+    principalId: ownerA,
+    idempotencyKey: randomUUID(),
+  };
+  const first = await createAppointment({ ...args, now: new Date('2026-10-31T00:56:00Z') });
+  assert.deepEqual(
+    await createAppointment({ ...args, now: new Date('2026-10-31T01:02:00Z') }),
+    first,
+  );
+  assert.equal(
+    await connection.collection('outbox').countDocuments({ message_type: 'RequestCharge' }),
+    1,
+  );
+});

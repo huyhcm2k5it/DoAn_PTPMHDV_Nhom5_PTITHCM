@@ -15,6 +15,7 @@ const stateLabels: Record<string, string> = {
   WAITING: 'Đang chờ',
   CALLED: 'Đã gọi',
   CLAIMED: 'Đang khám',
+  IN_SERVICE: 'Đang khám',
   IN_PROGRESS: 'Đang khám',
   DONE: 'Đã hoàn thành',
   COMPLETED: 'Đã hoàn thành',

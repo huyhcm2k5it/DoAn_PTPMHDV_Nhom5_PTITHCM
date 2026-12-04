@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { PatientApi, PatientProfile } from '../types';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import '../patient.css';
+import { profileFields, todayVN } from '../profileInput';
 
 export function ProfileForm({
   api,
@@ -33,22 +34,22 @@ export function ProfileForm({
     setError(undefined);
 
     try {
-      const input = {
-        fullName: fullName.trim(),
+      const input = profileFields({
+        fullName,
         birthDate,
-        relation,
-        ...(sex ? { sex } : {}),
-        contactPhone: contactPhone.trim(),
-        address: address.trim(),
-        bhytSelfDeclared: bhytSelfDeclared.trim(),
-      };
+        sex,
+        contactPhone,
+        address,
+        bhytSelfDeclared,
+      });
 
       const result = initial
         ? await api.update!(initial.id, {
             ...input,
+            sex: sex || null,
             expectedVersion: initial.version ?? 1,
           })
-        : await api.create!(input);
+        : await api.create!({ ...input, relation });
 
       navigate(`/patient/profiles/${encodeURIComponent(result.id)}`);
     } catch (caught) {
@@ -114,6 +115,7 @@ export function ProfileForm({
               </label>
               <input
                 id="form-birthdate"
+                max={todayVN()}
                 required
                 type="date"
                 value={birthDate}

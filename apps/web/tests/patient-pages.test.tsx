@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProfileList } from '../src/features/patient/pages/ProfileList';
 import { ProfileDetail } from '../src/features/patient/pages/ProfileDetail';
 import { createPatientApi } from '../src/features/patient/api';
@@ -203,6 +203,14 @@ describe('createPatientApi contract compliance', () => {
 });
 
 describe('available slot screen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-02T00:00:00Z'));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
   it('uses selected Catalog IDs and date for a public slot lookup', async () => {
     const catalog = {
       departments: vi

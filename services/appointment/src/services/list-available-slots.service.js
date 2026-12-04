@@ -17,6 +17,7 @@ async function listAvailableSlots({
   doctorId,
   serviceId,
   date,
+  now = new Date(),
 }) {
   if (!UUID.test(doctorId || '') || !UUID.test(serviceId || ''))
     throw new ApiError(
@@ -43,7 +44,7 @@ async function listAvailableSlots({
   if (!schedules.length) return [];
   const slots = await Slot.find({
     scheduleId: { $in: schedules.map((schedule) => schedule.id) },
-    startAt: { $gte: range.start, $lt: range.next },
+    startAt: { $gte: range.start, $gt: now, $lt: range.next },
   })
     .sort({ startAt: 1 })
     .lean();

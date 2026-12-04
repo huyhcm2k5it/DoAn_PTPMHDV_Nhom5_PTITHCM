@@ -30,7 +30,7 @@ export interface CreatePatientInput {
 export interface UpdatePatientInput {
   fullName?: string;
   birthDate?: string;
-  sex?: string;
+  sex?: string | null;
   bhytSelfDeclared?: string;
   contactPhone?: string;
   address?: string;
@@ -42,7 +42,11 @@ export interface PatientApiOptions {
 }
 
 export interface PatientApi {
-  search?(query: string, signal?: AbortSignal): Promise<PatientPage>;
+  search?(
+    query: string,
+    signal?: AbortSignal,
+    options?: { page?: number; limit?: number },
+  ): Promise<PatientPage>;
   list(page: number, limit: number, signal?: AbortSignal): Promise<PatientPage>;
   getById(patientId: string, signal?: AbortSignal): Promise<PatientProfile>;
   create?(

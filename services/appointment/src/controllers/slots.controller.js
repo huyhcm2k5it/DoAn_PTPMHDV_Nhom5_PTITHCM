@@ -16,6 +16,7 @@ function createSlotsController(dependencies) {
               doctorId: req.query.doctorId,
               serviceId: req.query.serviceId,
               date: req.query.date,
+              now: dependencies.now?.() || new Date(),
             }),
         );
         res
@@ -23,7 +24,12 @@ function createSlotsController(dependencies) {
           .set('X-Availability-As-Of', data.asOf)
           .set('X-Availability-Is-Advisory', 'true')
           .json({
-            data: { items: data.items },
+            data: {
+              items: data.items.filter(
+                (slot) =>
+                  new Date(slot.startAt) > (dependencies.now?.() || new Date()),
+              ),
+            },
             meta: { correlationId: req.correlationId },
           });
       } catch (error) {

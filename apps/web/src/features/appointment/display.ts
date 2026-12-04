@@ -10,10 +10,11 @@ export function formatAppointmentTime(value: unknown) {
     : 'Chưa có thông tin';
 }
 export const appointmentLabels: Record<string, string> = {
+  SETTLEMENT_LOCKED: 'Đang xác nhận thanh toán',
   CONFIRMED: 'Đã xác nhận',
   PENDING_PAYMENT: 'Chờ thanh toán',
   CHECKED_IN: 'Đã tiếp nhận',
-  IN_PROGRESS: 'Đang khám',
+  IN_SERVICE: 'Đang khám',
   COMPLETED: 'Đã hoàn thành',
   CANCELLED: 'Đã hủy',
   EXPIRED: 'Đã hết hạn',
@@ -21,6 +22,9 @@ export const appointmentLabels: Record<string, string> = {
 };
 
 export const chargeLabels: Record<string, string> = {
+  OPEN: 'Chưa thanh toán',
+  VOID: 'Khoản thu đã vô hiệu',
+  REJECTED: 'Khoản thu bị từ chối',
   PENDING: 'Chưa xác nhận thanh toán',
   UNPAID: 'Chưa thanh toán',
   PAYMENT_PENDING: 'Đang chờ thanh toán',
@@ -33,6 +37,7 @@ export const chargeLabels: Record<string, string> = {
   UNKNOWN: 'Đang đối soát thanh toán',
 };
 export const chargeSyncLabels: Record<string, string> = {
+  REJECTED: 'Không tạo được khoản thu',
   PENDING: 'Đang tạo khoản thu',
   CREATED: 'Đã tạo khoản thu',
   FAILED: 'Chưa đồng bộ được khoản thu',

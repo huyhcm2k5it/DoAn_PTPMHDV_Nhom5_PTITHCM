@@ -30,7 +30,14 @@ const refundLabels: Record<string, string> = {
   NONE: 'Đã hủy, chưa thu phí',
 };
 
-export function AppointmentDetail({
+export function AppointmentDetail(
+  props: Parameters<typeof AppointmentDetailContent>[0],
+) {
+  const { appointmentId } = useParams();
+  return <AppointmentDetailContent key={appointmentId} {...props} />;
+}
+
+function AppointmentDetailContent({
   api,
   mode,
   records,
@@ -61,6 +68,18 @@ export function AppointmentDetail({
   const [actionError, setActionError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const intention = useRef<{ signature: string; key: string } | null>(null);
+  const alive = useRef(true);
+  const slotRequest = useRef<AbortController | undefined>(undefined);
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    alive.current = true;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => {
+      alive.current = false;
+      window.clearInterval(timer);
+      slotRequest.current?.abort();
+    };
+  }, []);
   const currentStart = data?.appointment?.startAt;
   useEffect(() => {
     if (mode !== 'reschedule' || typeof currentStart !== 'string') return;
@@ -107,11 +126,30 @@ export function AppointmentDetail({
 
   const detailPath =
     '/patient/appointments/' + encodeURIComponent(appointmentId);
+  const startMs =
+    typeof appointment.startAt === 'string'
+      ? Date.parse(appointment.startAt)
+      : NaN;
+  const withinWindow =
+    Number.isFinite(startMs) && startMs - clock >= 2 * 60 * 60 * 1000;
+  const windowMessage = Number.isFinite(startMs)
+    ? 'Chỉ được đổi hoặc hủy lịch trước giờ khám ít nhất 2 giờ.'
+    : 'Chưa có giờ khám hợp lệ để xác nhận quyền đổi hoặc hủy lịch.';
+  function checkWindow() {
+    if (Number.isFinite(startMs) && startMs - Date.now() >= 2 * 60 * 60 * 1000)
+      return true;
+    setClock(Date.now());
+    setActionError(new Error(windowMessage));
+    return false;
+  }
   const canCancel =
     ['PENDING_PAYMENT', 'CONFIRMED'].includes(appointmentState) &&
-    Boolean(api.cancel && version);
+    Boolean(api.cancel && version) &&
+    withinWindow;
   const canReschedule =
-    appointmentState === 'CONFIRMED' && Boolean(api.reschedule && version);
+    appointmentState === 'CONFIRMED' &&
+    Boolean(api.reschedule && version) &&
+    withinWindow;
   async function findSlots(event: React.FormEvent) {
     event.preventDefault();
     if (
@@ -119,31 +157,39 @@ export function AppointmentDetail({
       typeof appointment.serviceId !== 'string'
     )
       return;
+    slotRequest.current?.abort();
+    const controller = new AbortController();
+    slotRequest.current = controller;
     setSearching(true);
     setNewSlotId('');
     setSlots(undefined);
     setActionError(undefined);
     try {
+      const available = await api.listAvailable(
+        {
+          doctorId: appointment.doctorId,
+          serviceId: appointment.serviceId,
+          date,
+        },
+        controller.signal,
+      );
+      if (!alive.current || controller.signal.aborted) return;
       setSlots(
-        (
-          await api.listAvailable({
-            doctorId: appointment.doctorId,
-            serviceId: appointment.serviceId,
-            date,
-          })
-        ).filter(
+        available.filter(
           (slot) =>
-            slot.slotId !== appointment.slotId && slot.remainingCapacity > 0,
+            slot.slotId !== appointment.slotId &&
+            slot.remainingCapacity > 0 &&
+            Date.parse(slot.startAt) > Date.now(),
         ),
       );
     } catch (caught) {
-      setActionError(caught);
+      if (alive.current && !controller.signal.aborted) setActionError(caught);
     } finally {
-      setSearching(false);
+      if (alive.current && !controller.signal.aborted) setSearching(false);
     }
   }
   async function cancel() {
-    if (busy || !canCancel) return;
+    if (busy || !canCancel || !checkWindow()) return;
     setBusy(true);
     setActionError(undefined);
     try {
@@ -154,17 +200,25 @@ export function AppointmentDetail({
           JSON.stringify([appointmentId, 'cancel', reasonCode, version]),
         ),
       );
+      if (!alive.current) return;
       navigate(detailPath + '?' + context, { replace: true });
       retry();
     } catch (caught) {
-      setActionError(caught);
+      if (alive.current)
+        setActionError(
+          ['CANCELLATION_WINDOW_CLOSED', 'RESCHEDULE_WINDOW_CLOSED'].includes(
+            (caught as { code?: string })?.code ?? '',
+          )
+            ? new Error(windowMessage)
+            : caught,
+        );
     } finally {
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   }
 
   async function reschedule() {
-    if (busy || !canReschedule || !newSlotId) return;
+    if (busy || !canReschedule || !newSlotId || !checkWindow()) return;
     setBusy(true);
     setActionError(undefined);
     try {
@@ -175,12 +229,20 @@ export function AppointmentDetail({
           JSON.stringify([appointmentId, 'reschedule', newSlotId, version]),
         ),
       );
+      if (!alive.current) return;
       navigate(detailPath + '?' + context, { replace: true });
       retry();
     } catch (caught) {
-      setActionError(caught);
+      if (alive.current)
+        setActionError(
+          ['CANCELLATION_WINDOW_CLOSED', 'RESCHEDULE_WINDOW_CLOSED'].includes(
+            (caught as { code?: string })?.code ?? '',
+          )
+            ? new Error(windowMessage)
+            : caught,
+        );
     } finally {
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   }
 
@@ -226,6 +288,8 @@ export function AppointmentDetail({
             error={actionError}
             back={detailPath + '?' + context}
             onDate={(value) => {
+              slotRequest.current?.abort();
+              setSearching(false);
               setDate(value);
               setNewSlotId('');
               setSlots(undefined);
@@ -238,7 +302,11 @@ export function AppointmentDetail({
         ) : (
           <div className="state-card" role="status">
             <h2>Lịch này chưa thể thay đổi</h2>
-            <p>Trạng thái hiện tại không cho phép thao tác này.</p>
+            <p>
+              {!withinWindow
+                ? windowMessage
+                : 'Trạng thái hiện tại không cho phép thao tác này.'}
+            </p>
             <Link to={detailPath + '?' + context}>Xem chi tiết lịch khám</Link>
           </div>
         )}
@@ -346,6 +414,15 @@ export function AppointmentDetail({
               <p>Mã hồ sơ: {String(appointment.patientId ?? 'Chưa có')}</p>
             </details>
           </section>
+          {(data.chargeStatus === 'REJECTED' ||
+            (typeof data.chargeSync === 'object'
+              ? data.chargeSync?.state
+              : data.chargeSync) === 'REJECTED') && (
+            <p role="status">
+              Khoản thu bị từ chối. Vui lòng liên hệ quầy tiếp nhận để được kiểm
+              tra trước khi thanh toán.
+            </p>
+          )}
           {appointmentState === 'CANCELLED' &&
             ['PENDING_SYNC', 'REQUESTED', 'FAILED'].includes(refund) && (
               <button
@@ -362,6 +439,12 @@ export function AppointmentDetail({
               onRetry={() => setActionError(undefined)}
             />
           )}
+          {!mode &&
+            ['CONFIRMED', 'PENDING_PAYMENT'].includes(appointmentState) && (
+              <p className="field-hint" role="status">
+                {windowMessage}
+              </p>
+            )}
           {!mode && (
             <div className="quan-actions">
               {canReschedule && (
@@ -413,7 +496,9 @@ export function AppointmentDetail({
           )}
           {mode === 'cancel' && !canCancel && (
             <p role="status">
-              Trạng thái hiện tại không cho phép thao tác này.{' '}
+              {!withinWindow
+                ? windowMessage
+                : 'Trạng thái hiện tại không cho phép thao tác này.'}{' '}
               <Link to={detailPath + '?' + context}>
                 Xem chi tiết lịch khám
               </Link>

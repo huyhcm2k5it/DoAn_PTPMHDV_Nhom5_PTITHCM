@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { todayVN } from '../../shared/businessDate';
 
 export function BookingCalendar({
   value,
@@ -20,6 +21,7 @@ export function BookingCalendar({
         Ngày khám
         <input
           type="date"
+          min={todayVN()}
           value={value}
           disabled={disabled}
           onChange={(event) => {
@@ -67,7 +69,7 @@ export function BookingCalendar({
               key={date}
               aria-label={date}
               aria-pressed={value === date}
-              disabled={disabled}
+              disabled={disabled || date < todayVN()}
               onClick={() => onChange(date)}
             >
               {i + 1}

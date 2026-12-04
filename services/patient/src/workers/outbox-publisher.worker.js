@@ -1,3 +1,4 @@
+const { confirmedPublish } = require('../../../../mongo/confirmed-publish');
 const { randomUUID } = require('node:crypto');
 
 async function publishPatientOutboxBatch({
@@ -5,6 +6,7 @@ async function publishPatientOutboxBatch({
   channel,
   exchange = 'umc.events.patient.v1',
   routingKey = 'patient.patient-access-changed.v1',
+  publishTimeoutMs = 3000,
   limit = 100,
   now = new Date(),
   workerId = randomUUID(),
@@ -26,7 +28,6 @@ async function publishPatientOutboxBatch({
     .sort({ occurred_at: 1 })
     .limit(limit)
     .toArray();
-  await channel.assertExchange(exchange, 'topic', { durable: true });
   let published = 0;
   for (const record of records) {
     const quarantine = record.message_type === 'DeliveryQuarantined';
@@ -35,9 +36,6 @@ async function publishPatientOutboxBatch({
       : exchange;
     const destinationKey = quarantine ? 'patient.quarantine.v1' : routingKey;
     const messageId = record.original_message_id || record.message_id;
-    await channel.assertExchange(destinationExchange, 'topic', {
-      durable: true,
-    });
     const leaseUntil = new Date(now.getTime() + 30 * 1000);
     const claimed = await connection.collection('outbox').updateOne(
       {
@@ -75,23 +73,32 @@ async function publishPatientOutboxBatch({
     };
     channel.on?.('return', onReturn);
     try {
-      channel.publish(
-        destinationExchange,
-        destinationKey,
-        quarantine
-          ? typeof record.delivery_content_base64 === 'string'
-            ? Buffer.from(record.delivery_content_base64, 'base64')
-            : Buffer.from(record.delivery_content)
-          : body,
-        {
-          persistent: true,
-          mandatory: true,
-          messageId,
-          type: record.message_type,
-          headers: { workerId },
+      await confirmedPublish(
+        channel,
+        async (ensureActive) => {
+          await channel.assertExchange(destinationExchange, 'topic', {
+            durable: true,
+          });
+          ensureActive();
+          channel.publish(
+            destinationExchange,
+            destinationKey,
+            quarantine
+              ? typeof record.delivery_content_base64 === 'string'
+                ? Buffer.from(record.delivery_content_base64, 'base64')
+                : Buffer.from(record.delivery_content)
+              : body,
+            {
+              persistent: true,
+              mandatory: true,
+              messageId,
+              type: record.message_type,
+              headers: { workerId },
+            },
+          );
         },
+        publishTimeoutMs,
       );
-      if (channel.waitForConfirms) await channel.waitForConfirms();
       if (returned) throw new Error('OUTBOX_UNROUTABLE');
     } catch (error) {
       await connection.collection('outbox').updateOne(

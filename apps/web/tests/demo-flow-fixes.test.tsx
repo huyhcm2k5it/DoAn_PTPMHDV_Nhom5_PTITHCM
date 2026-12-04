@@ -457,12 +457,19 @@ it('shows patient, doctor, service, room and human payment labels on appointment
     }),
   } as unknown as AppointmentApi;
   render(
-    <MemoryRouter>
-      <AppointmentDetail
-        api={api}
-        patientApi={patients()}
-        catalog={catalog()}
-      />
+    <MemoryRouter initialEntries={['/patient/appointments/apt']}>
+      <Routes>
+        <Route
+          path="/patient/appointments/:appointmentId"
+          element={
+            <AppointmentDetail
+              api={api}
+              patientApi={patients()}
+              catalog={catalog()}
+            />
+          }
+        />
+      </Routes>
     </MemoryRouter>,
   );
   expect(
@@ -512,7 +519,12 @@ it.each([
     fireEvent.click(button);
     if (enabled)
       await waitFor(() =>
-        expect(api.checkIn).toHaveBeenCalledWith(id, 4, expect.any(String)),
+        expect(api.checkIn).toHaveBeenCalledWith(
+          id,
+          4,
+          expect.any(String),
+          expect.any(AbortSignal),
+        ),
       );
     else expect(api.checkIn).not.toHaveBeenCalled();
   },
