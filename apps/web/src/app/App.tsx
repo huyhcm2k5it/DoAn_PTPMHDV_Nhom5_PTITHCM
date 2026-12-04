@@ -8,7 +8,6 @@ import {
   Route,
   Routes,
   useLocation,
-  useNavigate,
   useParams,
 } from 'react-router-dom';
 import {
@@ -50,7 +49,6 @@ import {
 import { createAdminApi } from '../features/admin/api';
 import { AdminSummary } from '../features/appointment/pages/AdminSummary';
 import { createCatalogApi } from '../features/catalog/api';
-import { CatalogPage } from '../features/catalog/CatalogPage';
 import type { CatalogApi } from '../features/catalog/types';
 import { createClinicalApi } from '../features/clinical/api';
 import { ClinicalRoute } from '../features/clinical/ClinicalRoute';
@@ -147,12 +145,18 @@ export function AppLayout({
       api={notificationApi}
       userId={session?.userId}
     >
-      <AppLayoutContent session={session} />
+      <AppLayoutContent session={session} transport={transport} />
     </NotificationProvider>
   );
 }
 
-function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
+function AppLayoutContent({
+  session,
+  transport,
+}: {
+  session?: WebRuntime['session'];
+  transport: WebRuntime['transport'];
+}) {
   const location = useLocation();
   const pathname = location.pathname;
   const adminWorkspace =
@@ -227,7 +231,6 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
     '/doctor/clinical': 'Bác sĩ / Bàn khám',
     '/doctor/treatment': 'Bác sĩ / Chỉ định & kê đơn',
     '/staff/diagnostic': 'Xét nghiệm / Hàng chờ & kết quả',
-    '/catalog': 'Danh mục / Dịch vụ & giá',
     '/staff/prices': 'Quản trị / Phiên bản giá',
     '/staff/permissions': 'Quản trị / Nhân viên và phân quyền',
     '/staff/audit': 'Quản trị / Nhật ký kiểm toán',
@@ -717,37 +720,6 @@ function AdminAccess({ session }: { session?: WebRuntime['session'] }) {
   return <Outlet key={session.userId + ':' + (session.tokenVersion ?? '')} />;
 }
 
-function CatalogRoute({
-  api,
-  session,
-}: {
-  api: CatalogApi;
-  session?: WebRuntime['session'];
-}) {
-  const navigate = useNavigate();
-  return (
-    <CatalogPage
-      api={api}
-      session={
-        session
-          ? {
-              actorType: session.actorType,
-              capabilities: session.capabilities,
-            }
-          : undefined
-      }
-      onChooseDoctor={(id) =>
-        navigate(`/patient/appointments/new?doctorId=${encodeURIComponent(id)}`)
-      }
-      onChooseService={(id) =>
-        navigate(
-          `/patient/appointments/new?serviceId=${encodeURIComponent(id)}`,
-        )
-      }
-    />
-  );
-}
-
 function AppRoutes({
   patientApi,
   appointmentApi,
@@ -840,10 +812,6 @@ function AppRoutes({
         <Route
           path="/patient/profiles/:patientId/edit"
           element={<ProfileEditRoute api={patientApi} />}
-        />
-        <Route
-          path="/catalog"
-          element={<CatalogRoute api={catalogApi} session={session} />}
         />
         <Route
           path="/patient/appointments/new"
@@ -1128,7 +1096,7 @@ function AppRoutes({
           element={
             <section className="page-content">
               <h1>Không tìm thấy trang</h1>
-              <Link to="/patient/profiles">Về hồ sơ bệnh nhân</Link>
+              <Link to={homeForSession(session)}>Về trang chính</Link>
             </section>
           }
         />

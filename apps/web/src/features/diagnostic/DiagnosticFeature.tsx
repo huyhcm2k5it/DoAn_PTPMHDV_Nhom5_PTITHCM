@@ -58,8 +58,8 @@ export function DiagnosticFeature({
       <section className="diagnostic-feature huy-workspace">
         <header className="huy-page-heading">
           <div>
-            <p className="huy-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-            <h1>Không gian xét nghiệm</h1>
+            <p className="huy-eyebrow">XÉT NGHIỆM</p>
+            <h1>Phòng xét nghiệm</h1>
           </div>
         </header>
         <div className="huy-paper">
@@ -143,12 +143,15 @@ function Queue({
     (
       order.id +
       ' ' +
+      'XN-' +
+      shortId(order.id) +
+      ' ' +
       order.patientId +
       ' ' +
       (patients?.[order.patientId]?.fullName ?? '')
     )
       .toLocaleLowerCase('vi-VN')
-      .includes(query.toLocaleLowerCase('vi-VN')),
+      .includes(query.trim().toLocaleLowerCase('vi-VN')),
   );
   const open = (id: string) => {
     if (id !== selected && dirty) setNext(id);
@@ -158,9 +161,9 @@ function Queue({
     <section className="diagnostic-feature huy-workspace">
       <header className="huy-page-heading">
         <div>
-          <p className="huy-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-          <h1>Không gian xét nghiệm</h1>
-          <p>Quản lý mẫu bệnh phẩm và công bố kết quả.</p>
+          <p className="huy-eyebrow">XÉT NGHIỆM</p>
+          <h1>Phòng xét nghiệm</h1>
+          <p>Tiếp nhận chỉ định, quản lý mẫu và duyệt kết quả xét nghiệm.</p>
         </div>
         <span className="huy-badge info">
           <FlaskConical size={16} aria-hidden="true" />

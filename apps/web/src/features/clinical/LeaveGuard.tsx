@@ -51,6 +51,8 @@ export function LeaveGuard({
   return destination ? (
     <ConfirmDialog
       title="Rời màn hình đang làm?"
+      confirmLabel="Rời trang, bỏ thay đổi"
+      cancelLabel="Ở lại chỉnh sửa"
       confirmDisabled={pending}
       onClose={() => setDestination('')}
       onConfirm={() => {

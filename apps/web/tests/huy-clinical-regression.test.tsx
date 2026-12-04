@@ -59,6 +59,54 @@ function api(): ClinicalApi {
 }
 
 describe('clinical doctor workflow', () => {
+  it('keeps a known name during background refresh but removes it when access is denied', async () => {
+    let now = 1_800_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    let finish!: (profile: PatientProfile) => void;
+    const patientApi = {
+      getById: vi
+        .fn()
+        .mockResolvedValueOnce({ id: 'a', fullName: 'Tên đã xác minh' })
+        .mockImplementationOnce(
+          () =>
+            new Promise<PatientProfile>((resolve) => {
+              finish = resolve;
+            }),
+        )
+        .mockResolvedValueOnce({ id: 'b', fullName: 'Người tiếp theo' })
+        .mockRejectedValueOnce(
+          Object.assign(new Error('Forbidden'), { status: 403 }),
+        ),
+    };
+    try {
+      const { result, rerender } = renderHook(
+        ({ ids }) => usePatientSummaries(patientApi, ids),
+        { initialProps: { ids: ['a'] } },
+      );
+      await waitFor(() =>
+        expect(result.current.patients.a?.fullName).toBe('Tên đã xác minh'),
+      );
+      now += 60_001;
+      rerender({ ids: ['a', 'b'] });
+      await waitFor(() => expect(patientApi.getById).toHaveBeenCalledTimes(3));
+      expect(result.current.patients.a?.fullName).toBe('Tên đã xác minh');
+      await act(async () =>
+        finish({
+          id: 'a',
+          fullName: 'Tên cập nhật',
+          birthDate: '1990-01-01',
+          relation: 'SELF',
+        }),
+      );
+      expect(result.current.patients.a?.fullName).toBe('Tên cập nhật');
+      now += 60_001;
+      rerender({ ids: ['a'] });
+      await waitFor(() => expect(result.current.unavailable).toContain('a'));
+      expect(result.current.patients.a).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+    }
+  });
   it('retries patient identity without reloading the worklist', async () => {
     const client = api();
     const patientApi = {
@@ -788,4 +836,30 @@ it('keeps Idempotency-Key and correlation error at the API boundary', async () =
   });
   expect(transport.mock.calls[0][0]).toBe(`/api/v1/visits/${id}/draft`);
   expect(transport.mock.calls[0][1].headers['Idempotency-Key']).toBe(id);
+});
+
+it('loads the selected patient name alongside treatment detail, not after it', async () => {
+  const client = api();
+  client.detail = vi.fn(() => new Promise<never>(() => {}));
+  const patientApi = {
+    getById: vi
+      .fn()
+      .mockResolvedValue({ id: 'p', fullName: 'Nguyễn An', relation: 'SELF' }),
+  };
+  render(
+    <ClinicalFeature
+      api={client}
+      session={session}
+      initialView="treatment"
+      initialVisitId={id}
+      patientApi={patientApi}
+    />,
+  );
+  await waitFor(() =>
+    expect(patientApi.getById).toHaveBeenCalledWith(
+      'p',
+      expect.any(AbortSignal),
+    ),
+  );
+  expect(client.detail).toHaveBeenCalledTimes(1);
 });

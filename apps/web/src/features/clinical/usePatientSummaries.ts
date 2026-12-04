@@ -117,14 +117,12 @@ export function usePatientSummaries(
     cache.unavailable.forEach((id) => {
       if (!wanted.has(id)) cache.unavailable.delete(id);
     });
-    cache.patients.forEach((entry, id) => {
-      if (entry.expires <= Date.now()) cache.patients.delete(id);
-    });
     cache.wanted = wanted;
     cache.queue = [...wanted].filter(
       (id) =>
         !supplied?.[id] &&
-        !cache.patients.has(id) &&
+        (!cache.patients.has(id) ||
+          cache.patients.get(id)!.expires <= Date.now()) &&
         !cache.requests.has(id) &&
         !cache.unavailable.has(id),
     );

@@ -27,7 +27,7 @@ func publishVisitGrant(ctx context.Context, tx ports.ClinicalTx, v domain.Visit,
 	}
 	return writer.PublishVisitGrant(ctx, v, now, meta)
 }
-func authorize(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, actors ...string) error {
+func validateActor(p domain.Principal, actors ...string) error {
 	if !domain.ValidID(p.UserID) {
 		return domain.Fail("UNAUTHENTICATED", "Authentication required")
 	}
@@ -40,10 +40,19 @@ func authorize(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, act
 	if !allowed {
 		return domain.Fail("FORBIDDEN", "Actor is not permitted")
 	}
+	return nil
+}
+func authorize(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, actors ...string) error {
+	if err := validateActor(p, actors...); err != nil {
+		return err
+	}
 	access, err := tx.Access(ctx, domain.ID(p.UserID))
 	if err != nil {
 		return err
 	}
+	return validateAccess(p, access)
+}
+func validateAccess(p domain.Principal, access domain.Access) error {
 	if access.ActorType != p.ActorType || access.Status != "ACTIVE" || access.TokenVersion != p.TokenVersion {
 		return domain.Fail("FORBIDDEN", "Account or token is no longer authorized")
 	}

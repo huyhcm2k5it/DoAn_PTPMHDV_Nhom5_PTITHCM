@@ -17,6 +17,7 @@ import {
   ClipboardList,
   RefreshCw,
   Stethoscope,
+  UserRound,
 } from 'lucide-react';
 import {
   Empty,
@@ -159,9 +160,7 @@ function Workbench({
     [
       (showingWaiting ? chosenTicket?.patientId : undefined) ??
         (detail?.visit.id === selected ? detail.visit.patientId : undefined) ??
-        (view === 'exam'
-          ? list.items.find((visit) => visit.id === selected)?.patientId
-          : undefined) ??
+        list.items.find((visit) => visit.id === selected)?.patientId ??
         '',
       ...(!selected || (view === 'exam' && !loadingSelectedVisit)
         ? showingWaiting
@@ -252,6 +251,11 @@ function Workbench({
     detail?.labRequests.some((request) =>
       ['PENDING', 'CREATED'].includes(request.state),
     ) ?? false;
+  const labPollInterval = detail?.labRequests.some(
+    (request) => request.state === 'PENDING',
+  )
+    ? 2000
+    : 5000;
   useEffect(() => {
     if (!selected || !hasPendingLab || detailLoading) return;
     const controller = new AbortController();
@@ -274,13 +278,13 @@ function Workbench({
         throw error;
       }
     };
-    const stop = pollWhileVisible(poll, 2000, { immediate: false });
+    const stop = pollWhileVisible(poll, labPollInterval, { immediate: false });
     return () => {
       active = false;
       stop();
       controller.abort();
     };
-  }, [selected, hasPendingLab, detailLoading, detailReload]);
+  }, [selected, hasPendingLab, detailLoading, detailReload, labPollInterval]);
   useEffect(() => {
     if (!operation?.operationId || operation.state !== 'PENDING') return;
     const controller = new AbortController();
@@ -405,14 +409,14 @@ function Workbench({
     <section className="clinical-feature huy-workspace">
       <header className="huy-page-heading">
         <div>
-          <p className="huy-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
+          <p className="huy-eyebrow">KHÁM VÀ ĐIỀU TRỊ</p>
           <h1>
             {view === 'exam' ? 'Bàn khám bác sĩ' : 'Chỉ định & kê đơn thuốc'}
           </h1>
           <p>
             {view === 'exam'
-              ? 'Tiếp nhận đúng người bệnh, ghi nhận khám và theo dõi điều trị.'
-              : 'Hoàn thiện chỉ định, đơn thuốc và kết luận điều trị.'}
+              ? 'Theo dõi hàng chờ, ghi nhận bệnh án và tiếp tục điều trị.'
+              : 'Chỉ định xét nghiệm, kê đơn và hoàn tất lượt khám.'}
           </p>
         </div>
         <button
@@ -719,27 +723,29 @@ function Workbench({
                   ? 'Đối chiếu người bệnh trước khi nhận. Hàng chờ sẽ xác nhận lượt khám.'
                   : 'Chọn vé ở Chờ nhận để bắt đầu, hoặc mở lượt Đã nhận để tiếp tục khám.'}
               </p>
-              <button
-                className="huy-button"
-                type="button"
-                disabled={
-                  starting ||
-                  dirty ||
-                  draftPending ||
-                  (Boolean(patientApi && selectedTicket) &&
-                    !waitingPatient?.fullName) ||
-                  operation?.state === 'PENDING' ||
-                  (!selectedTicket && !intent.current)
-                }
-                onClick={() => void start()}
-              >
-                {starting
-                  ? 'Đang gửi…'
-                  : intent.current && startError && !operation
-                    ? 'Thử lại yêu cầu nhận lượt'
-                    : 'Nhận lượt khám'}
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
+              {(showingWaiting || selectedTicket || intent.current) && (
+                <button
+                  className="huy-button"
+                  type="button"
+                  disabled={
+                    starting ||
+                    dirty ||
+                    draftPending ||
+                    (Boolean(patientApi && selectedTicket) &&
+                      !waitingPatient?.fullName) ||
+                    operation?.state === 'PENDING' ||
+                    (!selectedTicket && !intent.current)
+                  }
+                  onClick={() => void start()}
+                >
+                  {starting
+                    ? 'Đang gửi…'
+                    : intent.current && startError && !operation
+                      ? 'Thử lại yêu cầu nhận lượt'
+                      : 'Nhận lượt khám'}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              )}
             </div>
           </aside>
         )}
@@ -766,6 +772,9 @@ function Workbench({
                   (view === 'exam' ? 'exam' : '')
                 }
               >
+                <span className="huy-patient-avatar" aria-hidden="true">
+                  <UserRound size={24} />
+                </span>
                 <div>
                   <h2>
                     {patient?.fullName ||
@@ -887,10 +896,29 @@ function Workbench({
                       role="tabpanel"
                       aria-labelledby="tab-history"
                     >
-                      <MedicalHistory
-                        api={api}
-                        patientId={detail.visit.patientId}
-                      />
+                      {detail.visit.state === 'SIGNED' ? (
+                        <Notice>
+                          <p>
+                            Lịch sử toàn bộ hồ sơ chỉ được mở khi có lượt khám
+                            đang điều trị. Lượt này đã ký kết luận.
+                          </p>
+                          <button type="button" onClick={() => setTab('exam')}>
+                            Xem bệnh án lượt này
+                          </button>{' '}
+                          <button
+                            type="button"
+                            onClick={() => changeView('treatment')}
+                          >
+                            Xem chỉ định và toa thuốc
+                          </button>
+                        </Notice>
+                      ) : (
+                        <MedicalHistory
+                          api={api}
+                          patientId={detail.visit.patientId}
+                          patient={patient}
+                        />
+                      )}
                     </div>
                   )}
                   {tab === 'results' && (
@@ -903,6 +931,7 @@ function Workbench({
                         <PublishedLabResults
                           api={diagnosticApi}
                           patientId={detail.visit.patientId}
+                          patient={patient}
                         />
                       ) : (
                         <Empty>
@@ -918,6 +947,7 @@ function Workbench({
                   api={api.treatment}
                   diagnosticApi={diagnosticApi}
                   detail={detail}
+                  patient={patient}
                   onDirty={setDirty}
                   onChanged={(change) => {
                     setDetailReload((n) => n + 1);

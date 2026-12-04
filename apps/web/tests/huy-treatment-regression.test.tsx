@@ -82,6 +82,27 @@ async function addMedicine() {
   );
   fireEvent.click(await screen.findByRole('button', { name: /Paracetamol/ }));
 }
+it('explains the missing dose before saving and keeps signing locked until the draft is saved', async () => {
+  const api = treatment();
+  render(<TreatmentPanel api={api} detail={detail} onChanged={() => {}} />);
+  await addMedicine();
+  const dose = screen.getByLabelText('Liều dùng Paracetamol');
+  const save = screen.getByRole('button', { name: 'Lưu toa nháp' });
+  expect(dose.getAttribute('aria-invalid')).toBe('true');
+  expect(
+    document.getElementById(dose.getAttribute('aria-describedby')!)
+      ?.textContent,
+  ).toBe('Cần nhập liều dùng.');
+  expect(save.hasAttribute('disabled')).toBe(true);
+  fireEvent.change(dose, { target: { value: 'Nội dung kiểm thử' } });
+  expect(save.hasAttribute('disabled')).toBe(false);
+  expect(
+    screen
+      .getByRole('button', { name: 'Ký kết luận khám' })
+      .hasAttribute('disabled'),
+  ).toBe(true);
+  expect(api.createPrescription).not.toHaveBeenCalled();
+});
 function confirmSigning() {
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('button', {
@@ -180,6 +201,115 @@ it('signing visit does not silently finalize a prescription', async () => {
   confirmSigning();
   await waitFor(() => expect(api.complete).toHaveBeenCalledTimes(1));
   expect(api.finalizePrescription).not.toHaveBeenCalled();
+});
+it('lets the doctor prepare and save medicine while the independent LAB catalog is still pending', async () => {
+  const api = treatment();
+  api.labTests.mockImplementation(() => new Promise(() => {}));
+  render(<TreatmentPanel api={api} detail={detail} onChanged={() => {}} />);
+  await addMedicine();
+  fireEvent.change(screen.getByLabelText('Liều dùng Paracetamol'), {
+    target: { value: 'Nội dung kiểm thử' },
+  });
+  expect(
+    screen
+      .getByRole('button', { name: 'Lưu toa nháp' })
+      .hasAttribute('disabled'),
+  ).toBe(false);
+  expect(screen.getByText('Đang tải xét nghiệm…')).toBeTruthy();
+  expect(api.createPrescription).not.toHaveBeenCalled();
+});
+it('lets the doctor submit LAB without waiting for the independent medicine catalog', async () => {
+  const api = treatment();
+  api.medicines.mockImplementation(() => new Promise(() => {}));
+  render(<TreatmentPanel api={api} detail={detail} onChanged={() => {}} />);
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Huyết học/ }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Gửi chỉ định xét nghiệm' }),
+  );
+  await waitFor(() => expect(api.requestLab).toHaveBeenCalledTimes(1));
+  expect(api.requestLab.mock.calls[0][1]).toEqual({
+    tests: [{ testId: 'test', revision: 1 }],
+  });
+});
+it('does not fetch editing catalogs when the conclusion is signed and only prescription finalization remains', () => {
+  const api = treatment();
+  render(
+    <TreatmentPanel
+      api={api}
+      detail={{
+        ...detail,
+        visit: { ...detail.visit, state: 'SIGNED' },
+        prescriptions: [
+          {
+            id: 'rx',
+            state: 'DRAFT',
+            version: 1,
+            revision: 1,
+            visitId: 'visit',
+            patientId: 'patient',
+            lines: [
+              {
+                medicineCode: 'MED-01',
+                nameSnapshot: 'Paracetamol',
+                doseText: 'Nội dung kiểm thử',
+                quantity: 1,
+              },
+            ],
+          },
+        ],
+      }}
+      onChanged={() => {}}
+    />,
+  );
+  expect(api.medicines).not.toHaveBeenCalled();
+  expect(api.labTests).not.toHaveBeenCalled();
+  expect(
+    screen
+      .getByRole('button', { name: 'Ký toa thuốc' })
+      .hasAttribute('disabled'),
+  ).toBe(false);
+});
+it('does not reload a created LAB order every two seconds while waiting for results', async () => {
+  vi.useFakeTimers();
+  try {
+    const value = {
+      ...detail,
+      visit: { ...detail.visit, state: 'WAITING_LAB' },
+      labRequests: [
+        { requestId: 'request', state: 'CREATED', orderId: 'order' },
+      ],
+    };
+    const client: any = {
+      worklist: vi.fn().mockResolvedValue({
+        items: [value.visit],
+        total: 1,
+        startRequest: null,
+      }),
+      detail: vi.fn().mockResolvedValue(value),
+      start: vi.fn(),
+      saveDraft: vi.fn(),
+    };
+    render(
+      <ClinicalFeature
+        api={client}
+        session={{ userId: 'doctor', actorType: 'DOCTOR' }}
+        initialVisitId="visit"
+      />,
+    );
+    await act(async () => {});
+    expect(client.detail).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2100);
+    });
+    expect(client.detail).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(client.detail).toHaveBeenCalledTimes(2);
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
 });
 it('explains both disabled signatures for a visit waiting for LAB with no prescription', async () => {
   const api = treatment();

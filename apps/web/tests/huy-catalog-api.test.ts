@@ -74,6 +74,10 @@ it('obtains a fresh CA-004 lease per retry while preserving the price intent and
   expect(lease.mock.calls).toEqual([['CA-004'], ['CA-004']]);
   const first = transport.mock.calls[0][1] as RequestInit;
   const second = transport.mock.calls[1][1] as RequestInit;
+  expect(transport.mock.calls[0][0]).toBe('/api/v1/prices');
+  expect(first.method).toBe('POST');
+  expect(new Headers(first.headers).get('Idempotency-Key')).toBe('same-intent');
+  expect(JSON.parse(first.body as string)).toEqual(input);
   expect(new Headers(first.headers).get('X-Authorization-Lease')).toBe(
     'lease-one',
   );

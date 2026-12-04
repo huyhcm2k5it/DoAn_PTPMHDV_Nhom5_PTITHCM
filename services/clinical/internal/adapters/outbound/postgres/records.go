@@ -83,3 +83,31 @@ func (t clinicalTx) PatientRecords(ctx context.Context, patientID string, page, 
 	}
 	return out, nil
 }
+
+// Keep the same FOR SHARE locks as Access/PatientAccess while avoiding two
+// sequential network waits to the online database. Missing rows stay explicit.
+func (t clinicalTx) RecordsAccess(ctx context.Context, userID, patientID string) (user domain.Access, patient *domain.PatientAccess, err error) {
+	var userRaw, patientRaw []byte
+	err = t.tx.QueryRow(ctx, `WITH a AS MATERIALIZED (
+        SELECT user_id::text AS "UserID",actor_type AS "ActorType",status AS "Status",token_version AS "TokenVersion"
+        FROM user_access_projection WHERE user_id=$1 FOR SHARE
+    ), p AS MATERIALIZED (
+        SELECT patient_id::text AS "PatientID",owner_user_id::text AS "OwnerUserID",active AS "Active",policy_version AS "PolicyVersion"
+        FROM patient_access_projection WHERE patient_id=$2 FOR SHARE
+    ) SELECT (SELECT row_to_json(a) FROM a),(SELECT row_to_json(p) FROM p)`, userID, patientID).Scan(&userRaw, &patientRaw)
+	if err != nil {
+		return
+	}
+	if len(userRaw) == 0 {
+		err = domain.Fail("SERVICE_UNAVAILABLE", "User access projection is missing")
+		return
+	}
+	if err = json.Unmarshal(userRaw, &user); err != nil {
+		return
+	}
+	if len(patientRaw) > 0 {
+		patient = &domain.PatientAccess{}
+		err = json.Unmarshal(patientRaw, patient)
+	}
+	return
+}

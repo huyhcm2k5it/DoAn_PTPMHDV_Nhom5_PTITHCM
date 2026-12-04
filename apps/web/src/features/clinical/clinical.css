@@ -41,6 +41,10 @@
   max-width: 1600px;
   margin: 0 auto;
 }
+/* The shell already exposes both doctor routes in its main navigation. */
+.doctor-shell .huy-view-switch {
+  display: none;
+}
 .huy-queue-summary,
 .huy-queue-tabs {
   display: grid;
@@ -98,7 +102,7 @@
 }
 .huy-doctor-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 2fr);
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -108,18 +112,34 @@
 .huy-patient-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 14px;
   margin-bottom: 16px;
+  border-left: 3px solid var(--huy-primary);
+  padding: 20px;
+}
+.huy-patient-avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  color: var(--huy-primary);
+  background: var(--huy-selected);
+  border: 1px solid #d7eaf4;
+  border-radius: 12px;
+}
+.huy-patient-summary > div {
+  flex: 1;
+  min-width: 0;
 }
 .huy-patient-summary h2 {
   font-size: 20px;
-  text-transform: uppercase;
   margin: 0 0 6px;
 }
 .huy-patient-summary p {
   color: var(--huy-muted);
-  font-size: 12px;
+  font-size: 13px;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -130,9 +150,10 @@
   margin-bottom: 18px;
 }
 .huy-visit-facts > div {
-  padding: 15px;
+  padding: 13px 15px;
   background: var(--huy-soft);
   border-radius: 8px;
+  border: 1px solid #edf1f6;
   min-width: 0;
 }
 .huy-visit-facts small {
@@ -183,7 +204,7 @@
   display: grid;
   grid-template-columns: minmax(270px, 1fr) minmax(0, 1.8fr);
   gap: 20px;
-  align-items: stretch;
+  align-items: start;
 }
 .huy-treatment-feedback {
   grid-column: 1/-1;
@@ -377,7 +398,69 @@
     min-height: 650px;
   }
   .huy-queue {
-    min-height: 650px;
+    min-height: 0;
+  }
+}
+@media (min-width: 1200px) {
+  .huy-note-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .huy-note-fields textarea {
+    min-height: 132px;
+  }
+}
+.huy-signing-help {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--huy-line);
+  border-radius: 10px;
+  background: var(--huy-soft);
+}
+.huy-signing-help p:last-child {
+  margin-bottom: 0;
+}
+.huy-field-error {
+  color: #a32937;
+  font-weight: 500;
+}
+.huy-prescription-workflow {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--huy-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.huy-workflow-steps {
+  margin: 0 0 8px;
+  color: var(--huy-ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.huy-prescription-workflow > .huy-muted {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.huy-prescription-workflow .huy-prescription-actions {
+  margin-top: 0;
+}
+.huy-prescription-lines {
+  max-height: min(380px, 48vh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.huy-prescription-lines thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--huy-soft);
+}
+@media screen and (min-width: 1001px) {
+  .huy-visit-workspace > .huy-patient-summary {
+    position: sticky;
+    top: 76px;
+    z-index: 8;
+    padding: 14px 20px;
+    box-shadow: 0 4px 12px #142d4d0a;
   }
 }
 @media (max-width: 1000px) {
@@ -501,4 +584,47 @@
 }
 .huy-signed-prescription .huy-button {
   margin: 8px 8px 0 0;
+}
+
+.huy-patient-summary h2 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.huy-queue-tabs {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f0f4f8;
+}
+.huy-queue-tabs button {
+  border: 0;
+  background: transparent;
+  min-height: 38px;
+  font-weight: 600;
+}
+.huy-queue-tabs button[aria-pressed='true'] {
+  background: white;
+  color: var(--huy-primary);
+  box-shadow: 0 1px 4px #142d4d16;
+}
+.huy-queue-summary > div {
+  border: 1px solid #e8eef4;
+  background: #f8fafc;
+}
+.huy-note-fields label {
+  color: #3e5369;
+  font-weight: 600;
+}
+.huy-note-fields textarea {
+  font-weight: 400;
+}
+.huy-prescription-actions {
+  padding-top: 18px;
+  border-top: 1px solid var(--huy-line);
+}
+.huy-prescription .huy-empty {
+  min-height: 112px;
+  background: #fafcfe;
+  border-radius: 8px;
+  margin-top: 10px;
 }

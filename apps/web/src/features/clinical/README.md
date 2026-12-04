@@ -56,6 +56,8 @@ Menu bệnh nhân phân biệt Đơn thuốc (`/patient/medical-records`) và Tr
 
 Khi bệnh án đã SIGNED, nội dung khám hiển thị dạng văn bản chỉ đọc và nút tiếp tục chuyển thành Xem chỉ định và toa thuốc. Khi toa đã FINAL, màn điều trị hiển thị bản toa để đọc/in, ẩn các ô nhập và nút ký lại. Chỉ định LAB đã gửi vẫn được hiển thị; các thao tác tạo chỉ định mới được ẩn trên lượt đã ký. Trạng thái cấp phát được đọc từ Pharmacy, không suy ra từ thông báo ký toa thành công.
 
+Ở lượt đã ký, tab Lịch sử khám giải thích quyền đọc hồ sơ trong lượt đang điều trị và dẫn về bệnh án hoặc toa của lượt đang xem. Tab này không gọi CL-011 từ ngữ cảnh lượt đã kết thúc. Trong lượt chưa ký, lịch sử vẫn đọc CL-011 qua lease và quyền hiện tại do backend kiểm tra.
+
 Chạy `npm ci`, `npm run typecheck`, `npm test`, `npm run build` trong `apps/web`. Kiểm thử Huy tại `tests/huy-workspaces.test.tsx`, `tests/huy-clinical-regression.test.tsx` và `tests/huy-treatment-regression.test.tsx`. Các màn và bài kiểm tra dùng chung React và dependencies của web.
 
 Fixture chỉ dành cho kiểm thử. Nghiệm thu online cần tài khoản thật, grant/projection, migration và dữ liệu nhóm. Build và fixture UI không chứng minh RabbitMQ/DB online đã thông suốt.
@@ -78,6 +80,10 @@ Clinical/Diagnostic chỉ hiển thị thông tin API cung cấp. Không tự đ
 
 Hồ sơ đang chọn được tải trước các dòng còn lại, tối đa ba yêu cầu Patient cùng lúc. Các ID còn trong danh sách giữ nguyên yêu cầu đang chạy khi đổi thứ tự hoặc bổ sung dòng. Phản hồi sai ID hoặc đã hủy không được hiển thị. Thông tin đã đọc được dùng lại trong component của cùng tài khoản, tối đa 100 hồ sơ; khi lên lịch tải tiếp sẽ loại bản nhớ quá 60 giây. Nút làm mới xóa phần nhớ này và đọc lại quyền/dữ liệu từ API. Đổi tài khoản hủy các yêu cầu cũ và tạo lại workspace. Danh sách hiện dùng API Patient riêng từng ID; API lấy thông tin theo lô cần thống nhất thêm với owner Patient.
 
-Theo dõi nhận lượt và LAB chạy tuần tự, tạm dừng khi tab ẩn và đọc lại khi tab hiện. Lỗi tạm thời làm giãn nhịp tối đa 30 giây; lỗi quyền/kết thúc nghiệp vụ dừng theo dõi tương ứng. Nội dung bệnh án đang nhập tiếp tục được giữ khi nhận trạng thái LAB mới. Chuyển tab Chờ nhận/Đã nhận dùng hai danh sách của cùng phản hồi worklist; đổi bộ lọc, trang hoặc làm mới mới yêu cầu worklist tiếp.
+Theo dõi nhận lượt và LAB chạy tuần tự, tạm dừng khi tab ẩn và đọc lại khi tab hiện. Chỉ định đang tạo (PENDING) được kiểm tra sau mỗi 2 giây; khi đã tạo và chờ xử lý (CREATED), nhịp đọc là 5 giây sau khi request trước hoàn tất. Lỗi tạm thời làm giãn nhịp tối đa 30 giây; lỗi quyền/kết thúc nghiệp vụ dừng theo dõi tương ứng. Nội dung bệnh án đang nhập tiếp tục được giữ khi nhận trạng thái LAB mới. Chuyển tab Chờ nhận/Đã nhận dùng hai danh sách của cùng phản hồi worklist; đổi bộ lọc, trang hoặc làm mới mới yêu cầu worklist tiếp.
+
+Danh mục thuốc và xét nghiệm tải độc lập, mỗi phần dùng được ngay khi API tương ứng hoàn tất. Khi kết luận đã ký, chỉ dùng snapshot toa và kết quả đã có, không gọi danh mục phục vụ chỉnh sửa. Hàng chờ có vùng cuộn riêng; biểu mẫu khám chia hai cột khi web đủ rộng, giữ thứ tự đọc và một cột khi hẹp. Trong shell bác sĩ đã có menu Bàn khám/Chỉ định, công tắc điều hướng trùng trong nội dung được ẩn; feature dùng độc lập vẫn có công tắc riêng. Các thay đổi giao diện không thêm dữ liệu giả hoặc đổi điều kiện ký.
 
 Sau LAB công bố hoặc hủy, lượt có thể ở RETURN_READY/WAITING_RETURN. Bác sĩ chọn vé RETURN trong Chờ nhận rồi nhận khám để tiếp tục đúng visitId cũ. Khi chưa nhận lại, API chặn chỉ định tiếp bằng VISIT_NOT_ACTIVE. Hủy LAB đã thu tiền trả PENDING_SYNC, sau đó Billing tạo yêu cầu hoàn REQUESTED. Thu ngân thực hiện hoàn mô phỏng tại BI-008, Diagnostic nhận kết quả SUCCEEDED/FAILED qua sự kiện Billing.
+
+Tên người bệnh trên màn điều trị bắt đầu tải cùng chi tiết lượt khám khi worklist đã có patientId, tránh chờ tuần tự hai API. Loading dùng vùng skeleton có `role=status`/`aria-busy`, giữ nhãn trạng thái bằng chữ và tôn trọng reduced motion. Các bảng, nút và thông tin người bệnh dùng cùng hệ màu; không thêm ảnh hồ sơ giả hoặc sinh hiệu khi API chưa cung cấp.

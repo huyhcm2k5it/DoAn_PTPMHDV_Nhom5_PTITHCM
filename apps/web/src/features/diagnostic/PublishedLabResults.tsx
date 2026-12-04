@@ -6,16 +6,20 @@ import {
   Empty,
   Loading,
   Notice,
+  PrintPatientHeading,
   shortId,
   timeLabel,
 } from '../clinical/ClinicalUI';
+import type { PatientSummary } from '../clinical/types';
 
 export function PublishedLabResults({
   api,
   patientId,
+  patient,
 }: {
   api: DiagnosticApi;
   patientId: string;
+  patient?: PatientSummary;
 }) {
   const [page, setPage] = useState(1),
     [reload, setReload] = useState(0);
@@ -79,6 +83,7 @@ export function PublishedLabResults({
       ) : (
         published.map((result) => (
           <article className="huy-history-record" key={result.id}>
+            <PrintPatientHeading patientId={patientId} patient={patient} />
             <div className="huy-section-title">
               <div>
                 <h3>Kết quả xét nghiệm #{shortId(result.orderId)}</h3>
@@ -90,6 +95,9 @@ export function PublishedLabResults({
               <span className="huy-badge success">Đã công bố</span>
             </div>
             <ResultTable result={result} />
+            <p className="huy-print-only">
+              Mã nhân viên nhập kết quả: {result.enteredBy}
+            </p>
             <button
               type="button"
               className="huy-button secondary huy-no-print"

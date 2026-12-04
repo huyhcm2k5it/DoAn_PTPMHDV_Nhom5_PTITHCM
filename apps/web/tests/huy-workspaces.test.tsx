@@ -500,6 +500,86 @@ it('requires confirmation and separates visit signing from prescription signing'
   expect(api.finalizePrescription).not.toHaveBeenCalled();
 });
 
+it('finds an order by the shortened XN code displayed in its row', async () => {
+  const item = {
+    ...order,
+    id: '12345678-1234-4321-9876-123456789abc',
+    state: 'PENDING_PAYMENT' as const,
+    chargeState: 'CREATED' as const,
+  };
+  const api = lab();
+  vi.mocked(api.list).mockResolvedValue({ items: [item], total: 1 });
+  vi.mocked(api.detail).mockResolvedValue({
+    order: item,
+    specimens: [],
+    results: [],
+  });
+  render(
+    <DiagnosticFeature
+      api={api}
+      session={{
+        userId: 'lab',
+        actorType: 'STAFF',
+        capabilities: ['LAB_TECH'],
+      }}
+    />,
+  );
+  const row = await screen.findByRole('button', {
+    name: 'Mở order ' + item.id,
+  });
+  const displayed = within(row).getByText(/^XN-/).textContent!;
+  fireEvent.change(
+    screen.getByPlaceholderText('Tìm tên / mã chỉ định trong trang…'),
+    {
+      target: { value: '  ' + displayed.toLowerCase() + '  ' },
+    },
+  );
+  expect(
+    screen.getByRole('button', { name: 'Mở order ' + item.id }),
+  ).toBeTruthy();
+});
+
+it('explains history access on a signed visit and keeps its own notes accessible', async () => {
+  const records = vi.fn();
+  const api = {
+    worklist: vi
+      .fn()
+      .mockResolvedValue({
+        items: [{ ...detail.visit, state: 'SIGNED' }],
+        total: 1,
+        startRequest: null,
+      }),
+    detail: vi
+      .fn()
+      .mockResolvedValue({
+        ...detail,
+        visit: { ...detail.visit, state: 'SIGNED' },
+      }),
+    medicalRecords: records,
+  } as unknown as ClinicalApi;
+  render(
+    <ClinicalFeature
+      api={api}
+      session={{ userId: 'doctor', actorType: 'DOCTOR' }}
+      initialVisitId="visit"
+    />,
+  );
+  fireEvent.click(
+    await screen.findByRole('tab', { name: 'Lịch sử khám' }),
+  );
+  expect(await screen.findByText(/Lượt này đã ký kết luận/)).toBeTruthy();
+  expect(records).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Xem bệnh án lượt này' }),
+  );
+  expect(
+    screen
+      .getByRole('tab', { name: 'Khám lâm sàng' })
+      .getAttribute('aria-selected'),
+  ).toBe('true');
+  expect(screen.getByText('Viêm họng')).toBeTruthy();
+});
+
 const order: DiagnosticOrder = {
   id: 'order',
   visitId: 'visit',
@@ -873,16 +953,12 @@ it('preserves worklist filters through visit selection, browser back and the rea
     'SIGNED',
   );
   const detailReads = vi.mocked(api.detail).mock.calls.length;
-  fireEvent.click(
-    screen.getByRole('link', { name: 'Chỉ định & kê đơn' }),
-  );
+  fireEvent.click(screen.getByRole('link', { name: 'Chỉ định & kê đơn' }));
   await screen.findByRole('heading', {
     name: 'Chỉ định & kê đơn thuốc',
     level: 1,
   });
-  fireEvent.click(
-    screen.getByRole('link', { name: 'Bàn khám bác sĩ' }),
-  );
+  fireEvent.click(screen.getByRole('link', { name: 'Bàn khám bác sĩ' }));
   await screen.findByLabelText('Trạng thái');
   expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
     'SIGNED',
