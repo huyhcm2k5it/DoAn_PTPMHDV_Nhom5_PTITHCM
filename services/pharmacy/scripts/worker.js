@@ -1,3 +1,4 @@
+const { createOutboxPublishJob } = require('../../../mongo/confirmed-publish');
 const amqp = require('amqplib');
 const { connectDatabase } = require('../src/configs/database');
 const { startPharmacyWorker } = require('../src/workers/amqp-runtime');
@@ -18,10 +19,23 @@ async function main() {
     connect: amqp.connect,
     amqpUrl: process.env.AMQP_URL,
   });
+  const publisher = createOutboxPublishJob({
+    broker: worker.broker,
+    publishBatch: (channel) =>
+      publishPharmacyOutboxBatch({ connection, channel }),
+  });
+  const publishing = startBackgroundJobs({
+    intervalMs: Number(process.env.OUTBOX_POLL_MS || 1000),
+    jobs: [publisher.run],
+    onError: (error) =>
+      console.error(
+        'pharmacy outbox publish failed:',
+        error.code || error.name,
+      ),
+  });
   const jobs = startBackgroundJobs({
     intervalMs: Number(process.env.OUTBOX_POLL_MS || 1000),
     jobs: [
-      () => publishPharmacyOutboxBatch({ connection, channel: worker.channel }),
       () => expireMedicationHolds({ connection }),
       () => queryUnresolvedSettlements({ connection }),
     ],
@@ -32,7 +46,8 @@ async function main() {
   const close = async (code) => {
     if (closing) return;
     closing = true;
-    await jobs.close();
+    await Promise.all([jobs.close(), publishing.close()]);
+    await publisher.close();
     try {
       await worker.close();
     } catch {

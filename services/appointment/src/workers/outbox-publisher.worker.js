@@ -1,3 +1,4 @@
+const { confirmedPublish } = require('../../../../mongo/confirmed-publish');
 const { randomUUID } = require('node:crypto');
 const { getOutboxModel } = require('../models/appointment.model.js');
 
@@ -31,6 +32,7 @@ async function publishOutboxBatch({
   exchange,
   commandExchange = 'umc.commands.appointment.v1',
   eventExchange = 'umc.events.appointment.v1',
+  publishTimeoutMs = 3000,
   limit = 100,
   now = new Date(),
   workerId = randomUUID(),
@@ -73,9 +75,6 @@ async function publishOutboxBatch({
       { $set: { claim_worker_id: workerId, claim_lease_until: leaseUntil } },
     );
     if (!claimed.modifiedCount) continue;
-    await channel.assertExchange(destinationExchange, 'topic', {
-      durable: true,
-    });
     const body = Buffer.from(
       JSON.stringify({
         messageId: record.message_id,
@@ -103,23 +102,32 @@ async function publishOutboxBatch({
     };
     channel.on?.('return', onReturn);
     try {
-      channel.publish(
-        destinationExchange,
-        routingKey,
-        typeof record.delivery_content_base64 === 'string'
-          ? Buffer.from(record.delivery_content_base64, 'base64')
-          : typeof record.delivery_content === 'string'
-            ? Buffer.from(record.delivery_content)
-            : body,
-        {
-          persistent: true,
-          mandatory: true,
-          messageId: record.original_message_id || record.message_id,
-          type: record.message_type,
-          headers: { workerId },
+      await confirmedPublish(
+        channel,
+        async (ensureActive) => {
+          await channel.assertExchange(destinationExchange, 'topic', {
+            durable: true,
+          });
+          ensureActive();
+          channel.publish(
+            destinationExchange,
+            routingKey,
+            typeof record.delivery_content_base64 === 'string'
+              ? Buffer.from(record.delivery_content_base64, 'base64')
+              : typeof record.delivery_content === 'string'
+                ? Buffer.from(record.delivery_content)
+                : body,
+            {
+              persistent: true,
+              mandatory: true,
+              messageId: record.original_message_id || record.message_id,
+              type: record.message_type,
+              headers: { workerId },
+            },
+          );
         },
+        publishTimeoutMs,
       );
-      if (channel.waitForConfirms) await channel.waitForConfirms();
       if (returned) throw new Error('OUTBOX_UNROUTABLE');
     } catch (error) {
       await Outbox.updateOne(

@@ -49,6 +49,7 @@ function createApp({
       slotsRoutes({
         Schedule: getScheduleModel(connection),
         Slot: getSlotModel(connection),
+        now,
         verifyBearerToken,
       }),
     );

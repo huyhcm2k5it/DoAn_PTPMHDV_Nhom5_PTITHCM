@@ -3,6 +3,7 @@ import type { AppointmentApi } from '../appointment/types';
 import type { BillingApi, Charge, ChargeDetail } from './types';
 
 export type PaymentMethod = 'stripe' | 'counter';
+export type BookingMode = 'patient' | 'assisted';
 export type PaymentPhase =
   | 'idle'
   | 'creating'
@@ -85,12 +86,14 @@ export function useBookingPayment({
   patientId,
   holdId,
   onRedirect,
+  mode = 'patient',
 }: {
   api: AppointmentApi;
   billingApi?: BillingApi;
   patientId: string;
   holdId: string;
   onRedirect?: (url: string) => void;
+  mode?: BookingMode;
 }) {
   const storageKey = `hqh:booking-payment:${patientId}:${holdId}`;
   const recovery = useRef<Recovery | null>(null);
@@ -103,7 +106,9 @@ export function useBookingPayment({
         : 'idle',
     appointmentId: recovery.current?.appointmentId,
   }));
-  const [method, setMethod] = useState<PaymentMethod>(recovery.current.method);
+  const [method, setMethod] = useState<PaymentMethod>(
+    mode === 'assisted' ? 'counter' : recovery.current.method,
+  );
   const [working, setWorking] = useState(false);
   const active = useRef<AbortController | null>(null);
   const busy = useRef(false);
@@ -150,7 +155,12 @@ export function useBookingPayment({
     let submitted = false;
     try {
       // An unresolved stripe intent keeps its method and retry identity until reconciled.
-      if (selectedMethod === 'counter' && record.intent) {
+      if (mode === 'assisted') selectedMethod = 'counter';
+      if (
+        mode !== 'assisted' &&
+        selectedMethod === 'counter' &&
+        record.intent
+      ) {
         selectedMethod = 'stripe';
         setMethod('stripe');
       }
@@ -176,6 +186,53 @@ export function useBookingPayment({
         update({ appointmentId: result.appointmentId });
       }
       const appointmentId = record.appointmentId;
+      if (mode === 'assisted') {
+        update({ phase: 'preparing', message: 'Đang kiểm tra lịch chờ thu…' });
+        const result = await api.getAppointment(appointmentId, signal);
+        if (signal.aborted) return;
+        if (
+          result.appointmentId !== appointmentId ||
+          result.appointment?.patientId !== patientId
+        )
+          throw new Error('Lịch không khớp hồ sơ đang đặt hộ.');
+        const appointmentState = String(
+          result.appointment.state ?? result.state,
+        );
+        const deadline = result.appointment.expiresAt;
+        update({
+          deadline: typeof deadline === 'string' ? deadline : undefined,
+        });
+        if (appointmentState === 'PENDING_PAYMENT')
+          update({
+            phase: 'waiting_counter',
+            message:
+              'Đã tạo lịch chờ thu. Chuyển mã lịch cho quầy thu ngân; lịch chưa được xác nhận và chưa cấp số khám.',
+          });
+        else if (appointmentState === 'CONFIRMED')
+          update({
+            phase: 'confirmed',
+            message:
+              'Hệ thống đã xác nhận lịch khám. Có thể tiếp nhận theo ngày hẹn.',
+          });
+        else if (
+          appointmentState === 'CANCELLED' ||
+          appointmentState === 'EXPIRED'
+        )
+          update({
+            phase: appointmentState === 'EXPIRED' ? 'expired' : 'cancelled',
+          });
+        else if (appointmentState === 'SETTLEMENT_LOCKED')
+          update({
+            phase: 'reconciling',
+            message:
+              'Lịch đang được đối soát. Kiểm tra trạng thái trước khi tiếp tục.',
+          });
+        else
+          throw new Error(
+            'Lịch không còn ở bước chờ thu. Mở chi tiết để kiểm tra trạng thái.',
+          );
+        return;
+      }
       if (!billingApi) {
         update({
           phase: 'created',
@@ -439,12 +496,13 @@ export function useBookingPayment({
       active.current?.abort();
       busy.current = false;
     };
-  }, [api, billingApi, storageKey]);
+  }, [api, billingApi, storageKey, mode]);
 
   return {
     ...state,
     method,
     setMethod: (next: PaymentMethod) => {
+      if (mode === 'assisted') return;
       if (next !== 'counter' || !recovery.current?.intent) setMethod(next);
     },
     working,

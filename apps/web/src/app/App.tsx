@@ -811,7 +811,16 @@ function AppRoutes({
         <Route
           path="/patient/appointments/review"
           element={
-            <BookingReview api={appointmentApi} billingApi={billingApi} />
+            <BookingReview
+              api={appointmentApi}
+              billingApi={billingApi}
+              mode={
+                session?.actorType === 'STAFF' &&
+                session.capabilities.includes('RECEPTION')
+                  ? 'assisted'
+                  : 'patient'
+              }
+            />
           }
         />
         <Route

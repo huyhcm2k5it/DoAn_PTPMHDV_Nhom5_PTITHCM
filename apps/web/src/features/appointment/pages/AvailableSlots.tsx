@@ -143,13 +143,26 @@ export function AvailableSlots({
     );
     return () => c.abort();
   }, [api, doctorId, serviceId, date, slotKey, revision]);
-  const slots = slotState?.key === slotKey ? slotState.items : undefined;
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const slots =
+    slotState?.key === slotKey
+      ? slotState.items?.filter((item) => Date.parse(item.startAt) > clock)
+      : undefined;
   const slot = slots?.find((x) => x.slotId === selectedSlotId);
   const profile = profiles?.find((x) => x.id === patientId);
   const service = services?.find((x) => x.id === serviceId);
   const doctor = doctors?.find((x) => x.id === doctorId);
   async function continueBooking() {
     if (!slot || !profile || !service || holding || holdLock.current) return;
+    if (Date.parse(slot.startAt) <= Date.now()) {
+      setHoldError(new Error('Khung giờ đã bắt đầu. Vui lòng chọn giờ khác.'));
+      setRevision((x) => x + 1);
+      return;
+    }
     holdLock.current = true;
     setHolding(true);
     setHoldError(undefined);
@@ -184,6 +197,13 @@ export function AvailableSlots({
       );
     } catch (error) {
       setHoldError(error);
+      if ((error as { code?: string }).code === 'SLOT_UNAVAILABLE') {
+        setRevision((x) => x + 1);
+        choose({}, ['slotId']);
+        setHoldError(
+          new Error('Khung giờ không còn khả dụng. Vui lòng chọn giờ khác.'),
+        );
+      }
     } finally {
       holdLock.current = false;
       setHolding(false);

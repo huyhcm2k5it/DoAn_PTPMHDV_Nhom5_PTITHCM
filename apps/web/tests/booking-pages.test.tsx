@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BookingReview } from '../src/features/appointment/pages/BookingReview';
 import { MyAppointments } from '../src/features/appointment/pages/MyAppointments';
@@ -406,7 +406,12 @@ describe('appointment booking screens', () => {
     const appointmentApi = api();
     render(
       <MemoryRouter initialEntries={['/patient/appointments/apt-1']}>
-        <AppointmentDetail api={appointmentApi} />
+        <Routes>
+          <Route
+            path="/patient/appointments/:appointmentId"
+            element={<AppointmentDetail api={appointmentApi} />}
+          />
+        </Routes>
       </MemoryRouter>,
     );
     expect(await screen.findByText('Đã xác nhận')).toBeTruthy();

@@ -147,6 +147,12 @@ async function createAppointment({
         .lean();
       if (!slot)
         throw new ApiError(404, 'SLOT_NOT_FOUND', 'Slot không tồn tại.');
+      if (slot.startAt <= now)
+        throw new ApiError(
+          409,
+          'SLOT_UNAVAILABLE',
+          'Khung giờ đã bắt đầu. Vui lòng chọn giờ khác.',
+        );
       const schedule = await getScheduleModel(connection)
         .findOne({ id: slot.scheduleId })
         .session(session)

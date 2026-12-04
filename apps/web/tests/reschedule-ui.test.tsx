@@ -87,11 +87,14 @@ it('uses the current day as the initial search and shows only alternative slots 
   expect(
     within(group).queryByRole('button', { name: /13:00|13:15/ }),
   ).toBeNull();
-  expect(api.listAvailable).toHaveBeenCalledWith({
-    doctorId: 'doctor',
-    serviceId: 'service',
-    date: '2099-12-02',
-  });
+  expect(api.listAvailable).toHaveBeenCalledWith(
+    {
+      doctorId: 'doctor',
+      serviceId: 'service',
+      date: '2099-12-02',
+    },
+    expect.any(AbortSignal),
+  );
   expect(api.reschedule).not.toHaveBeenCalled();
   expect(
     screen

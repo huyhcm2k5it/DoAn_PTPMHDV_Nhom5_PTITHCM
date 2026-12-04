@@ -139,3 +139,37 @@ test('patient rejects duplicate profile with 409 DUPLICATE_PATIENT_PROFILE', asy
     (e) => (e.status === 409 || e.statusCode === 409) && e.code === 'DUPLICATE_PATIENT_PROFILE',
   );
 });
+
+test('birth date uses Vietnam today, rejects future create/update and permits unrelated edits to legacy records', async () => {
+  const args = await input();
+  const now = new Date('2026-12-03T17:05:00Z');
+  await assert.rejects(
+    createPatient({ ...args, now, body: { ...args.body, birthDate: '2026-12-05' } }),
+    (e) => e.code === 'VALIDATION_ERROR',
+  );
+  const p = await createPatient({ ...args, now, body: { ...args.body, birthDate: '2026-12-04' } });
+  await assert.rejects(
+    updatePatient({
+      ...args,
+      now,
+      patientId: p.id,
+      expectedVersion: p.version,
+      idempotencyKey: randomUUID(),
+      body: { birthDate: '2026-12-05' },
+    }),
+    (e) => e.code === 'VALIDATION_ERROR',
+  );
+  await h.connection
+    .collection('patients')
+    .updateOne({ id: p.id }, { $set: { birthDate: new Date('2099-01-01') } });
+  const changed = await updatePatient({
+    ...args,
+    now,
+    patientId: p.id,
+    expectedVersion: p.version,
+    idempotencyKey: randomUUID(),
+    body: { address: 'New place' },
+  });
+  assert.equal(changed.address, 'New place');
+  assert.equal(changed.birthDate, '2099-01-01');
+});
