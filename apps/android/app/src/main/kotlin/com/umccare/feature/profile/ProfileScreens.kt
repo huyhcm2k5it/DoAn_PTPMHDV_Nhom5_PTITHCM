@@ -14,11 +14,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +38,12 @@ import com.umccare.feature.account.AuthBrandBlue
 import com.umccare.feature.account.AuthTextDark
 import com.umccare.feature.account.AuthTextMuted
 import com.umccare.feature.account.RequiredFieldLabel
-import com.umccare.feature.account.authTextFieldColors
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 
 sealed interface ProfileFormMode {
     data object Create : ProfileFormMode
@@ -50,12 +57,57 @@ private val SEX_OPTIONS = listOf(
     "UNKNOWN" to "Chưa rõ"
 )
 
+private val RELATION_OPTIONS = listOf(
+    "SELF" to "SELF · Bản thân",
+    "OTHER" to "OTHER · Người thân"
+)
+
+private val ProfileScreenBg = Color(0xFFF4F7FA)
+private val ProfileBackPillBg = Color(0xFFEBF2FD)
+private val ProfileBorderSoft = Color(0xFFE2E8F0)
+
+private val DISPLAY_DATE_FORMAT: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT)
+private val ISO_DATE_FORMAT: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT)
+
 internal fun relationLabel(relation: String): String =
     if (relation == "SELF") "Bản thân" else "Người thân"
 
 internal fun sexLabel(sex: String?): String =
     SEX_OPTIONS.firstOrNull { it.first == sex }?.second ?: "Chưa rõ"
 
+internal fun formatBirthDateForDisplay(iso: String): String {
+    val trimmed = iso.trim()
+    if (trimmed.isEmpty()) return ""
+    return runCatching {
+        LocalDate.parse(trimmed, ISO_DATE_FORMAT).format(DISPLAY_DATE_FORMAT)
+    }.getOrDefault(trimmed)
+}
+
+internal fun normalizeBirthDateToIso(input: String): String? {
+    val trimmed = input.trim()
+    if (trimmed.isEmpty()) return null
+    val parsed = runCatching { LocalDate.parse(trimmed, DISPLAY_DATE_FORMAT) }.getOrNull()
+        ?: runCatching { LocalDate.parse(trimmed, ISO_DATE_FORMAT) }.getOrNull()
+        ?: return null
+    return parsed.format(ISO_DATE_FORMAT)
+}
+
+@Composable
+private fun profileFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Color.White,
+    unfocusedContainerColor = Color.White,
+    disabledContainerColor = Color(0xFFF8FAFC),
+    focusedBorderColor = AuthBrandBlue,
+    unfocusedBorderColor = ProfileBorderSoft,
+    disabledBorderColor = ProfileBorderSoft,
+    focusedTextColor = AuthTextDark,
+    unfocusedTextColor = AuthTextDark,
+    disabledTextColor = AuthTextDark
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientProfilesScreen(
     profiles: List<PatientDto>,
@@ -101,64 +153,78 @@ fun PatientProfilesScreen(
 
         HorizontalDivider(color = AuthBorderStroke)
 
-        Column(
+        PullToRefreshBox(
+            isRefreshing = loading,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            errorMessage?.let { err ->
-                AuthBanner(message = err, isError = true)
-            }
-
-            when {
-                loading && profiles.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = AuthBrandBlue)
-                    }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                errorMessage?.let { err ->
+                    AuthBanner(message = err, isError = true)
                 }
 
-                profiles.isEmpty() -> {
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.dp, AuthBorderStroke),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "Chưa có hồ sơ bệnh nhân",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AuthTextDark
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Tạo hồ sơ cho bản thân hoặc người thân để bắt đầu đặt lịch và theo dõi viện phí.",
-                                fontSize = 13.sp,
-                                color = AuthTextMuted,
-                                textAlign = TextAlign.Center
-                            )
+                when {
+                    loading && profiles.isEmpty() -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = AuthBrandBlue)
                         }
                     }
-                }
 
-                else -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(profiles, key = { it.id }) { profile ->
-                            val selected = profile.id == selectedPatientId
-                            ProfileCard(
-                                profile = profile,
-                                selected = selected,
-                                onSelect = { onSelectProfile(profile.id) },
-                                onEdit = { onEditClick(profile) }
-                            )
+                    profiles.isEmpty() -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.Top
+                        ) {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                border = BorderStroke(1.dp, AuthBorderStroke),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "Chưa có hồ sơ bệnh nhân",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AuthTextDark
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = "Tạo hồ sơ cho bản thân hoặc người thân để bắt đầu đặt lịch và theo dõi viện phí.",
+                                        fontSize = 13.sp,
+                                        color = AuthTextMuted,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(profiles, key = { it.id }) { profile ->
+                                val selected = profile.id == selectedPatientId
+                                ProfileCard(
+                                    profile = profile,
+                                    selected = selected,
+                                    onSelect = { onSelectProfile(profile.id) },
+                                    onEdit = { onEditClick(profile) }
+                                )
+                            }
                         }
                     }
                 }
@@ -294,6 +360,87 @@ private fun ProfileCard(
 }
 
 @Composable
+private fun OptionalFieldLabel(label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(bottom = 8.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AuthTextDark
+        )
+        Text(
+            text = " · tùy chọn",
+            fontSize = 12.sp,
+            color = AuthTextMuted
+        )
+    }
+}
+
+@Composable
+private fun ProfileDropdownField(
+    displayText: String,
+    enabled: Boolean = true,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (enabled) Color.White else Color(0xFFF8FAFC),
+            border = BorderStroke(1.dp, ProfileBorderSoft),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
+                .then(if (enabled) Modifier.clickable { expanded = true } else Modifier)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = displayText,
+                    fontSize = 15.sp,
+                    color = AuthTextDark
+                )
+                if (enabled) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Chọn",
+                        tint = AuthTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+        if (enabled) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.background(Color.White)
+            ) {
+                options.forEach { (value, label) ->
+                    DropdownMenuItem(
+                        text = { Text(label, color = AuthTextDark, fontSize = 14.sp) },
+                        onClick = {
+                            expanded = false
+                            onSelect(value)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun PatientProfileFormScreen(
     mode: ProfileFormMode,
     patientController: PatientController,
@@ -307,7 +454,9 @@ fun PatientProfileFormScreen(
     var currentEditing by remember(editing?.id) { mutableStateOf(editing) }
     var relation by remember(editing?.id) { mutableStateOf(editing?.relation ?: "SELF") }
     var fullName by remember(editing?.id) { mutableStateOf(editing?.fullName ?: "") }
-    var birthDate by remember(editing?.id) { mutableStateOf(editing?.birthDate ?: "") }
+    var birthDate by remember(editing?.id) {
+        mutableStateOf(formatBirthDateForDisplay(editing?.birthDate ?: ""))
+    }
     var sex by remember(editing?.id) { mutableStateOf(editing?.sex ?: "UNKNOWN") }
     var bhyt by remember(editing?.id) { mutableStateOf(editing?.bhytSelfDeclared ?: "") }
     var contactPhone by remember(editing?.id) { mutableStateOf(editing?.contactPhone ?: "") }
@@ -317,6 +466,7 @@ fun PatientProfileFormScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var conflictDetected by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     val isDirty = remember(currentEditing, relation, fullName, birthDate, sex, bhyt, contactPhone, address) {
         val base = currentEditing
@@ -325,7 +475,7 @@ fun PatientProfileFormScreen(
                 contactPhone.isNotBlank() || address.isNotBlank()
         } else {
             fullName != base.fullName ||
-                birthDate != base.birthDate ||
+                birthDate != formatBirthDateForDisplay(base.birthDate) ||
                 sex != (base.sex ?: "UNKNOWN") ||
                 bhyt != (base.bhytSelfDeclared ?: "") ||
                 contactPhone != (base.contactPhone ?: "") ||
@@ -362,36 +512,96 @@ fun PatientProfileFormScreen(
         )
     }
 
+    if (showDatePicker) {
+        val initialMillis = remember(birthDate) {
+            normalizeBirthDateToIso(birthDate)
+                ?.let { iso ->
+                    runCatching {
+                        LocalDate.parse(iso, ISO_DATE_FORMAT)
+                            .atStartOfDay(ZoneOffset.UTC)
+                            .toInstant()
+                            .toEpochMilli()
+                    }.getOrNull()
+                }
+        }
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val picked = Instant.ofEpochMilli(millis).atOffset(ZoneOffset.UTC).toLocalDate()
+                        birthDate = picked.format(DISPLAY_DATE_FORMAT)
+                    }
+                    showDatePicker = false
+                }) {
+                    Text("Chọn", color = AuthBrandBlue, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Hủy", color = AuthTextMuted)
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(ProfileScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        Row(
+        // Header pill "← Quay lại" + centered title matching Figma Android UI
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            IconButton(onClick = handleBack, enabled = !saving) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = AuthTextDark)
+            Surface(
+                color = ProfileBackPillBg,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .defaultMinSize(minHeight = 40.dp)
+                    .clickable(enabled = !saving, onClick = handleBack)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Quay lại",
+                        tint = AuthTextDark,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Quay lại",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AuthTextDark
+                    )
+                }
             }
             Text(
-                text = if (currentEditing == null) "Thêm hồ sơ bệnh nhân" else "Sửa hồ sơ bệnh nhân",
-                fontSize = 18.sp,
+                text = if (currentEditing == null) "Thêm hồ sơ" else "Sửa hồ sơ",
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = AuthTextDark
+                color = AuthTextDark,
+                modifier = Modifier.align(Alignment.Center)
             )
         }
-        HorizontalDivider(color = AuthBorderStroke)
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
             errorMessage?.let { err ->
                 AuthBanner(message = err, isError = true)
@@ -403,7 +613,7 @@ fun PatientProfileFormScreen(
                                 if (latest != null) {
                                     currentEditing = latest
                                     fullName = latest.fullName
-                                    birthDate = latest.birthDate
+                                    birthDate = formatBirthDateForDisplay(latest.birthDate)
                                     sex = latest.sex ?: "UNKNOWN"
                                     bhyt = latest.bhytSelfDeclared ?: ""
                                     contactPhone = latest.contactPhone ?: ""
@@ -413,6 +623,7 @@ fun PatientProfileFormScreen(
                                 }
                             }
                         },
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 12.dp)
@@ -422,26 +633,14 @@ fun PatientProfileFormScreen(
                 }
             }
 
-            if (currentEditing == null) {
-                RequiredFieldLabel("Quan hệ")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf("SELF" to "Bản thân", "OTHER" to "Người thân").forEach { (value, label) ->
-                        FilterChip(
-                            selected = relation == value,
-                            onClick = { relation = value },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-            } else {
-                Text(
-                    text = "Quan hệ: ${relationLabel(currentEditing!!.relation)} · Phiên bản ${currentEditing!!.version}",
-                    fontSize = 12.sp,
-                    color = AuthTextMuted,
-                    modifier = Modifier.padding(bottom = 14.dp)
-                )
-            }
+            RequiredFieldLabel("Quan hệ")
+            ProfileDropdownField(
+                displayText = if (relation == "SELF") "SELF · Bản thân" else "OTHER · Người thân",
+                enabled = currentEditing == null,
+                options = RELATION_OPTIONS,
+                onSelect = { relation = it }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
 
             RequiredFieldLabel("Họ và tên")
             OutlinedTextField(
@@ -450,70 +649,63 @@ fun PatientProfileFormScreen(
                 placeholder = { Text("Nguyễn Hoàng Nam", color = Color(0xFFA0AEC0)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                colors = authTextFieldColors(),
+                colors = profileFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            RequiredFieldLabel("Ngày sinh (YYYY-MM-DD)")
+            RequiredFieldLabel("Ngày sinh")
             OutlinedTextField(
                 value = birthDate,
                 onValueChange = { birthDate = it },
-                placeholder = { Text("1995-08-20", color = Color(0xFFA0AEC0)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                placeholder = { Text("12/03/2010", color = Color(0xFFA0AEC0)) },
+                trailingIcon = {
+                    IconButton(onClick = { showDatePicker = true }) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = "Chọn ngày sinh",
+                            tint = AuthBrandBlue
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                colors = authTextFieldColors(),
+                colors = profileFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OptionalFieldLabel("Giới tính")
+            ProfileDropdownField(
+                displayText = sexLabel(sex),
+                options = SEX_OPTIONS,
+                onSelect = { sex = it }
+            )
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Giới tính",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AuthTextDark,
-                modifier = Modifier.padding(bottom = 6.dp)
+                text = "THÔNG TIN BỔ SUNG · TÙY CHỌN",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp,
+                color = AuthTextMuted,
+                modifier = Modifier.padding(bottom = 12.dp)
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                SEX_OPTIONS.forEach { (code, label) ->
-                    FilterChip(
-                        selected = sex == code,
-                        onClick = { sex = code },
-                        label = { Text(label, fontSize = 12.sp) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(14.dp))
 
-            Text(
-                text = "Số BHYT tự khai",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AuthTextDark,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            OptionalFieldLabel("BHYT tự khai")
             OutlinedTextField(
                 value = bhyt,
                 onValueChange = { bhyt = it },
-                placeholder = { Text("DN479...", color = Color(0xFFA0AEC0)) },
+                placeholder = { Text("Chưa khai báo", color = Color(0xFFA0AEC0)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                colors = authTextFieldColors(),
+                colors = profileFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Số điện thoại liên hệ",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AuthTextDark,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            OptionalFieldLabel("Số điện thoại liên hệ")
             OutlinedTextField(
                 value = contactPhone,
                 onValueChange = { contactPhone = it },
@@ -521,32 +713,41 @@ fun PatientProfileFormScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                colors = authTextFieldColors(),
+                colors = profileFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Địa chỉ",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AuthTextDark,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            OptionalFieldLabel("Địa chỉ")
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it },
                 placeholder = { Text("Quận 1, TP.HCM", color = Color(0xFFA0AEC0)) },
-                singleLine = true,
+                maxLines = 2,
                 shape = RoundedCornerShape(12.dp),
-                colors = authTextFieldColors(),
+                colors = profileFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = if (currentEditing == null) {
+                    "Không hỗ trợ xóa hồ sơ"
+                } else {
+                    "Phiên bản ${currentEditing!!.version} · Không hỗ trợ xóa hồ sơ"
+                },
+                fontSize = 12.sp,
+                color = AuthTextMuted
+            )
+            Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = {
+                    val isoBirthDate = normalizeBirthDateToIso(birthDate)
+                    if (isoBirthDate == null) {
+                        errorMessage = "Ngày sinh không hợp lệ. Vui lòng chọn trên lịch hoặc nhập theo dạng dd/MM/yyyy."
+                        return@Button
+                    }
                     saving = true
                     errorMessage = null
                     conflictDetected = false
@@ -555,7 +756,7 @@ fun PatientProfileFormScreen(
                             patientController.createProfile(
                                 relation = relation,
                                 fullName = fullName,
-                                birthDate = birthDate,
+                                birthDate = isoBirthDate,
                                 sex = sex,
                                 bhytSelfDeclared = bhyt,
                                 contactPhone = contactPhone,
@@ -566,7 +767,7 @@ fun PatientProfileFormScreen(
                                 patientId = currentEditing!!.id,
                                 expectedVersion = currentEditing!!.version,
                                 fullName = fullName,
-                                birthDate = birthDate,
+                                birthDate = isoBirthDate,
                                 sex = sex,
                                 bhytSelfDeclared = bhyt,
                                 contactPhone = contactPhone,
@@ -600,6 +801,7 @@ fun PatientProfileFormScreen(
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +46,13 @@ private val ScreenBg = Color(0xFFF6F8FC)
 private val SoftBlueBg = Color(0xFFEAF2FF)
 private val UnreadCardBg = Color(0xFFF3F7FF)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     notificationController: NotificationController,
     bookingController: BookingController,
     patientName: String,
+    resolvePatientName: (String?) -> String = { patientName },
     onBack: (unreadCount: Int) -> Unit,
     onNavigateAppointments: () -> Unit,
     onNavigateReceipt: (receiptId: String, patientName: String) -> Unit,
@@ -190,11 +193,18 @@ fun NotificationsScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        PullToRefreshBox(
+            isRefreshing = loading,
+            onRefresh = { reloadTick += 1 },
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             infoMessage?.let { msg -> item { AuthBanner(msg, isError = false) } }
 
             when {
@@ -274,7 +284,7 @@ fun NotificationsScreen(
                                             notif = notif,
                                             scope = scope,
                                             bookingController = bookingController,
-                                            patientName = patientName,
+                                            resolvePatientName = resolvePatientName,
                                             onNavigateAppointments = onNavigateAppointments,
                                             onNavigateReceipt = onNavigateReceipt,
                                             onNavigateLabResults = onNavigateLabResults,
@@ -307,7 +317,7 @@ fun NotificationsScreen(
                                             notif = notif,
                                             scope = scope,
                                             bookingController = bookingController,
-                                            patientName = patientName,
+                                            resolvePatientName = resolvePatientName,
                                             onNavigateAppointments = onNavigateAppointments,
                                             onNavigateReceipt = onNavigateReceipt,
                                             onNavigateLabResults = onNavigateLabResults,
@@ -322,6 +332,7 @@ fun NotificationsScreen(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -330,7 +341,7 @@ private fun handleNotificationAction(
     notif: NotificationDto,
     scope: kotlinx.coroutines.CoroutineScope,
     bookingController: BookingController,
-    patientName: String,
+    resolvePatientName: (String?) -> String,
     onNavigateAppointments: () -> Unit,
     onNavigateReceipt: (String, String) -> Unit,
     onNavigateLabResults: (String?) -> Unit,
@@ -351,7 +362,7 @@ private fun handleNotificationAction(
                     is BookingOutcome.Success -> {
                         val recId = res.data.receiptId ?: res.data.latestPayment?.receiptId
                         if (!recId.isNullOrBlank()) {
-                            onNavigateReceipt(recId, patientName)
+                            onNavigateReceipt(recId, resolvePatientName(res.data.charge.patientId))
                         } else {
                             onNotice("Khoản thu hiện ở trạng thái ${res.data.charge.state}, chưa có biên nhận.")
                         }

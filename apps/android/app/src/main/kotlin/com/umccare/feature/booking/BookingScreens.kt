@@ -1328,7 +1328,8 @@ fun PaymentScreen(
                 statusMessage = "Giao dịch đang chờ đối soát (IN_DOUBT). Không gửi lại giao dịch trùng; hãy bấm Kiểm tra lại."
             }
         }
-        if (!finished && chargeDetail?.latestPayment?.state != "FAILED") {
+        val finalPaymentState = chargeDetail?.latestPayment?.state
+        if (!finished && finalPaymentState != "FAILED" && finalPaymentState != "IN_DOUBT") {
             statusMessage = "Đang chờ xác nhận lịch từ hệ thống. Bấm Kiểm tra lại trạng thái."
         }
     }
@@ -1598,7 +1599,7 @@ fun PaymentScreen(
                                         processingPayment = false
                                     }
                                 },
-                                enabled = !processingPayment && charge.state != "PAID",
+                                enabled = !processingPayment && isChargePayable(charge.state, charge.settlementState, latestPaymentState),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AuthBrandBlue),
                                 modifier = Modifier
@@ -1669,7 +1670,7 @@ fun PaymentScreen(
                                         processingPayment = false
                                     }
                                 },
-                                enabled = !processingPayment && charge.state != "PAID",
+                                enabled = !processingPayment && isChargePayable(charge.state, charge.settlementState, latestPaymentState),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AuthBrandBlue),
                                 modifier = Modifier
@@ -2207,10 +2208,7 @@ internal fun StripeCheckoutDialog(
         val path = uri.path.orEmpty()
         val statusParam = uri.getQueryParameter("status")?.lowercase()
         val sessionParam = uri.getQueryParameter("session_id")?.takeIf { it.isNotBlank() }
-        val isReturnUrl = path.contains("/stripe/return", ignoreCase = true) ||
-            sessionParam != null ||
-            statusParam == "success" ||
-            statusParam == "cancel"
+        val isReturnUrl = isStripeReturnUri(path, statusParam, sessionParam)
         if (!isReturnUrl) return false
 
         handled = true

@@ -95,7 +95,7 @@ it('verifies RESET before collecting matching passwords, then waits for IA-008 a
   }
   fireEvent.click(screen.getByRole('button', { name: 'Lưu mật khẩu mới' }));
   await screen.findByRole('heading', { name: 'Đặt lại mật khẩu thành công' });
-  expect(screen.getByLabelText('Ngôn ngữ')).toBeTruthy();
+  expect(screen.queryByLabelText('Ngôn ngữ')).toBeNull();
   expect(screen.getByText('Thông tin của bạn luôn được bảo mật')).toBeTruthy();
   expect(screen.queryByLabelText(/Mã xác thực/)).toBeNull();
   expect(screen.queryByLabelText(/^Mật khẩu mới/)).toBeNull();

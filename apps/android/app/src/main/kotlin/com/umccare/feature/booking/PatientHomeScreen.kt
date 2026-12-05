@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ private val SoftGreenBg = Color(0xFFE8F7EE)
 private val GreenSuccess = Color(0xFF15803D)
 private val GreenBadge = Color(0xFF16A34A)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientHomeScreen(
     selectedPatient: PatientDto?,
@@ -88,6 +90,14 @@ fun PatientHomeScreen(
     val inFlightCharges = remember { mutableStateListOf<String>() }
     var activeStripeSession by remember { mutableStateOf<Pair<String, StripeCheckoutSessionData>?>(null) }
 
+    LaunchedEffect(selectedPatient?.id) {
+        activeStripeSession = null
+        chargeAttempts.clear()
+        inFlightCharges.clear()
+        actionMessage = null
+        isErrorAction = false
+    }
+
     LaunchedEffect(selectedPatient?.id, refreshTick) {
         charges = emptyList()
         appointments = emptyList()
@@ -97,7 +107,7 @@ fun PatientHomeScreen(
 
         try {
             val apptRes = appointmentApi.getPatientAppointments(patientId)
-            val chargeRes = billingApi.getPatientCharges(patientId)
+            val chargeRes = billingApi.getPatientCharges(patientId, page = 1, limit = 100)
 
             if (apptRes.code() == 401 || chargeRes.code() == 401) {
                 onUnauthorized()
@@ -122,7 +132,9 @@ fun PatientHomeScreen(
     }
 
     fun handlePayment(charge: ChargeDto) {
+        if (!isChargePayable(charge.state, charge.settlementState, null)) return
         if (inFlightCharges.contains(charge.id)) return
+        val originPatientId = selectedPatient?.id
         inFlightCharges.add(charge.id)
 
         val idempotencyKey = chargeAttempts.getOrPut(charge.id) {
@@ -133,11 +145,13 @@ fun PatientHomeScreen(
             try {
                 when (val res = bookingController.createStripeCheckoutSession(charge.id, idempotencyKey)) {
                     is BookingOutcome.Success -> {
+                        if (selectedPatient?.id != originPatientId) return@launch
                         activeStripeSession = charge.id to res.data
                         actionMessage = "Đang mở cổng thanh toán Stripe..."
                         isErrorAction = false
                     }
                     is BookingOutcome.Failure -> {
+                        if (selectedPatient?.id != originPatientId) return@launch
                         if (res.httpStatus == 401 && res.errorCode != "AUTHZ_LEASE_EXPIRED") {
                             onUnauthorized()
                         } else {
@@ -160,6 +174,7 @@ fun PatientHomeScreen(
             checkoutUrl = session.checkoutUrl,
             fallbackSessionId = session.sessionId,
             onCompleted = { resolvedSessionId ->
+                val originPatientId = selectedPatient?.id
                 activeStripeSession = null
                 inFlightCharges.add(chargeId)
                 actionMessage = "Đang xác minh giao dịch với Stripe..."
@@ -168,13 +183,61 @@ fun PatientHomeScreen(
                     try {
                         when (val res = bookingController.confirmStripePayment(resolvedSessionId)) {
                             is BookingOutcome.Success -> {
-                                actionMessage = "Stripe đã ghi nhận thanh toán. Đang cập nhật trạng thái..."
+                                if (selectedPatient?.id != originPatientId) return@launch
+                                actionMessage = "Đã tiếp nhận thanh toán. Đang đối soát trạng thái..."
                                 isErrorAction = false
                                 chargeAttempts.remove(chargeId)
-                                delay(2000)
+                                var terminalState: String? = null
+                                for (attempt in 1..12) {
+                                    delay(1500L)
+                                    if (selectedPatient?.id != originPatientId) return@launch
+                                    when (val detail = bookingController.getChargeDetail(chargeId)) {
+                                        is BookingOutcome.Success -> {
+                                            val cState = detail.data.charge.state
+                                            val pState = detail.data.latestPayment?.state
+                                            if (cState == "PAID" || pState == "SUCCEEDED") {
+                                                terminalState = "PAID"
+                                                break
+                                            }
+                                            if (pState == "FAILED") {
+                                                terminalState = "FAILED"
+                                                break
+                                            }
+                                            if (pState == "IN_DOUBT") {
+                                                terminalState = "IN_DOUBT"
+                                            }
+                                        }
+                                        is BookingOutcome.Failure -> {
+                                            if (detail.httpStatus == 401) {
+                                                onUnauthorized()
+                                                return@launch
+                                            }
+                                        }
+                                    }
+                                }
+                                if (selectedPatient?.id != originPatientId) return@launch
+                                when (terminalState) {
+                                    "PAID" -> {
+                                        actionMessage = "Thanh toán đã được xác nhận."
+                                        isErrorAction = false
+                                    }
+                                    "FAILED" -> {
+                                        actionMessage = "Thanh toán thất bại. Vui lòng thử lại."
+                                        isErrorAction = true
+                                    }
+                                    "IN_DOUBT" -> {
+                                        actionMessage = "Giao dịch đang chờ đối soát (IN_DOUBT). Không thanh toán lặp."
+                                        isErrorAction = false
+                                    }
+                                    else -> {
+                                        actionMessage = "Đang chờ hệ thống hoàn tất đối soát. Vui lòng tải lại sau."
+                                        isErrorAction = false
+                                    }
+                                }
                                 refreshTick += 1
                             }
                             is BookingOutcome.Failure -> {
+                                if (selectedPatient?.id != originPatientId) return@launch
                                 if (res.httpStatus == 401 && res.errorCode != "AUTHZ_LEASE_EXPIRED") {
                                     onUnauthorized()
                                 } else {
@@ -211,14 +274,22 @@ fun PatientHomeScreen(
             ?: "U"
     }
 
-    LazyColumn(
+    PullToRefreshBox(
+        isRefreshing = dataLoading || profilesLoading,
+        onRefresh = {
+            onRefreshProfiles()
+            refreshTick += 1
+        },
         modifier = Modifier
             .fillMaxSize()
             .background(ScreenBg)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .statusBarsPadding()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
         // 1. Header hòa vào nền (avatar chữ cái đầu + lời chào + tên + chuông thông báo)
         item {
             Row(
@@ -715,6 +786,7 @@ fun PatientHomeScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -767,6 +839,7 @@ fun ChargeCard(
 ) {
     val formatter = NumberFormat.getCurrencyInstance(Locale("vi", "VN"))
     val isPaid = charge.state == "PAID"
+    val canPay = isChargePayable(charge.state, charge.settlementState, null)
 
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -806,7 +879,7 @@ fun ChargeCard(
                 Text(text = "Đối soát Saga: $it", fontSize = 12.sp, color = Color.DarkGray)
             }
 
-            if (!isPaid) {
+            if (canPay) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
                     onClick = onPayClick,

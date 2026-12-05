@@ -6,7 +6,10 @@ export type PriceSnapshotItem = {
   itemId?: string;
   name?: string;
   itemName?: string;
+  nameSnapshot?: string;
   code?: string;
+  medicineCode?: string;
+  medicineId?: string;
   quantity?: number;
   unitAmountVnd?: number;
   unitPriceVnd?: number;

@@ -552,3 +552,39 @@ it('renders legacy HTML-like titles as text and never follows a raw payload href
   expect(list.querySelector('img')).toBeNull();
   expect(list.querySelector('a[href^="http"]')).toBeNull();
 });
+
+it('routes LAB_ORDER and MED_HOLD billing notifications to /patient/billing and supports DOCTOR/RECEPTION/PHARMACY targets', async () => {
+  const api = {
+    getCharge: vi.fn().mockResolvedValue({
+      charge: {
+        id: uuid(201),
+        patientId: uuid(301),
+        sourceId: uuid(101),
+        sourceType: 'MED_HOLD',
+      },
+    }),
+  } as unknown as BillingApi;
+  const target = notificationTarget(second, patient)!;
+  expect(
+    await resolveNotificationTarget(target, api, new AbortController().signal),
+  ).toBe(`/patient/billing?patientId=${uuid(301)}&chargeId=${uuid(201)}`);
+
+  expect(
+    notificationTarget(
+      { ...first, kind: 'CLINICAL', payload: {} },
+      { userId: uuid(10), actorType: 'DOCTOR', capabilities: [] },
+    )?.to,
+  ).toBe('/doctor/clinical');
+  expect(
+    notificationTarget(
+      { ...first, kind: 'APPOINTMENT', payload: {} },
+      { userId: uuid(11), actorType: 'STAFF', capabilities: ['RECEPTION'] },
+    )?.to,
+  ).toBe('/staff/reception');
+  expect(
+    notificationTarget(
+      { ...first, kind: 'PHARMACY', payload: {} },
+      { userId: uuid(12), actorType: 'STAFF', capabilities: ['PHARMACY'] },
+    )?.to,
+  ).toBe('/staff/pharmacy');
+});

@@ -213,6 +213,23 @@ class NotificationController(
     private val notificationApi: NotificationApi,
     private val idempotencyKeyProvider: () -> String = { UUID.randomUUID().toString() }
 ) {
+    suspend fun countUnreadNotifications(): ApptOutcome<Int> = try {
+        val res = notificationApi.listNotifications(page = 1, limit = 1, unreadOnly = true)
+        val data = res.body()?.data
+        if (res.isSuccessful && data != null) {
+            ApptOutcome.Success(data.total ?: data.items.size)
+        } else {
+            val err = AuthController.extractApiError(res) ?: res.body()?.error
+            ApptOutcome.Failure(
+                message = AuthController.mapErrorMessage(err?.code, err?.message, res.code()),
+                errorCode = err?.code,
+                httpStatus = res.code()
+            )
+        }
+    } catch (e: Exception) {
+        ApptOutcome.Failure("Chưa tải được số thông báo: ${e.localizedMessage ?: "Lỗi mạng"}")
+    }
+
     suspend fun listNotifications(unreadOnly: Boolean? = null): ApptOutcome<List<NotificationDto>> = try {
         val res = notificationApi.listNotifications(page = 1, limit = 50, unreadOnly = unreadOnly)
         val items = res.body()?.data?.items

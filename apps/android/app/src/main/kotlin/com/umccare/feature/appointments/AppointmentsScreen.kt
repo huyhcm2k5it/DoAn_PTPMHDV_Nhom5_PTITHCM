@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,12 +54,14 @@ private val DoctorBackdrop = Color(0xFFD8E7FF)
 private val DialogTextDark = Color(0xFF153A57)
 private val UnreadDotGreen = Color(0xFF16A34A)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppointmentsScreen(
     selectedPatient: PatientDto?,
     unreadCount: Int,
     appointmentsController: AppointmentsController,
     bookingController: BookingController,
+    onRefreshProfiles: () -> Unit = {},
     onOpenNotifications: () -> Unit,
     onOpenPayment: (BookingRoute.Payment) -> Unit,
     onOpenReceipt: (receiptId: String, patientName: String) -> Unit,
@@ -225,11 +228,21 @@ fun AppointmentsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        PullToRefreshBox(
+            isRefreshing = loading,
+            onRefresh = {
+                onRefreshProfiles()
+                reloadTick += 1
+            },
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             actionNotice?.let { msg ->
                 item { AuthBanner(msg, isError = false) }
             }
@@ -361,6 +374,7 @@ fun AppointmentsScreen(
                         }
                     )
                 }
+            }
             }
         }
     }

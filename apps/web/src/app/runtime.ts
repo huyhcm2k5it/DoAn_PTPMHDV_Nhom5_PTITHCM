@@ -2,7 +2,9 @@ export type WebSession = {
   userId: string;
   actorType: 'PATIENT' | 'DOCTOR' | 'STAFF';
   capabilities: string[];
+  capabilityScopes?: Record<string, string | null>;
   tokenVersion?: number;
+  sessionRevision?: number;
   lease?: (action: string) => Promise<string>;
 };
 
@@ -160,8 +162,10 @@ export async function refreshAccessToken(): Promise<string | null> {
       }
 
       if (!response.ok) {
-        clearAuthSession();
-        notifyUnauthorized();
+        if (response.status === 401 || response.status === 403) {
+          clearAuthSession();
+          notifyUnauthorized();
+        }
         return null;
       }
 
@@ -294,18 +298,28 @@ export async function loginUser(
         throw new Error('Dữ liệu phiên đăng nhập không hợp lệ.');
       }
       const rawCaps = sData.capabilities;
+      const capabilityScopes: Record<string, string | null> = {};
       const capabilities: string[] = rawCaps
         .filter((c: any) =>
           typeof c === 'string'
             ? c.length > 0
             : c && typeof c.capability === 'string' && c.enabled !== false,
         )
-        .map((c: any) => (typeof c === 'string' ? c : c.capability));
+        .map((c: any) => {
+          if (typeof c === 'string') return c;
+          if (c.scopeKey !== undefined && c.scopeKey !== null) {
+            capabilityScopes[c.capability] = String(c.scopeKey);
+          }
+          return c.capability;
+        });
 
       session = {
         userId: sData?.userId ?? '',
         actorType: sData?.actorType || loginData.actorType,
         capabilities,
+        ...(Object.keys(capabilityScopes).length > 0
+          ? { capabilityScopes }
+          : {}),
         tokenVersion: sData?.tokenVersion,
         lease: fetchAuthorizationLease,
       };
@@ -371,6 +385,7 @@ export async function refreshSessionPermissions(): Promise<void> {
         'Không cập nhật được quyền hiện tại. Vui lòng đăng nhập lại.',
       );
     }
+    const capabilityScopes: Record<string, string | null> = {};
     const capabilities = data.capabilities
       .filter(
         (c: unknown) =>
@@ -380,15 +395,22 @@ export async function refreshSessionPermissions(): Promise<void> {
             typeof (c as { capability?: unknown }).capability === 'string' &&
             (c as { enabled?: boolean }).enabled !== false),
       )
-      .map((c: string | { capability: string }) =>
-        typeof c === 'string' ? c : c.capability,
-      );
+      .map((c: string | { capability: string; scopeKey?: string | null }) => {
+        if (typeof c === 'string') return c;
+        if (c.scopeKey !== undefined && c.scopeKey !== null) {
+          capabilityScopes[c.capability] = String(c.scopeKey);
+        }
+        return c.capability;
+      });
+    const nextRevision = (currentSession?.sessionRevision ?? 0) + 1;
     authGeneration++;
     currentSession = {
       userId,
       actorType: 'STAFF',
       capabilities,
+      ...(Object.keys(capabilityScopes).length > 0 ? { capabilityScopes } : {}),
       tokenVersion: data.tokenVersion,
+      sessionRevision: nextRevision,
       lease: fetchAuthorizationLease,
     };
     syncStorage();
@@ -415,12 +437,13 @@ export async function defaultTransport(
 
   let response = await fetch(url, { ...init, headers });
 
-  // Kiểm tra 401 hết phiên cho các API nghiệp vụ (ngoại trừ auth forms)
+  // Kiểm tra 401 hết phiên cho các API nghiệp vụ (ngoại trừ auth forms không cần phiên)
   const isAuthForm =
     url.includes('/api/v1/auth/login') ||
     url.includes('/api/v1/auth/register') ||
     url.includes('/api/v1/auth/otp') ||
-    url.includes('/api/v1/auth/password');
+    url.includes('/api/v1/auth/password/forgot') ||
+    url.includes('/api/v1/auth/password/reset');
 
   if (
     response.status === 401 &&
@@ -446,8 +469,6 @@ export async function defaultTransport(
     if (newToken) {
       headers.set('Authorization', `Bearer ${newToken}`);
       response = await fetch(url, { ...init, headers });
-    } else {
-      notifyUnauthorized();
     }
   }
 

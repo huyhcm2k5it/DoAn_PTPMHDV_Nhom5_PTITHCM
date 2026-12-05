@@ -35,6 +35,7 @@ object ApiClient {
                 HttpLoggingInterceptor.Level.NONE
             }
             redactHeader("Authorization")
+            redactHeader("X-Authorization-Lease")
         }
 
     private fun createRefreshApi(): AuthApi {

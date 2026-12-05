@@ -167,11 +167,16 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(Unit) {
                     if (checkingSession) {
-                        when (authController.verifySession()) {
+                        when (val res = authController.verifySession()) {
                             is AuthOutcome.Success -> isLoggedIn = true
                             is AuthOutcome.Failure -> {
-                                sessionManager.clearSession()
-                                resetSessionToLogin()
+                                if (res.httpStatus == 401 || res.httpStatus == 403 || !sessionManager.isPatientSession()) {
+                                    sessionManager.clearSession()
+                                    resetSessionToLogin()
+                                } else {
+                                    // Preserve valid session on transient offline/5xx startup
+                                    isLoggedIn = true
+                                }
                             }
                         }
                         checkingSession = false
@@ -205,8 +210,8 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(isLoggedIn) {
                     if (!isLoggedIn) return@LaunchedEffect
-                    when (val res = notificationController.listNotifications(unreadOnly = true)) {
-                        is ApptOutcome.Success -> unreadNotificationCount = res.data.size
+                    when (val res = notificationController.countUnreadNotifications()) {
+                        is ApptOutcome.Success -> unreadNotificationCount = res.data
                         is ApptOutcome.Failure -> if (res.httpStatus == 401) {
                             sessionManager.clearSession()
                             resetSessionToLogin()
@@ -342,6 +347,11 @@ class MainActivity : ComponentActivity() {
                             notificationController = notificationController,
                             bookingController = bookingController,
                             patientName = selectedPatient?.fullName ?: "Bệnh nhân",
+                            resolvePatientName = { pid ->
+                                profiles.firstOrNull { it.id == pid }?.fullName
+                                    ?: selectedPatient?.fullName
+                                    ?: "Bệnh nhân"
+                            },
                             onBack = { unread ->
                                 unreadNotificationCount = unread
                                 showNotifications = false
@@ -435,6 +445,7 @@ class MainActivity : ComponentActivity() {
                                         unreadCount = unreadNotificationCount,
                                         appointmentsController = appointmentsController,
                                         bookingController = bookingController,
+                                        onRefreshProfiles = { profileReloadTick += 1 },
                                         onOpenNotifications = { showNotifications = true },
                                         onOpenPayment = { paymentRoute ->
                                             bookingRoute = paymentRoute

@@ -302,11 +302,16 @@ function ChargeLines({ charge }: { charge: Charge }) {
                   ? unit * quantity!
                   : undefined);
               return (
-                <tr key={`${line.itemId || line.code || 'line'}:${index}`}>
+                <tr
+                  key={`${line.itemId || line.medicineId || line.code || line.medicineCode || 'line'}:${index}`}
+                >
                   <td>
-                    {line.name ||
+                    {line.nameSnapshot ||
+                      line.name ||
                       line.itemName ||
+                      line.medicineCode ||
                       line.code ||
+                      line.medicineId ||
                       line.itemId ||
                       `${sourceNames[charge.sourceType]} · Mục ${index + 1}`}
                   </td>

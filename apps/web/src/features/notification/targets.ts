@@ -65,6 +65,23 @@ export function notificationTarget(
     session.capabilities.some((c) => c === 'LAB_TECH' || c === 'LAB_REVIEW')
   )
     return { label: 'Mở phòng xét nghiệm', to: '/staff/diagnostic' };
+  if (
+    session.actorType === 'DOCTOR' &&
+    (item.kind === 'CLINICAL' || item.kind === 'DIAGNOSTIC')
+  )
+    return { label: 'Mở bàn khám bác sĩ', to: '/doctor/clinical' };
+  if (
+    session.actorType === 'STAFF' &&
+    item.kind === 'APPOINTMENT' &&
+    session.capabilities.includes('RECEPTION')
+  )
+    return { label: 'Mở quầy tiếp nhận', to: '/staff/reception' };
+  if (
+    session.actorType === 'STAFF' &&
+    item.kind === 'PHARMACY' &&
+    session.capabilities.includes('PHARMACY')
+  )
+    return { label: 'Mở quầy cấp phát thuốc', to: '/staff/pharmacy' };
 }
 
 export async function resolveNotificationTarget(
@@ -87,6 +104,6 @@ export async function resolveNotificationTarget(
   if (charge.sourceType === 'APPOINTMENT')
     return `/patient/appointments/${charge.sourceId}`;
   if (charge.sourceType === 'LAB_ORDER' || charge.sourceType === 'MED_HOLD')
-    return `/patient/appointments?patientId=${charge.patientId}`;
+    return `/patient/billing?patientId=${charge.patientId}&chargeId=${charge.id}`;
   throw new Error('Khoản thu chưa có liên kết nghiệp vụ phù hợp.');
 }

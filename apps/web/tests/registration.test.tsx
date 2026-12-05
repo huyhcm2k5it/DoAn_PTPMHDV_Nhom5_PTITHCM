@@ -47,7 +47,7 @@ it('registers, verifies the same phone, and offers a return to login', async () 
   ).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Xác thực tài khoản' }));
   await screen.findByRole('heading', { name: 'Đăng ký thành công' });
-  expect(screen.getByLabelText('Ngôn ngữ')).toBeTruthy();
+  expect(screen.queryByLabelText('Ngôn ngữ')).toBeNull();
   expect(screen.queryByLabelText(/Mã xác thực/)).toBeNull();
   expect(request).toHaveBeenNthCalledWith(
     2,
