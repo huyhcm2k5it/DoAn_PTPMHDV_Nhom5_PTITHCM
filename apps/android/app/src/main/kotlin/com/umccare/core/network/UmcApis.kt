@@ -179,7 +179,9 @@ interface NotificationApi {
 interface BillingApi {
     @GET("/api/v1/patients/{patientId}/charges")
     suspend fun getPatientCharges(
-        @Path("patientId") patientId: String
+        @Path("patientId") patientId: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100
     ): Response<ChargeListResponse>
 
     @GET("/api/v1/charges/{chargeId}")
@@ -203,6 +205,7 @@ interface BillingApi {
 
     @POST("/api/v1/payments/stripe/confirm")
     suspend fun confirmStripePayment(
+        @Header("Idempotency-Key") idempotencyKey: String,
         @Header("X-Authorization-Lease") authorizationLease: String,
         @Body req: StripeConfirmRequest
     ): Response<ApiEnvelope<StripeConfirmData>>

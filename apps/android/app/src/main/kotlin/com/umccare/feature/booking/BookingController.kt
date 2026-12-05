@@ -204,7 +204,7 @@ class BookingController(
             }
         }
         return try {
-            val res = billingApi.getPatientCharges(patientId)
+            val res = billingApi.getPatientCharges(patientId, page = 1, limit = 100)
             val items = res.body()?.data?.items
             if (res.isSuccessful && items != null) {
                 val match = items.firstOrNull {
@@ -292,13 +292,17 @@ class BookingController(
         }
     }
 
-    suspend fun confirmStripePayment(sessionId: String): BookingOutcome<StripeConfirmData> {
+    suspend fun confirmStripePayment(
+        sessionId: String,
+        idempotencyKey: String = idempotencyKeyProvider()
+    ): BookingOutcome<StripeConfirmData> {
         val lease = when (val leaseRes = fetchLease("BI-004")) {
             is BookingOutcome.Success -> leaseRes.data
             is BookingOutcome.Failure -> return leaseRes
         }
         return try {
             val res = billingApi.confirmStripePayment(
+                idempotencyKey = idempotencyKey,
                 authorizationLease = lease,
                 req = StripeConfirmRequest(sessionId)
             )
