@@ -35,16 +35,7 @@ export function AuthIntro() {
 }
 
 export function AuthLanguage() {
-  return (
-    <div className="login-language">
-      <label className="login-language-label" htmlFor="login-language">
-        Ngôn ngữ
-      </label>
-      <select id="login-language" defaultValue="vi">
-        <option value="vi">Tiếng Việt</option>
-      </select>
-    </div>
-  );
+  return null;
 }
 
 export function AuthSecurity() {

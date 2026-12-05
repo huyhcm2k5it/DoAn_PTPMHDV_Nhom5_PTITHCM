@@ -15,7 +15,7 @@ export function homeForSession(session?: WebSession) {
     return (
       destinations.find(([capability]) =>
         session.capabilities.includes(capability),
-      )?.[1] ?? '/catalog'
+      )?.[1] ?? '/staff/no-access'
     );
   }
   return '/patient/home';

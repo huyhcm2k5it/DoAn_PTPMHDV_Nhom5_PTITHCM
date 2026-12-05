@@ -63,6 +63,7 @@ import { createBillingApi } from '../features/billing/api';
 import type { BillingApi } from '../features/billing/types';
 import { BillingReturnPage } from '../features/billing/BillingReturnPage';
 import { CashierPage } from '../features/billing/CashierPage';
+import { PatientBillingPage } from '../features/billing/PatientBillingPage';
 import { createNotificationApi } from '../features/notification/api';
 import {
   NotificationProvider,
@@ -242,6 +243,9 @@ function AppLayoutContent({
     '/staff/admin/reports': 'Quản trị / Báo cáo thu–hoàn',
     '/staff/pharmacy': 'Quầy dược / Cấp phát thuốc',
     '/staff/pharmacy/stock': 'Quầy dược / Kho thuốc',
+    '/staff/cashier': 'Thu ngân / Viện phí',
+    '/billing/return': 'Thanh toán / Kết quả giao dịch',
+    '/patient/billing': 'Hồ sơ sức khỏe / Viện phí & biên nhận',
     '/patient/lab-results': 'Hồ sơ sức khỏe / Kết quả xét nghiệm',
     '/patient/medical-records': 'Hồ sơ sức khỏe / Đơn thuốc đã ký',
   };
@@ -418,6 +422,19 @@ function AppLayoutContent({
                     alt=""
                   />
                   <span>Trạng thái cấp thuốc</span>
+                </Link>
+                <Link
+                  to="/patient/billing"
+                  className={`sidebar-nav-item ${pathname.startsWith('/patient/billing') ? 'is-active' : ''}`}
+                >
+                  <img
+                    src="/images/hqh/imgFileHeart.svg"
+                    className="sidebar-nav-icon"
+                    width="20"
+                    height="20"
+                    alt=""
+                  />
+                  <span>Viện phí &amp; biên nhận</span>
                 </Link>
               </>
             )}
@@ -717,7 +734,17 @@ function AdminAccess({ session }: { session?: WebRuntime['session'] }) {
       </section>
     );
   }
-  return <Outlet key={session.userId + ':' + (session.tokenVersion ?? '')} />;
+  return (
+    <Outlet
+      key={
+        session.userId +
+        ':' +
+        (session.tokenVersion ?? '') +
+        ':' +
+        (session.sessionRevision ?? 0)
+      }
+    />
+  );
 }
 
 function AppRoutes({
@@ -841,9 +868,29 @@ function AppRoutes({
           }
         />
         <Route
+          path="/patient/billing"
+          element={
+            <PatientBillingPage
+              billingApi={billingApi}
+              patientApi={patientApi}
+              session={session}
+            />
+          }
+        />
+        <Route
           path="/billing/return"
           element={
-            <BillingReturnPage api={appointmentApi} billingApi={billingApi} />
+            session?.actorType === 'PATIENT' ? (
+              <BillingReturnPage api={appointmentApi} billingApi={billingApi} />
+            ) : (
+              <section className="page-content" role="alert">
+                <h1>Không đúng vai trò</h1>
+                <p>
+                  Trang xác nhận thanh toán trực tuyến chỉ dành cho tài khoản
+                  bệnh nhân.
+                </p>
+              </section>
+            )
           }
         />
         <Route
@@ -1098,6 +1145,25 @@ function AppRoutes({
               patientApi={patientApi}
               mode="cancel"
             />
+          }
+        />
+        <Route
+          path="/staff/no-access"
+          element={
+            <section className="page-content" role="alert">
+              <h1>Tài khoản chưa được cấp quyền chức năng</h1>
+              <p>
+                Tài khoản nhân viên của bạn hiện chưa có quyền truy cập phân hệ
+                nào. Vui lòng liên hệ quản trị viên để được phân quyền.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void logoutUser()}
+              >
+                Đăng xuất
+              </button>
+            </section>
           }
         />
         <Route

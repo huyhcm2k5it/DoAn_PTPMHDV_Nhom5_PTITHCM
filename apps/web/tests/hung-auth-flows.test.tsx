@@ -452,3 +452,43 @@ it('redirects a guest account-password route to login without protected writes',
   expect(window.location.pathname).toBe('/login');
   expect(transport.mock.calls).toHaveLength(0);
 });
+
+it('does not render a single-option language dropdown on auth pages', () => {
+  render(
+    <MemoryRouter initialEntries={['/login']}>
+      <LoginPage />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByRole('combobox', { name: /ngôn ngữ/i })).toBeNull();
+});
+
+it('shows clear message for 409 OTP_NOT_RESENDABLE_YET on RegisterPage', async () => {
+  const { RegisterPage } =
+    await import('../src/features/identity/RegisterPage');
+  vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    Response.json(
+      { error: { code: 'OTP_NOT_RESENDABLE_YET' } },
+      { status: 409 },
+    ),
+  );
+  render(
+    <MemoryRouter initialEntries={['/register']}>
+      <RegisterPage />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText(/Số điện thoại/), {
+    target: { value: '0912345678' },
+  });
+  fireEvent.change(screen.getByLabelText(/Email/), {
+    target: { value: 'hung@example.com' },
+  });
+  fireEvent.change(screen.getByLabelText(/Mật khẩu/), {
+    target: { value: 'StrongPass123' },
+  });
+  fireEvent.click(
+    screen.getByRole('button', { name: /Gửi mã xác thực qua email/i }),
+  );
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Mã xác thực đã được gửi gần đây',
+  );
+});

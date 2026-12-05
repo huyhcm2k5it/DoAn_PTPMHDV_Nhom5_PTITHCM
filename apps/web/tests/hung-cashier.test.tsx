@@ -1055,3 +1055,34 @@ it('rejects a refund response belonging to another resource', async () => {
   });
   expect(result.current.phase).toBe('reconciling');
 });
+
+it('renders MedicationPriceLine nameSnapshot and medicineCode for MED_HOLD charges', async () => {
+  const api = mockApi();
+  vi.mocked(api.getCharge).mockResolvedValue({
+    charge: {
+      ...charge,
+      sourceType: 'MED_HOLD',
+      priceSnapshot: [
+        {
+          medicineId: 'med-uuid-1',
+          medicineCode: 'PARA-500',
+          nameSnapshot: 'Paracetamol 500mg',
+          quantity: 2,
+          unitAmountVnd: 75000,
+          amountVnd: 150000,
+        },
+      ],
+    },
+  });
+  render(
+    <MemoryRouter>
+      <ChargePanel
+        api={api}
+        id={charge.id}
+        userId={session.userId}
+        onUpdated={noop}
+      />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText('Paracetamol 500mg')).toBeTruthy();
+});

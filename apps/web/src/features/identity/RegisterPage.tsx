@@ -59,6 +59,12 @@ export function RegisterPage() {
         setError('Số điện thoại này đã được đăng ký.');
         return;
       }
+      if (result?.error?.code === 'OTP_NOT_RESENDABLE_YET') {
+        setError(
+          'Mã xác thực đã được gửi gần đây. Vui lòng kiểm tra email hoặc chờ 60 giây trước khi yêu cầu lại.',
+        );
+        return;
+      }
       if (response.status === 400) {
         setError('Thông tin đăng ký không hợp lệ. Vui lòng kiểm tra lại.');
         return;

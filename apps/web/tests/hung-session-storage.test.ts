@@ -130,3 +130,78 @@ it('keeps a tab session usable when persistent storage is blocked', async () => 
   runtime.clearAuthSession();
   expect(sessionStorage.getItem('umc_access_token')).toBeNull();
 });
+
+it('keeps session when refresh returns 503 or throws a network error', async () => {
+  const fetchMock = loginResponses()
+    .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+    .mockResolvedValueOnce(
+      Response.json(
+        { error: { code: 'SERVICE_UNAVAILABLE' } },
+        { status: 503 },
+      ),
+    )
+    .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  const runtime = await import('../src/app/runtime');
+  await runtime.loginUser('0900000001', 'test-password', false);
+
+  const res503 = await runtime.defaultTransport('/api/v1/patients');
+  expect(res503.status).toBe(401);
+  expect(runtime.getWebRuntime().session?.userId).toBe(session.userId);
+  expect(sessionStorage.getItem('umc_access_token')).toBe(tokens.accessToken);
+
+  const resNet = await runtime.defaultTransport('/api/v1/patients');
+  expect(resNet.status).toBe(401);
+  expect(runtime.getWebRuntime().session?.userId).toBe(session.userId);
+  expect(fetchMock).toHaveBeenCalled();
+});
+
+it('clears session when refresh returns 401', async () => {
+  loginResponses()
+    .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+    .mockResolvedValueOnce(
+      Response.json({ error: { code: 'INVALID_TOKEN' } }, { status: 401 }),
+    );
+  const runtime = await import('../src/app/runtime');
+  await runtime.loginUser('0900000001', 'test-password', false);
+
+  await runtime.defaultTransport('/api/v1/patients');
+  expect(runtime.getWebRuntime().session).toBeUndefined();
+  expect(sessionStorage.getItem('umc_access_token')).toBeNull();
+});
+
+it('refreshes access token on 401 for PUT /api/v1/auth/password', async () => {
+  const fetchMock = loginResponses()
+    .mockResolvedValueOnce(
+      Response.json({ error: { code: 'UNAUTHORIZED' } }, { status: 401 }),
+    )
+    .mockResolvedValueOnce(Response.json({ data: rotated }))
+    .mockResolvedValueOnce(Response.json({ data: { changed: true } }));
+  const runtime = await import('../src/app/runtime');
+  await runtime.loginUser('0900000001', 'test-password', false);
+
+  const response = await runtime.defaultTransport('/api/v1/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify({
+      currentPassword: 'old',
+      newPassword: 'new-password',
+    }),
+  });
+  expect(response.status).toBe(200);
+  const lastCall = fetchMock.mock.calls.at(-1);
+  expect(lastCall?.[0]).toBe('/api/v1/auth/password');
+  expect(new Headers(lastCall?.[1]?.headers).get('Authorization')).toBe(
+    `Bearer ${rotated.accessToken}`,
+  );
+});
+
+it('routes STAFF with empty capabilities to /staff/no-access', async () => {
+  const { homeForSession } = await import('../src/app/sessionHome');
+  expect(
+    homeForSession({
+      userId: 'staff-empty',
+      actorType: 'STAFF',
+      capabilities: [],
+    }),
+  ).toBe('/staff/no-access');
+});
