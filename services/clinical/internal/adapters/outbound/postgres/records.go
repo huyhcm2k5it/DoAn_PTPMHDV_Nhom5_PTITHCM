@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5"
 	"umccare/clinical/internal/domain"
@@ -36,61 +37,77 @@ func (t clinicalTx) AuthorizePatientHistory(ctx context.Context, doctor, patient
 
 func (t clinicalTx) PatientRecords(ctx context.Context, patientID string, page, limit int) (out domain.MedicalRecords, err error) {
 	out.Items = []domain.MedicalRecord{}
-	if err = t.tx.QueryRow(ctx, `SELECT count(*) FROM visits WHERE patient_id=$1 AND state='SIGNED'`, patientID).Scan(&out.Total); err != nil {
-		return
-	}
-	rows, err := t.tx.Query(ctx, `SELECT `+visitColumns+` FROM visits WHERE patient_id=$1 AND state='SIGNED' ORDER BY signed_at DESC,id LIMIT $2 OFFSET $3`, patientID, limit, (page-1)*limit)
+	// Count, page and children share one snapshot and one remote round trip.
+	var raw []byte
+	err = t.tx.QueryRow(ctx, `WITH eligible AS MATERIALIZED (
+		SELECT * FROM visits WHERE patient_id=$1 AND state='SIGNED'
+	), page AS (
+		SELECT * FROM eligible ORDER BY signed_at DESC,id LIMIT $2 OFFSET $3
+	)
+	SELECT jsonb_build_object('total',(SELECT count(*) FROM eligible),'items',COALESCE((
+		SELECT jsonb_agg(jsonb_build_object(
+			'visit',jsonb_build_object(
+				'id',v.id,'appointmentId',v.appointment_id,'patientId',v.patient_id,
+				'doctorUserId',v.doctor_user_id,'departmentId',v.department_id,'claimId',v.claim_id,
+				'state',v.state,'version',v.version,'returnRound',v.return_round,
+				'startedAt',v.started_at,'signedAt',v.signed_at
+			),
+			'note',(SELECT jsonb_build_object(
+				'id',n.id,'visitId',n.visit_id,'revision',n.revision,'symptoms',n.symptoms,
+				'findings',n.findings,'assessment',n.assessment,'diagnosis',n.diagnosis,
+				'authorUserId',n.author_user_id,'savedAt',n.saved_at
+			) FROM visit_notes n WHERE n.visit_id=v.id AND n.saved_at<=v.signed_at
+			ORDER BY n.revision DESC LIMIT 1),
+			'prescriptions',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+				'id',p.id,'visitId',p.visit_id,'patientId',v.patient_id,'state',p.state,
+				'version',p.version,'revision',p.revision,'finalizedAt',p.finalized_at,
+				'lines',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+					'medicineCode',i.medicine_code_snapshot,'nameSnapshot',i.name_snapshot,
+					'doseText',i.dose_text,'quantity',i.quantity,'instruction',i.instruction)
+					ORDER BY i.position,i.id) FROM prescription_items i WHERE i.prescription_id=p.id),'[]'::jsonb)
+			) ORDER BY p.revision,p.id) FROM prescriptions p WHERE p.visit_id=v.id AND p.state='FINAL'),'[]'::jsonb),
+			'publishedLabResults',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+				'orderId',order_id,'revision',revision,'publishedAt',published_at
+			) ORDER BY published_at,order_id) FROM lab_terminal_projection WHERE visit_id=v.id AND state='PUBLISHED'),'[]'::jsonb)
+		) ORDER BY v.signed_at DESC,v.id) FROM page v),'[]'::jsonb))`, patientID, limit, (page-1)*limit).Scan(&raw)
 	if err != nil {
 		return out, err
 	}
-	var visits []domain.Visit
-	for rows.Next() {
-		v, e := scanVisit(rows)
-		if e != nil {
-			rows.Close()
-			return out, e
-		}
-		visits = append(visits, v)
+	if err = json.Unmarshal(raw, &out); err != nil {
+		return domain.MedicalRecords{Items: []domain.MedicalRecord{}}, err
 	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
-		return out, err
-	}
-	for _, visit := range visits {
-		record := domain.MedicalRecord{Visit: visit, Prescriptions: []domain.Prescription{}, PublishedLabResults: []domain.PublishedLabResultReference{}}
-		// Only the latest note that existed at signing belongs to the signed record.
-		err = t.tx.QueryRow(ctx, `SELECT id::text,visit_id::text,revision,symptoms,findings,assessment,diagnosis,author_user_id::text,saved_at FROM visit_notes WHERE visit_id=$1 AND saved_at<=$2 ORDER BY revision DESC LIMIT 1`, visit.ID, visit.SignedAt).Scan(&record.Note.ID, &record.Note.VisitID, &record.Note.Revision, &record.Note.Symptoms, &record.Note.Findings, &record.Note.Assessment, &record.Note.Diagnosis, &record.Note.AuthorUserID, &record.Note.SavedAt)
-		if err != nil {
-			return out, err
+	for _, record := range out.Items {
+		if record.Note.ID == "" {
+			return domain.MedicalRecords{Items: []domain.MedicalRecord{}}, domain.Fail("SERVICE_UNAVAILABLE", "Signed visit note unavailable")
 		}
-		prescriptions, e := t.Prescriptions(ctx, visit.ID)
-		if e != nil {
-			return out, e
-		}
-		for _, prescription := range prescriptions {
-			if prescription.State == "FINAL" {
-				record.Prescriptions = append(record.Prescriptions, prescription)
-			}
-		}
-		refs, e := t.tx.Query(ctx, `SELECT order_id::text,revision,published_at FROM lab_terminal_projection WHERE visit_id=$1 AND state='PUBLISHED' ORDER BY published_at,order_id`, visit.ID)
-		if e != nil {
-			return out, e
-		}
-		for refs.Next() {
-			var ref domain.PublishedLabResultReference
-			if e = refs.Scan(&ref.OrderID, &ref.Revision, &ref.PublishedAt); e != nil {
-				refs.Close()
-				return out, e
-			}
-			record.PublishedLabResults = append(record.PublishedLabResults, ref)
-		}
-		e = refs.Err()
-		refs.Close()
-		if e != nil {
-			return out, e
-		}
-		out.Items = append(out.Items, record)
 	}
 	return out, nil
+}
+
+// Keep the same FOR SHARE locks as Access/PatientAccess while avoiding two
+// sequential network waits to the online database. Missing rows stay explicit.
+func (t clinicalTx) RecordsAccess(ctx context.Context, userID, patientID string) (user domain.Access, patient *domain.PatientAccess, err error) {
+	var userRaw, patientRaw []byte
+	err = t.tx.QueryRow(ctx, `WITH a AS MATERIALIZED (
+        SELECT user_id::text AS "UserID",actor_type AS "ActorType",status AS "Status",token_version AS "TokenVersion"
+        FROM user_access_projection WHERE user_id=$1 FOR SHARE
+    ), p AS MATERIALIZED (
+        SELECT patient_id::text AS "PatientID",owner_user_id::text AS "OwnerUserID",active AS "Active",policy_version AS "PolicyVersion"
+        FROM patient_access_projection WHERE patient_id=$2 FOR SHARE
+    ) SELECT (SELECT row_to_json(a) FROM a),(SELECT row_to_json(p) FROM p)`, userID, patientID).Scan(&userRaw, &patientRaw)
+	if err != nil {
+		return
+	}
+	if len(userRaw) == 0 {
+		err = domain.Fail("SERVICE_UNAVAILABLE", "User access projection is missing")
+		return
+	}
+	if err = json.Unmarshal(userRaw, &user); err != nil {
+		return
+	}
+	if len(patientRaw) > 0 {
+		patient = &domain.PatientAccess{}
+		err = json.Unmarshal(patientRaw, patient)
+	}
+	return
 }

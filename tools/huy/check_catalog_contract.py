@@ -7,7 +7,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 root = Path(__file__).resolve().parents[2]
 doc = json.loads((root / "contracts/http/catalog.openapi.json").read_text(encoding="utf-8"))
 validate(doc)
-assert sorted(v["operationId"] for p in doc["paths"].values() for v in p.values()) == [f"CA_{i:03}" for i in range(1, 8)]
+assert sorted(v["operationId"] for p in doc["paths"].values() for v in p.values()) == [f"CA_{i:03}" for i in range(1, 9)]
 schema = {"$ref": "#/components/schemas/PriceInput", "components": doc["components"]}
 check = Draft202012Validator(schema, format_checker=FormatChecker())
 sample = {"itemType": "EXAM", "itemId": "00000000-0000-4000-8000-000000000201", "amountVnd": 0, "effectiveFrom": "2026-11-10T00:00:00Z"}
@@ -25,7 +25,7 @@ Draft202012Validator({"$ref": "#/components/schemas/Error", "components": doc["c
 })
 for bad in [dict(sample, amountVnd=-1), dict(sample, amountVnd=1.5), dict(sample, role="ADMIN"), dict(sample, itemId="bad"), {k:v for k,v in sample.items() if k!="amountVnd"}]:
     assert list(check.iter_errors(bad)), bad
-print("Catalog OpenAPI 3.1.1: valid; 7 operations; create/replacement requests, withdrawal metadata and conflict error checked")
+print("Catalog OpenAPI 3.1.1: valid; 8 operations; create/replacement requests, withdrawal metadata and conflict error checked")
 if len(sys.argv)>1:
     fixtures=json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     expected={"DepartmentsResponse","DoctorsResponse","ServicesResponse","MedicinesResponse","LabTestsResponse","PriceResponse","PriceHistoryResponse","Error"}

@@ -4,7 +4,7 @@
   --catalog-ink: #17394a;
   color: var(--catalog-ink);
   font-family: Inter, 'Segoe UI', sans-serif;
-  max-width: 1160px;
+  max-width: 1280px;
   margin: auto;
   padding: 28px;
   line-height: 1.6;
@@ -13,36 +13,23 @@
   box-sizing: border-box;
 }
 .umc-catalog h1 {
-  font-size: clamp(30px, 5vw, 48px);
+  font-size: clamp(28px, 3vw, 38px);
   line-height: 1.2;
   margin: 8px 0 18px;
-  letter-spacing: -1.5px;
+  letter-spacing: -0.8px;
 }
 .umc-catalog h2 {
-  font-size: 23px;
+  font-size: 21px;
 }
 .umc-catalog h3 {
   font-size: 18px;
   margin: 0 0 8px;
 }
-.catalog-header {
-  background: linear-gradient(120deg, #e6f5f8, #effaf5);
-  border-radius: 24px;
-  padding: 36px 40px;
-  border: 1px solid #d6ecee;
-}
 .catalog-eyebrow {
   color: var(--catalog-teal);
   font-size: 12px;
   font-weight: 750;
-  letter-spacing: 2px;
-}
-.catalog-toolbar {
-  display: flex;
-  gap: 24px;
-  align-items: end;
-  justify-content: space-between;
-  padding: 28px 0;
+  letter-spacing: 1.3px;
 }
 .umc-catalog label {
   display: flex;
@@ -83,73 +70,14 @@
   outline: 3px solid #00a68c;
   outline-offset: 3px;
 }
-.umc-catalog [role='tablist'] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.umc-catalog [aria-selected='true'],
 .catalog-price-form button[type='submit'] {
   background: var(--catalog-blue);
   color: white;
   border-color: var(--catalog-blue);
 }
-.catalog-section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 18px;
-}
-.catalog-section-title span,
 .catalog-note {
   color: #597381;
   font-size: 13px;
-}
-.catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.catalog-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  border: 1px solid #d9e5ea;
-  border-radius: 16px;
-  padding: 22px;
-  background: #fff;
-  box-shadow: 0 5px 20px #183b4c05;
-}
-.catalog-card > div {
-  flex: 1;
-}
-.catalog-card p {
-  margin: 0;
-  color: #597381;
-  font-size: 14px;
-}
-.catalog-card strong {
-  color: var(--catalog-teal);
-}
-.catalog-card small {
-  color: #597381;
-}
-.catalog-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: #e5f2f7;
-  color: var(--catalog-blue);
-  font-weight: 750;
-}
-.catalog-empty {
-  background: #f4f8fa;
-  border-radius: 12px;
-  padding: 24px;
-  color: #597381;
 }
 .umc-catalog [role='alert'] {
   background: #fff3ef;
@@ -157,12 +85,6 @@
   border-left: 4px solid #d77959;
   border-radius: 8px;
   padding: 16px;
-}
-.catalog-search {
-  display: flex;
-  align-items: end;
-  gap: 12px;
-  margin-bottom: 24px;
 }
 .catalog-price-form {
   margin-top: 32px;
@@ -184,52 +106,12 @@
 .catalog-price-form button {
   align-self: end;
 }
-.umc-catalog footer {
-  margin-top: 36px;
-  padding-top: 18px;
-  border-top: 1px solid #e1e9ed;
-}
 @media (max-width: 700px) {
   .umc-catalog {
     padding: 16px;
   }
-  .catalog-header {
-    padding: 24px;
-  }
-  .catalog-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-  }
-  .catalog-grid,
   .catalog-price-form fieldset {
     grid-template-columns: 1fr;
-  }
-  .catalog-card {
-    padding: 18px;
-    flex-wrap: wrap;
-  }
-  .catalog-toolbar select {
-    width: 100%;
-  }
-  .catalog-search {
-    align-items: stretch;
-    flex-direction: column;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .catalog-card {
-    animation: catalog-in 0.25s ease-out;
-  }
-  @keyframes catalog-in {
-    from {
-      opacity: 0;
-      transform: translateY(5px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
 }
 .umc-catalog .catalog-price-history {
@@ -269,4 +151,119 @@
   display: block;
   margin-top: 0.5rem;
   color: var(--text-muted, #536a7b);
+}
+
+.catalog-prices-page {
+  padding: 24px 0;
+}
+.catalog-price-heading {
+  background: white;
+  border: 1px solid #dfe7ef;
+  border-radius: 14px;
+  padding: 24px 28px;
+  box-shadow: 0 2px 6px #142d4d04;
+}
+.catalog-price-heading h1 {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+.catalog-price-heading > p:last-child {
+  margin-bottom: 0;
+}
+.umc-catalog.catalog-prices-page .catalog-price-history {
+  padding: 24px 28px;
+  background: white;
+  border: 1px solid #dfe7ef;
+  border-radius: 14px;
+  margin-top: 20px;
+}
+.catalog-prices-page .catalog-note {
+  color: #586f80;
+  font-size: 14px;
+}
+.umc-catalog .catalog-table-scroll {
+  border: 1px solid #e1e9ef;
+  border-radius: 9px;
+}
+.umc-catalog .catalog-table-scroll th {
+  background: #f2f6fa;
+  font-size: 12px;
+  color: #455d75;
+  white-space: nowrap;
+}
+.umc-catalog .catalog-table-scroll td {
+  font-size: 13px;
+}
+.umc-catalog .catalog-table-scroll td:nth-child(4),
+.umc-catalog .catalog-table-scroll th:nth-child(4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.umc-catalog .catalog-table-scroll tr:last-child td {
+  border-bottom: 0;
+}
+.umc-catalog .catalog-price-history nav {
+  justify-content: space-between;
+  font-size: 13px;
+  color: #586f80;
+}
+@media (max-width: 700px) {
+  .catalog-price-heading,
+  .umc-catalog.catalog-prices-page .catalog-price-history {
+    padding: 20px 16px;
+  }
+}
+
+.catalog-price-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.catalog-price-heading > div > p:last-child {
+  margin-bottom: 0;
+}
+.catalog-price-heading > button {
+  flex-shrink: 0;
+  background: var(--catalog-blue);
+  color: white;
+  border-color: var(--catalog-blue);
+}
+.umc-catalog .catalog-price-heading > button:hover {
+  background: #064b76;
+  color: #fff;
+}
+.umc-catalog .catalog-price-heading > button[aria-expanded='true'] {
+  background: #eaf5f8;
+  color: #075d93;
+  border-color: #99bfce;
+}
+.umc-catalog .catalog-price-heading > button[aria-expanded='true']:hover {
+  background: #dceff4;
+}
+.catalog-price-status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 650;
+}
+.catalog-price-status.active {
+  background: #e5f5ef;
+  color: #126349;
+}
+.catalog-price-status.scheduled {
+  background: #eaf2fc;
+  color: #20578b;
+}
+.catalog-price-status.expired {
+  background: #edf0f4;
+  color: #526277;
+}
+@media (max-width: 700px) {
+  .catalog-price-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

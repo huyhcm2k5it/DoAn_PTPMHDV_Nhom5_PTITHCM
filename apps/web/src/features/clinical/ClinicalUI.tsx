@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, LoaderCircle, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import './workspace.css';
+import type { PatientSummary } from './types';
+import { patientDemographics } from './usePatientSummaries';
 
 export const shortId = (id: string) =>
   (id.length > 12 ? id.slice(0, 8) + '…' + id.slice(-4) : id).toUpperCase();
@@ -15,6 +17,29 @@ export const timeLabel = (at?: string) =>
         timeZone: 'Asia/Ho_Chi_Minh',
       })
     : '—';
+
+export function PrintPatientHeading({
+  patientId,
+  patient,
+}: {
+  patientId: string;
+  patient?: PatientSummary;
+}) {
+  const profile = patient?.id === patientId ? patient : undefined;
+  return (
+    <header className="huy-print-heading">
+      <strong>HQH Care</strong>
+      <p>
+        Người bệnh:{' '}
+        <strong>{profile?.fullName || 'Chưa cung cấp họ tên'}</strong>
+      </p>
+      {profile && patientDemographics(profile) && (
+        <p>{patientDemographics(profile)}</p>
+      )}
+      <p>Mã hồ sơ: {patientId}</p>
+    </header>
+  );
+}
 
 export function Notice({
   children,
@@ -41,8 +66,12 @@ export function Loading({
   children?: ReactNode;
 }) {
   return (
-    <div className="huy-empty" role="status">
-      <LoaderCircle className="huy-spin" size={24} aria-hidden="true" />
+    <div className="huy-loading" role="status" aria-busy="true">
+      <div className="huy-loading-shapes" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <p>{children}</p>
     </div>
   );
@@ -62,6 +91,7 @@ export function ConfirmDialog({
   busy = false,
   confirmDisabled = false,
   confirmLabel = 'Xác nhận',
+  cancelLabel = 'Quay lại',
 }: {
   title: string;
   children: ReactNode;
@@ -70,6 +100,7 @@ export function ConfirmDialog({
   busy?: boolean;
   confirmDisabled?: boolean;
   confirmLabel?: string;
+  cancelLabel?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -112,7 +143,7 @@ export function ConfirmDialog({
           disabled={busy}
           onClick={onClose}
         >
-          Quay lại
+          {cancelLabel}
         </button>
         <button
           type="button"

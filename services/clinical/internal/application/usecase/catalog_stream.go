@@ -110,6 +110,9 @@ func (s *Service) handleCatalogChanged(ctx context.Context, exchange string, m d
 				gap = true
 				return nil
 			}
+			if p.StreamSequence == sequence && m.OccurredAt.After(s.now().Add(time.Second)) {
+				return domain.Fail("SERVICE_UNAVAILABLE", "Catalog checkpoint is ahead of the consumer clock")
+			}
 			if p.StreamSequence == sequence && (checkpoint == nil || m.OccurredAt.After(*checkpoint)) {
 				at := m.OccurredAt.UTC()
 				checkpoint = &at

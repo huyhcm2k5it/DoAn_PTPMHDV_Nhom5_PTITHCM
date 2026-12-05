@@ -23,12 +23,26 @@ func load(ctx context.Context, t ports.Tx, kind, key string, v any) error {
 	}
 	return json.Unmarshal(b, v)
 }
+func loadProjection(ctx context.Context, t ports.Tx, kind, key string, v any) error {
+	if reader, ok := t.(ports.ProjectionReader); ok {
+		raw, err := reader.ReadProjection(ctx, kind, key)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(raw, v)
+	}
+	return load(ctx, t, kind, key, v)
+}
 func authorize(ctx context.Context, t ports.Tx, p domain.Principal, read bool) error {
 	if !domain.ValidID(p.UserID) {
 		return domain.Fail("UNAUTHENTICATED", "Authentication required")
 	}
 	var a domain.Access
-	if e := load(ctx, t, "access", domain.ID(p.UserID), &a); e != nil {
+	readAccess := load
+	if read {
+		readAccess = loadProjection
+	}
+	if e := readAccess(ctx, t, "access", domain.ID(p.UserID), &a); e != nil {
 		return domain.Fail("SERVICE_UNAVAILABLE", "Identity projection unavailable")
 	}
 	if a.Status != "ACTIVE" || a.ActorType != p.ActorType || a.TokenVersion != p.TokenVersion {
@@ -72,6 +86,30 @@ func (s *Service) Detail(ctx context.Context, p domain.Principal, id string) (ou
 	e = s.store.Within(ctx, "", func(t ports.Tx) error {
 		if e := authorize(ctx, t, p, true); e != nil {
 			return e
+		}
+		if reader, ok := t.(ports.DetailReader); ok {
+			snapshot, err := reader.ReadDetail(ctx, domain.ID(id))
+			if err != nil {
+				return err
+			}
+			if p.ActorType == "DOCTOR" {
+				verifier, ok := t.(ports.VisitGrantVerifier)
+				if !ok {
+					return domain.Fail("SERVICE_UNAVAILABLE", "Current doctor-visit grant projection unavailable")
+				}
+				if err = verifier.VerifyVisitGrant(ctx, snapshot.Order.VisitID, snapshot.Order.PatientID, domain.ID(p.UserID), false, s.now()); err != nil {
+					return err
+				}
+				published := []domain.Result{}
+				for _, result := range snapshot.Results {
+					if result.State == "PUBLISHED" {
+						published = append(published, result)
+					}
+				}
+				snapshot.Results = published
+			}
+			out = snapshot
+			return nil
 		}
 		o, e := orders(ctx, t, id)
 		if e != nil {

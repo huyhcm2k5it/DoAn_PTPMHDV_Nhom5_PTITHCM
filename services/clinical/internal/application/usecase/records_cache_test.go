@@ -41,6 +41,7 @@ func (s recordsFixtureStore) Within(ctx context.Context, _ string, fn func(ports
 type recordsMemoryCache struct {
 	data  map[string][]byte
 	gets  int
+	sets  int
 	fail  bool
 	onGet func()
 }
@@ -57,6 +58,7 @@ func (c *recordsMemoryCache) Get(_ context.Context, key string) ([]byte, bool, e
 	return raw, ok, nil
 }
 func (c *recordsMemoryCache) Set(_ context.Context, key string, raw []byte, _ time.Duration) error {
+	c.sets++
 	if c.fail {
 		return errors.New("Redis unavailable")
 	}
@@ -98,9 +100,13 @@ func TestRecordsCacheChecksAccessVersionAndFailureFallback(t *testing.T) {
 	if f.reads != 2 {
 		t.Fatal("new database version reused old page")
 	}
+	sets := cache.sets
 	cache.fail = true
 	if _, err := app.Records(ctx, principal, patient, 1, 10); err != nil || f.reads != 3 {
 		t.Fatal("Redis failure broke authoritative read", err)
+	}
+	if cache.sets != sets {
+		t.Fatal("retried failed cache through Set")
 	}
 	cache.fail = false
 	for k := range cache.data {
@@ -112,5 +118,56 @@ func TestRecordsCacheChecksAccessVersionAndFailureFallback(t *testing.T) {
 	cache.onGet = func() { now = now.Add(time.Minute) }
 	if _, err := app.Records(ctx, principal, patient, 1, 10); domain.Code(err) != "AUTHZ_LEASE_EXPIRED" {
 		t.Fatal("cache bypassed lease expiry", err)
+	}
+}
+
+type batchedRecordsFixture struct {
+	*recordsCacheFixture
+	missing bool
+}
+
+func (f *batchedRecordsFixture) RecordsAccess(context.Context, string, string) (domain.Access, *domain.PatientAccess, error) {
+	if f.missing {
+		return f.access, nil, nil
+	}
+	return f.access, &domain.PatientAccess{PatientID: f.patient, OwnerUserID: f.owner, Active: true}, nil
+}
+func (f *batchedRecordsFixture) Access(context.Context, string) (domain.Access, error) {
+	panic("sequential access read")
+}
+func (f *batchedRecordsFixture) PatientAccess(context.Context, string) (domain.PatientAccess, error) {
+	panic("sequential patient read")
+}
+
+type batchedRecordsStore struct{ tx *batchedRecordsFixture }
+
+func (s batchedRecordsStore) Within(ctx context.Context, _ string, fn func(ports.ClinicalTx) error) error {
+	return fn(s.tx)
+}
+func TestBatchedRecordsAccessPreservesDenialAndMissingProjection(t *testing.T) {
+	now := time.Now()
+	owner, patient := domain.NewID(), domain.NewID()
+	f := &batchedRecordsFixture{recordsCacheFixture: &recordsCacheFixture{owner: owner, patient: patient, access: domain.Access{UserID: owner, ActorType: "PATIENT", Status: "ACTIVE", TokenVersion: 1}, records: domain.MedicalRecords{Items: []domain.MedicalRecord{}}}}
+	app := New(batchedRecordsStore{f}, func() time.Time { return now })
+	p := domain.Principal{UserID: owner, ActorType: "PATIENT", TokenVersion: 1, LeaseAction: "CL-011", LeaseExpiresAt: now.Add(time.Minute)}
+	if _, err := app.Records(context.Background(), p, patient, 1, 10); err != nil {
+		t.Fatal(err)
+	}
+	f.access.TokenVersion = 2
+	if _, err := app.Records(context.Background(), p, patient, 1, 10); domain.Code(err) != "FORBIDDEN" {
+		t.Fatal("revoked token accepted", err)
+	}
+	f.missing = true
+	if _, err := app.Records(context.Background(), p, patient, 1, 10); domain.Code(err) != "FORBIDDEN" {
+		t.Fatal("authorization precedence changed", err)
+	}
+	f.access.TokenVersion = 1
+	if _, err := app.Records(context.Background(), p, patient, 1, 10); domain.Code(err) != "SERVICE_UNAVAILABLE" {
+		t.Fatal("missing patient accepted", err)
+	}
+	f.missing = false
+	f.owner = domain.NewID()
+	if _, err := app.Records(context.Background(), p, patient, 1, 10); domain.Code(err) != "NOT_FOUND" {
+		t.Fatal("other owner accepted", err)
 	}
 }

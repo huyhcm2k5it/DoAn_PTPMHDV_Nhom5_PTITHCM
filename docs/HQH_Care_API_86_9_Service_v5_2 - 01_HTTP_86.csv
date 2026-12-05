@@ -1,5 +1,5 @@
 ,,,,,,,,,,,,,,,
-87 HTTP operations · 84 Gateway + 3 adapter nội bộ · CA-007 bổ sung 25/11/2026,,,,,,,,,,,,,,,
+88 HTTP operations · 85 Gateway + 3 adapter nội bộ · CA-008 bổ sung 01/12/2026,,,,,,,,,,,,,,,
 HQH Care · hợp đồng API v5.2 đã rà soát · 17/10/2026 · chưa biểu thị trạng thái đã code,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,
 API ID,Service,Người làm,Method,Route,Ý định HTTP,Xác thực,Actor / capability,Số tham số,Success,Dữ liệu trả về,HTTP lỗi,Poll khi 202,Gateway,Mô tả nghiệp vụ,Lý do POST nghiệp vụ
@@ -90,3 +90,4 @@ NO-002,Notification,Hưng,PATCH,/api/v1/notifications/{notificationId}/read,PART
 CA-005,Catalog,Huy,GET,/api/v1/catalog/medicines,READ,Bearer user,DOCTOR/STAFF[PHARMACY]/STAFF[ADMIN],2,200,data: MedicineCatalogItem[],"400, 401, 403, 503",,Có,Trả thuốc khả dụng từ Catalog cho màn kê toa; mã và tên danh mục không thay thế snapshot đã lưu trong toa FINAL.,
 CA-006,Catalog,Huy,GET,/api/v1/catalog/lab-tests,READ,Bearer user,DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]/STAFF[ADMIN],2,200,data: LabTestCatalogItem[],"400, 401, 403, 503",,Có,"Trả xét nghiệm có thể chỉ định cùng revision, đơn vị/khoảng tham chiếu và giá phiên bản để Clinical chụp snapshot.",
 CA-007,Catalog,Huy,GET,/api/v1/prices,READ,Bearer user,STAFF[ADMIN],4,200,"items: PriceVersion[], total: integer","400, 401, 403, 503",,Có,"Đọc lịch sử giá theo itemType/itemId, gồm quá khứ/hiện tại/tương lai; phân trang; kiểm quyền hiện tại. Không sửa giá cũ.",Mở rộng đọc phục vụ 12.01/12.06; giữ tên file API86 để tương thích đường dẫn cũ.
+CA-008,Catalog,Huy,GET,/api/v1/catalog/me,READ,Bearer user,DOCTOR,1,200,data: Doctor | null,"401, 403, 503",,Có,"Đọc hồ sơ bác sĩ ACTIVE của JWT.sub; kiểm projection quyền hiện tại. Không nhận userId từ request, không trả identity_user_id; null nếu chưa có mapping. Header hiển thị displayName.",

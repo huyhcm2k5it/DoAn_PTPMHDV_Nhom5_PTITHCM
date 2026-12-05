@@ -4,7 +4,9 @@ import { itemTypeLabels } from './types';
 import { errorMessage } from './api';
 
 function dateLabel(value?: string | null) {
-  return value ? new Date(value).toLocaleString('vi-VN') : 'Không giới hạn';
+  return value
+    ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    : 'Không giới hạn';
 }
 
 export function PriceHistory({
@@ -19,6 +21,11 @@ export function PriceHistory({
   const [type, setType] = useState<ItemType | ''>('');
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [state, setState] = useState<{
     loading: boolean;
     items: PriceVersion[];
@@ -94,54 +101,72 @@ export function PriceHistory({
                 <th>Loại</th>
                 <th>Phiên bản</th>
                 <th>Giá VND</th>
+                <th>Hiệu lực</th>
                 <th>Từ</th>
                 <th>Đến</th>
                 {onReplace && <th>Thao tác</th>}
               </tr>
             </thead>
             <tbody>
-              {state.items.map((item) => (
-                <tr key={item.priceVersionId}>
-                  <td>
-                    <strong>{item.itemCode}</strong>
-                    <br />
-                    {item.itemName}
-                  </td>
-                  <td>{itemTypeLabels[item.itemType]}</td>
-                  <td>v{item.revision}</td>
-                  <td>
-                    {Number.isSafeInteger(item.amountVnd)
-                      ? item.amountVnd.toLocaleString('vi-VN')
-                      : 'Giá vượt giới hạn hiển thị'}
-                  </td>
-                  <td>{dateLabel(item.effectiveFrom)}</td>
-                  <td>
-                    {dateLabel(item.withdrawnAt ?? item.effectiveTo)}
-                    {item.withdrawnAt && (
-                      <small>
-                        Đổi sang phiên bản mới. Kết thúc ban đầu:{' '}
-                        {dateLabel(item.effectiveTo)}.
-                      </small>
-                    )}
-                  </td>
-                  {onReplace && (
+              {state.items.map((item) => {
+                const end = item.withdrawnAt ?? item.effectiveTo;
+                const status =
+                  end && Date.parse(end) <= now
+                    ? 'expired'
+                    : Date.parse(item.effectiveFrom) > now
+                      ? 'scheduled'
+                      : 'active';
+                return (
+                  <tr key={item.priceVersionId}>
                     <td>
-                      <button
-                        type="button"
-                        disabled={
-                          !!item.withdrawnAt ||
-                          (!!item.effectiveTo &&
-                            Date.parse(item.effectiveTo) <=
-                              Date.now() + 5 * 60000)
-                        }
-                        onClick={() => onReplace(item)}
-                      >
-                        Đổi giá từ ngày…
-                      </button>
+                      <strong>{item.itemCode}</strong>
+                      <br />
+                      {item.itemName}
                     </td>
-                  )}
-                </tr>
-              ))}
+                    <td>{itemTypeLabels[item.itemType]}</td>
+                    <td>v{item.revision}</td>
+                    <td>
+                      {Number.isSafeInteger(item.amountVnd)
+                        ? item.amountVnd.toLocaleString('vi-VN')
+                        : 'Giá vượt giới hạn hiển thị'}
+                    </td>
+                    <td>
+                      <span className={'catalog-price-status ' + status}>
+                        {status === 'expired'
+                          ? 'Hết hiệu lực'
+                          : status === 'scheduled'
+                            ? 'Sắp áp dụng'
+                            : 'Đang áp dụng'}
+                      </span>
+                    </td>
+                    <td>{dateLabel(item.effectiveFrom)}</td>
+                    <td>
+                      {dateLabel(item.withdrawnAt ?? item.effectiveTo)}
+                      {item.withdrawnAt && (
+                        <small>
+                          Đổi sang phiên bản mới. Kết thúc ban đầu:{' '}
+                          {dateLabel(item.effectiveTo)}.
+                        </small>
+                      )}
+                    </td>
+                    {onReplace && (
+                      <td>
+                        <button
+                          type="button"
+                          disabled={
+                            !!item.withdrawnAt ||
+                            (!!item.effectiveTo &&
+                              Date.parse(item.effectiveTo) <= now + 5 * 60000)
+                          }
+                          onClick={() => onReplace(item)}
+                        >
+                          Đổi giá từ ngày…
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

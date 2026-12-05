@@ -27,7 +27,7 @@ func publishVisitGrant(ctx context.Context, tx ports.ClinicalTx, v domain.Visit,
 	}
 	return writer.PublishVisitGrant(ctx, v, now, meta)
 }
-func authorize(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, actors ...string) error {
+func validateActor(p domain.Principal, actors ...string) error {
 	if !domain.ValidID(p.UserID) {
 		return domain.Fail("UNAUTHENTICATED", "Authentication required")
 	}
@@ -40,10 +40,19 @@ func authorize(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, act
 	if !allowed {
 		return domain.Fail("FORBIDDEN", "Actor is not permitted")
 	}
+	return nil
+}
+func authorize(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, actors ...string) error {
+	if err := validateActor(p, actors...); err != nil {
+		return err
+	}
 	access, err := tx.Access(ctx, domain.ID(p.UserID))
 	if err != nil {
 		return err
 	}
+	return validateAccess(p, access)
+}
+func validateAccess(p domain.Principal, access domain.Access) error {
 	if access.ActorType != p.ActorType || access.Status != "ACTIVE" || access.TokenVersion != p.TokenVersion {
 		return domain.Fail("FORBIDDEN", "Account or token is no longer authorized")
 	}
@@ -147,7 +156,15 @@ func (s *Service) Detail(ctx context.Context, p domain.Principal, id string) (re
 		if e := authorize(ctx, tx, p, "DOCTOR", "PATIENT"); e != nil {
 			return e
 		}
-		visit, e := tx.Visit(ctx, domain.ID(id))
+		var visit domain.Visit
+		var e error
+		if reader, ok := tx.(interface {
+			VisitForRead(context.Context, string) (domain.Visit, error)
+		}); ok {
+			visit, e = reader.VisitForRead(ctx, domain.ID(id))
+		} else {
+			visit, e = tx.Visit(ctx, domain.ID(id))
+		}
 		if e != nil {
 			return e
 		}
@@ -170,6 +187,32 @@ func (s *Service) Detail(ctx context.Context, p domain.Principal, id string) (re
 			if !access.Active || access.OwnerUserID != domain.ID(p.UserID) {
 				return domain.Fail("NOT_FOUND", "Visit not found")
 			}
+		}
+		if reader, ok := tx.(interface {
+			VisitContents(context.Context, domain.Visit) (domain.VisitDetail, error)
+		}); ok {
+			result, e = reader.VisitContents(ctx, visit)
+			if e != nil {
+				return e
+			}
+			if p.ActorType == "PATIENT" && len(result.Notes) > 1 {
+				result.Notes = result.Notes[len(result.Notes)-1:]
+			}
+			visible := []any{}
+			for _, value := range result.Prescriptions {
+				rx, valid := value.(domain.Prescription)
+				if !valid {
+					return domain.Fail("SERVICE_UNAVAILABLE", "Invalid prescription read model")
+				}
+				if (p.ActorType == "DOCTOR" && rx.State != "DELETED") || (p.ActorType == "PATIENT" && rx.State == "FINAL") {
+					visible = append(visible, rx)
+				}
+			}
+			result.Prescriptions = visible
+			if p.ActorType == "PATIENT" {
+				result.LabRequests = []any{}
+			}
+			return nil
 		}
 		notes, e := tx.Notes(ctx, visit.ID)
 		if e != nil {

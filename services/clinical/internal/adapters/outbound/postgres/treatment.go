@@ -89,11 +89,33 @@ func (t clinicalTx) Prescriptions(ctx context.Context, id string) (out []domain.
 	if e != nil {
 		return
 	}
-	for i := range out {
-		if out[i].Lines, e = t.prescriptionItems(ctx, out[i].ID); e != nil {
-			return
-		}
+	if len(out) == 0 {
+		return
 	}
+	ids := make([]string, len(out))
+	positions := make(map[string]int, len(out))
+	for i := range out {
+		ids[i] = out[i].ID
+		positions[out[i].ID] = i
+		out[i].Lines = []domain.PrescriptionLine{}
+	}
+	// Read all revisions' lines together; remote DB latency must not grow with
+	// the number of prescriptions on a visit.
+	lines, e := t.tx.Query(ctx, `SELECT prescription_id::text,id::text,medicine_id::text,medicine_code_snapshot,name_snapshot,dose_text,quantity,instruction FROM prescription_items WHERE prescription_id=ANY($1::uuid[]) ORDER BY prescription_id,position,id`, ids)
+	if e != nil {
+		return out, e
+	}
+	defer lines.Close()
+	for lines.Next() {
+		var prescription string
+		var line domain.PrescriptionLine
+		if e = lines.Scan(&prescription, &line.ID, &line.MedicineID, &line.MedicineCode, &line.NameSnapshot, &line.DoseText, &line.Quantity, &line.Instruction); e != nil {
+			return out, e
+		}
+		i := positions[prescription]
+		out[i].Lines = append(out[i].Lines, line)
+	}
+	e = lines.Err()
 	return
 }
 

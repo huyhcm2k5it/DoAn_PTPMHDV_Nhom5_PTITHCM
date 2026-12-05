@@ -8,15 +8,20 @@ import './account.css';
 export function AccountMenu({
   session,
   roleCaption,
+  displayName,
 }: {
   session?: WebSession;
   roleCaption: string;
+  displayName?: string;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const profile = (
     <span className="header-user-profile">
       <span className="header-user-name">
-        {session ? `Người dùng #${session.userId.slice(-6)}` : 'Chưa đăng nhập'}
+        {displayName ??
+          (session
+            ? `Người dùng #${session.userId.slice(-6)}`
+            : 'Chưa đăng nhập')}
       </span>
       <span className="header-user-role">{roleCaption}</span>
     </span>

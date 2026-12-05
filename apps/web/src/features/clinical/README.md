@@ -56,16 +56,34 @@ Menu bệnh nhân phân biệt Đơn thuốc (`/patient/medical-records`) và Tr
 
 Khi bệnh án đã SIGNED, nội dung khám hiển thị dạng văn bản chỉ đọc và nút tiếp tục chuyển thành Xem chỉ định và toa thuốc. Khi toa đã FINAL, màn điều trị hiển thị bản toa để đọc/in, ẩn các ô nhập và nút ký lại. Chỉ định LAB đã gửi vẫn được hiển thị; các thao tác tạo chỉ định mới được ẩn trên lượt đã ký. Trạng thái cấp phát được đọc từ Pharmacy, không suy ra từ thông báo ký toa thành công.
 
+Ở lượt đã ký, tab Lịch sử khám giải thích quyền đọc hồ sơ trong lượt đang điều trị và dẫn về bệnh án hoặc toa của lượt đang xem. Tab này không gọi CL-011 từ ngữ cảnh lượt đã kết thúc. Trong lượt chưa ký, lịch sử vẫn đọc CL-011 qua lease và quyền hiện tại do backend kiểm tra.
+
 Chạy `npm ci`, `npm run typecheck`, `npm test`, `npm run build` trong `apps/web`. Kiểm thử Huy tại `tests/huy-workspaces.test.tsx`, `tests/huy-clinical-regression.test.tsx` và `tests/huy-treatment-regression.test.tsx`. Các màn và bài kiểm tra dùng chung React và dependencies của web.
 
 Fixture chỉ dành cho kiểm thử. Nghiệm thu online cần tài khoản thật, grant/projection, migration và dữ liệu nhóm. Build và fixture UI không chứng minh RabbitMQ/DB online đã thông suốt.
 
 ## Điều hướng và lượt khám đang chọn
 
-`ClinicalRoute` đồng bộ chuyển Bàn khám/Chỉ định với router; `visitId` được giữ trên URL khi đã chọn lượt. Menu bên trái, vị trí ở thanh trên và tiêu đề trang phải cùng màn. Khi mở Chỉ định mà chưa chọn lượt, giao diện hiển thị hướng dẫn và nút về Bàn khám; không tự chọn người bệnh hoặc tạo lượt mới. Danh sách bên trái là lượt đã được phân công, không phải danh sách vé chờ do Appointment quản lý.
+`ClinicalRoute` đồng bộ chuyển Bàn khám/Chỉ định với router; `visitId` được giữ trên URL khi đã chọn lượt. Menu bên trái, vị trí ở thanh trên và tiêu đề trang phải cùng màn. Khi mở Chỉ định mà chưa chọn lượt, giao diện hiển thị hướng dẫn và nút về Bàn khám; không tự chọn người bệnh hoặc tạo lượt mới. Tab Chờ nhận hiển thị vé FIRST/RETURN từ Appointment đã đồng bộ vào Clinical. Tab Đã nhận hiển thị các lượt khám được phân công cho bác sĩ. Nhận vé RETURN tiếp tục lượt khám cũ qua cơ chế claim của Appointment.
 
 Đổi lượt trong cùng màn giữ bộ lọc và phân trang, chỉ tải chi tiết lượt mới; không dựng lại toàn bộ worklist. Back/forward đồng bộ lựa chọn theo `visitId` trên URL. Khi chỉ xem toa FINAL của lượt SIGNED, dùng snapshot thuốc trên toa, không gọi thêm danh mục thuốc/xét nghiệm phục vụ chỉnh sửa.
+
+Lưu/xóa/ký toa chỉ cập nhật chi tiết lượt; không tải lại hàng chờ vì các thao tác này không đổi trạng thái lượt khám. Gửi LAB hoặc ký kết luận vẫn cập nhật cả hàng chờ. Lịch sử khám lấy trang, tổng số và các nội dung đã ký trong cùng một câu SQL; kiểm tra chủ hồ sơ/quyền bác sĩ và lease vẫn chạy trước khi đọc hoặc dùng cache.
+
+Mỗi nút ký có hướng dẫn gắn bằng `aria-describedby`: chẩn đoán chưa lưu, LAB chưa kết thúc, chưa nhận lượt quay lại, toa chưa lưu, kết luận chưa ký hoặc yêu cầu chưa được xác nhận. Luồng có thuốc: soạn thuốc/liều/số lượng → lưu toa nháp → ký kết luận → ký toa. Không mở khóa ký khi còn thiếu điều kiện backend.
 
 ## Dữ liệu và điều hướng 25/11/2026
 
 Clinical/Diagnostic chỉ hiển thị thông tin API cung cấp. Không tự điền dị ứng/sinh hiệu hay tên bác sĩ mẫu. Chọn SELF/OTHER giữ trên URL, hồ sơ không thuộc danh sách owner không tự đổi sang người khác. Parent AppointmentRecords của Quân cung cấp view theo lịch; các trang riêng đọc tất cả dữ liệu đã ký/công bố theo hồ sơ. Migration Clinical không còn cờ seed-demo; importer chỉ nhận export có căn cứ từ owner.
+
+## Tải thông tin người bệnh và nhận khám lại
+
+Hồ sơ đang chọn được tải trước các dòng còn lại, tối đa ba yêu cầu Patient cùng lúc. Các ID còn trong danh sách giữ nguyên yêu cầu đang chạy khi đổi thứ tự hoặc bổ sung dòng. Phản hồi sai ID hoặc đã hủy không được hiển thị. Thông tin đã đọc được dùng lại trong component của cùng tài khoản, tối đa 100 hồ sơ; khi lên lịch tải tiếp sẽ loại bản nhớ quá 60 giây. Nút làm mới xóa phần nhớ này và đọc lại quyền/dữ liệu từ API. Đổi tài khoản hủy các yêu cầu cũ và tạo lại workspace. Danh sách hiện dùng API Patient riêng từng ID; API lấy thông tin theo lô cần thống nhất thêm với owner Patient.
+
+Theo dõi nhận lượt và LAB chạy tuần tự, tạm dừng khi tab ẩn và đọc lại khi tab hiện. Chỉ định đang tạo (PENDING) được kiểm tra sau mỗi 2 giây; khi đã tạo và chờ xử lý (CREATED), nhịp đọc là 5 giây sau khi request trước hoàn tất. Lỗi tạm thời làm giãn nhịp tối đa 30 giây; lỗi quyền/kết thúc nghiệp vụ dừng theo dõi tương ứng. Nội dung bệnh án đang nhập tiếp tục được giữ khi nhận trạng thái LAB mới. Chuyển tab Chờ nhận/Đã nhận dùng hai danh sách của cùng phản hồi worklist; đổi bộ lọc, trang hoặc làm mới mới yêu cầu worklist tiếp.
+
+Danh mục thuốc và xét nghiệm tải độc lập, mỗi phần dùng được ngay khi API tương ứng hoàn tất. Khi kết luận đã ký, chỉ dùng snapshot toa và kết quả đã có, không gọi danh mục phục vụ chỉnh sửa. Hàng chờ có vùng cuộn riêng; biểu mẫu khám chia hai cột khi web đủ rộng, giữ thứ tự đọc và một cột khi hẹp. Trong shell bác sĩ đã có menu Bàn khám/Chỉ định, công tắc điều hướng trùng trong nội dung được ẩn; feature dùng độc lập vẫn có công tắc riêng. Các thay đổi giao diện không thêm dữ liệu giả hoặc đổi điều kiện ký.
+
+Sau LAB công bố hoặc hủy, lượt có thể ở RETURN_READY/WAITING_RETURN. Bác sĩ chọn vé RETURN trong Chờ nhận rồi nhận khám để tiếp tục đúng visitId cũ. Khi chưa nhận lại, API chặn chỉ định tiếp bằng VISIT_NOT_ACTIVE. Hủy LAB đã thu tiền trả PENDING_SYNC, sau đó Billing tạo yêu cầu hoàn REQUESTED. Thu ngân thực hiện hoàn mô phỏng tại BI-008, Diagnostic nhận kết quả SUCCEEDED/FAILED qua sự kiện Billing.
+
+Tên người bệnh trên màn điều trị bắt đầu tải cùng chi tiết lượt khám khi worklist đã có patientId, tránh chờ tuần tự hai API. Loading dùng vùng skeleton có `role=status`/`aria-busy`, giữ nhãn trạng thái bằng chữ và tôn trọng reduced motion. Các bảng, nút và thông tin người bệnh dùng cùng hệ màu; không thêm ảnh hồ sơ giả hoặc sinh hiệu khi API chưa cung cấp.

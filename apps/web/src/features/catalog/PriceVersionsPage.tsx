@@ -70,29 +70,34 @@ export function PriceVersionsPage({
       </section>
     );
   return (
-    <section className="umc-catalog" aria-labelledby="price-page-title">
-      <header>
-        <p className="catalog-eyebrow">QUẢN TRỊ · CATALOG</p>
-        <h1 id="price-page-title">Phiên bản giá</h1>
-        <p>
-          Tạo giá cho danh mục đã có. Mỗi phiên bản giữ nguyên lịch sử và khoảng
-          hiệu lực.
-        </p>
+    <section
+      className="umc-catalog catalog-prices-page"
+      aria-labelledby="price-page-title"
+    >
+      <header className="catalog-price-heading">
+        <div>
+          <p className="catalog-eyebrow">QUẢN LÝ GIÁ</p>
+          <h1 id="price-page-title">Phiên bản giá</h1>
+          <p>
+            Quản lý giá khám, xét nghiệm và thuốc theo từng khoảng hiệu lực.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setReplacement(undefined);
+            setShowForm((value) => (replacement ? true : !value));
+          }}
+          aria-expanded={showForm}
+        >
+          {replacement
+            ? 'Tạo phiên bản giá khác'
+            : showForm
+              ? 'Đóng biểu mẫu'
+              : 'Tạo phiên bản giá'}
+        </button>
       </header>
-      <button
-        type="button"
-        onClick={() => {
-          setReplacement(undefined);
-          setShowForm((value) => (replacement ? true : !value));
-        }}
-        aria-expanded={showForm}
-      >
-        {replacement
-          ? 'Tạo phiên bản giá khác'
-          : showForm
-            ? 'Đóng biểu mẫu'
-            : 'Tạo phiên bản giá'}
-      </button>
+
       {showForm &&
         (replacement ? (
           <PriceForm

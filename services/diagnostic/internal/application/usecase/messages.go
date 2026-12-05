@@ -209,6 +209,9 @@ func (s *Service) project(ctx context.Context, t ports.Tx, m domain.Envelope) er
 				}
 				return domain.Fail("CATALOG_STREAM_GAP", "Checkpoint is ahead of applied Catalog events")
 			}
+			if p.StreamSequence == prior.Sequence && m.OccurredAt.After(s.now().Add(time.Second)) {
+				return domain.Fail("SERVICE_UNAVAILABLE", "Catalog checkpoint is ahead of the consumer clock")
+			}
 			if p.StreamSequence == prior.Sequence && m.OccurredAt.After(prior.At) {
 				return t.Put(ctx, "catalog", "checkpoint", map[string]any{"sequence": prior.Sequence, "at": m.OccurredAt})
 			}

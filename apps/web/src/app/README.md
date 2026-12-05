@@ -22,3 +22,5 @@ header/menu ngang. Cả bốn route kiểm STAFF[ADMIN] trước khi tải dữ 
 được giữ trong query `date` để refresh/deep link và chuyển màn cùng kỳ.
 
 Owner feature gửi component, kiểu props, API adapter, capability, callback/route và tiêu chí kiểm tra cho Quân. Chưa có adapter/server phải thể hiện lỗi kết nối hoặc phần chờ hoàn thiện, không tự dùng fixture và phiên giả.
+
+Header bác sĩ đọc CA-008 `GET /api/v1/catalog/me` qua transport chung. Catalog lấy hồ sơ ACTIVE bằng `sub` JWT và kiểm projection quyền hiện tại; không trả identity_user_id. Tên chỉ giữ trong bộ nhớ, hủy request khi đổi tài khoản; nếu thiếu mapping hoặc lỗi API thì hiện “Bác sĩ”, không gán tên giả.

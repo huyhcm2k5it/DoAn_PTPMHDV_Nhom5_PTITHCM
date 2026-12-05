@@ -35,7 +35,19 @@ func (s *Stream) Tick(ctx context.Context, now time.Time, publish func(context.C
 		s.bootstrapped = true
 	}
 	if !now.Before(s.nextCheckpoint) {
-		if err := s.store.EnsureCheckpoint(ctx, now); err != nil {
+		checkpointAt := now
+		// Persist the source database clock when available. Worker hosts can
+		// drift after suspend/resume while the stream watermark stays valid.
+		if clock, ok := s.store.(interface {
+			CheckpointTime(context.Context) (time.Time, error)
+		}); ok {
+			var err error
+			checkpointAt, err = clock.CheckpointTime(ctx)
+			if err != nil {
+				return err
+			}
+		}
+		if err := s.store.EnsureCheckpoint(ctx, checkpointAt); err != nil {
 			return err
 		}
 		s.nextCheckpoint = now.Add(10 * time.Second)

@@ -512,6 +512,9 @@
 :is(.patient-shell, .staff-shell) .sidebar-nav {
   padding-right: 120px;
 }
+.staff-shell .sidebar-nav {
+  flex-wrap: wrap;
+}
 .quan-workflow .status-pill {
   display: inline-flex;
   align-items: center;

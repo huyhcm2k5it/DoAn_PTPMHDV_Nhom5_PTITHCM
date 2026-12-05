@@ -10,6 +10,7 @@ import {
 import { ClinicalRoute } from '../src/features/clinical/ClinicalRoute';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -499,6 +500,78 @@ it('requires confirmation and separates visit signing from prescription signing'
   expect(api.finalizePrescription).not.toHaveBeenCalled();
 });
 
+it('finds an order by the shortened XN code displayed in its row', async () => {
+  const item = {
+    ...order,
+    id: '12345678-1234-4321-9876-123456789abc',
+    state: 'PENDING_PAYMENT' as const,
+    chargeState: 'CREATED' as const,
+  };
+  const api = lab();
+  vi.mocked(api.list).mockResolvedValue({ items: [item], total: 1 });
+  vi.mocked(api.detail).mockResolvedValue({
+    order: item,
+    specimens: [],
+    results: [],
+  });
+  render(
+    <DiagnosticFeature
+      api={api}
+      session={{
+        userId: 'lab',
+        actorType: 'STAFF',
+        capabilities: ['LAB_TECH'],
+      }}
+    />,
+  );
+  const row = await screen.findByRole('button', {
+    name: 'Mở order ' + item.id,
+  });
+  const displayed = within(row).getByText(/^XN-/).textContent!;
+  fireEvent.change(
+    screen.getByPlaceholderText('Tìm tên / mã chỉ định trong trang…'),
+    {
+      target: { value: '  ' + displayed.toLowerCase() + '  ' },
+    },
+  );
+  expect(
+    screen.getByRole('button', { name: 'Mở order ' + item.id }),
+  ).toBeTruthy();
+});
+
+it('explains history access on a signed visit and keeps its own notes accessible', async () => {
+  const records = vi.fn();
+  const api = {
+    worklist: vi.fn().mockResolvedValue({
+      items: [{ ...detail.visit, state: 'SIGNED' }],
+      total: 1,
+      startRequest: null,
+    }),
+    detail: vi.fn().mockResolvedValue({
+      ...detail,
+      visit: { ...detail.visit, state: 'SIGNED' },
+    }),
+    medicalRecords: records,
+  } as unknown as ClinicalApi;
+  render(
+    <ClinicalFeature
+      api={api}
+      session={{ userId: 'doctor', actorType: 'DOCTOR' }}
+      initialVisitId="visit"
+    />,
+  );
+  fireEvent.click(await screen.findByRole('tab', { name: 'Lịch sử khám' }));
+  expect(await screen.findByText(/Lượt này đã ký kết luận/)).toBeTruthy();
+  expect(records).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Xem bệnh án lượt này' }));
+  expect(
+    screen
+      .getByRole('tab', { name: 'Khám lâm sàng' })
+      .getAttribute('aria-selected'),
+  ).toBe('true');
+  expect(screen.getByText('Viêm họng')).toBeTruthy();
+});
+
 const order: DiagnosticOrder = {
   id: 'order',
   visitId: 'visit',
@@ -771,7 +844,7 @@ it('keeps the doctor route and workspace in sync when returning from an empty tr
   expect(api.start).not.toHaveBeenCalled();
 });
 
-it('preserves worklist filters and avoids refetching the list when selecting a visit or using browser back', async () => {
+it('preserves worklist filters through visit selection, browser back and the real sidebar between sibling routes', async () => {
   const firstId = '00000000-0000-4000-8000-000000000101';
   const secondId = '00000000-0000-4000-8000-000000000102';
   const visits = [firstId, secondId].map((id) => ({
@@ -829,6 +902,17 @@ it('preserves worklist filters and avoids refetching the list when selecting a v
               />
             }
           />
+          <Route
+            path="/doctor/treatment"
+            element={
+              <ClinicalRoute
+                api={api}
+                diagnosticApi={{} as DiagnosticApi}
+                session={{ userId: 'doctor', actorType: 'DOCTOR' }}
+                view="treatment"
+              />
+            }
+          />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -860,6 +944,19 @@ it('preserves worklist filters and avoids refetching the list when selecting a v
   expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
     'SIGNED',
   );
+  const detailReads = vi.mocked(api.detail).mock.calls.length;
+  fireEvent.click(screen.getByRole('link', { name: 'Chỉ định & kê đơn' }));
+  await screen.findByRole('heading', {
+    name: 'Chỉ định & kê đơn thuốc',
+    level: 1,
+  });
+  fireEvent.click(screen.getByRole('link', { name: 'Bàn khám bác sĩ' }));
+  await screen.findByLabelText('Trạng thái');
+  expect((screen.getByLabelText('Trạng thái') as HTMLSelectElement).value).toBe(
+    'SIGNED',
+  );
+  expect(api.worklist).toHaveBeenCalledTimes(2);
+  expect(api.detail).toHaveBeenCalledTimes(detailReads);
 });
 
 it('returns each actor to their own workspace instead of the patient portal', () => {
@@ -888,3 +985,86 @@ it('returns each actor to their own workspace instead of the patient portal', ()
     }),
   ).toBe('/staff/summary');
 });
+
+it('shows the signed-in doctor name and ignores late profiles after switching accounts', async () => {
+  let resolveOld!: (response: Response) => void;
+  const oldProfile = new Promise<Response>((resolve) => {
+    resolveOld = resolve;
+  });
+  let selfRequests = 0;
+  const transport = vi.fn(async (url: string) => {
+    if (url === '/api/v1/catalog/me') {
+      selfRequests++;
+      if (selfRequests === 1) return oldProfile;
+      return new Response(
+        JSON.stringify({ data: { displayName: 'Trần Ngọc Lan' } }),
+      );
+    }
+    return new Response(
+      JSON.stringify({ data: { items: [], total: 0, unread: 0 } }),
+    );
+  });
+  const layout = (userId: string) => (
+    <MemoryRouter>
+      <AppLayout
+        transport={transport}
+        session={{ userId, actorType: 'DOCTOR', capabilities: [] }}
+      />
+    </MemoryRouter>
+  );
+  const view = render(layout('old-doctor'));
+  view.rerender(layout('new-doctor'));
+  await screen.findByText('Trần Ngọc Lan');
+  await act(async () => {
+    resolveOld(
+      new Response(
+        JSON.stringify({ data: { displayName: 'Nguyễn Minh Đức' } }),
+      ),
+    );
+  });
+  await waitFor(() => expect(screen.queryByText('Nguyễn Minh Đức')).toBeNull());
+  expect(screen.getByText('Trần Ngọc Lan')).toBeTruthy();
+  const selfCalls = transport.mock.calls.filter(
+    ([url]) => url === '/api/v1/catalog/me',
+  );
+  expect(selfCalls).toHaveLength(2);
+});
+
+it.each([null, { displayName: '   ' }])(
+  'does not invent a doctor name when the profile is unavailable: %j',
+  async (profile) => {
+    const transport = vi.fn(
+      async (url: string) =>
+        new Response(
+          JSON.stringify({
+            data:
+              url === '/api/v1/catalog/me'
+                ? profile
+                : { items: [], total: 0, unread: 0 },
+          }),
+        ),
+    );
+    render(
+      <MemoryRouter>
+        <AppLayout
+          transport={transport}
+          session={{
+            userId: 'doctor-cb0e39',
+            actorType: 'DOCTOR',
+            capabilities: [],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(transport).toHaveBeenCalledWith(
+        '/api/v1/catalog/me',
+        expect.anything(),
+      ),
+    );
+    expect(document.querySelector('.header-user-name')?.textContent).toBe(
+      'Bác sĩ',
+    );
+    expect(screen.queryByText('Người dùng #cb0e39')).toBeNull();
+  },
+);

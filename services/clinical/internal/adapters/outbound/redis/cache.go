@@ -23,7 +23,7 @@ func New(rawURL string) (*Cache, error) {
 	options.ReadTimeout = timeout
 	options.WriteTimeout = timeout
 	options.PoolTimeout = timeout
-	options.MaxRetries = 0
+	options.MaxRetries = -1
 	options.ContextTimeoutEnabled = true
 	options.DisableIndentity = true
 	return &Cache{client.NewClient(options)}, nil

@@ -15,10 +15,7 @@ func (s *Service) Records(ctx context.Context, p domain.Principal, patientID str
 		return out, domain.Fail("AUTHZ_LEASE_EXPIRED", "Current CL-011 lease required")
 	}
 	err = s.store.Within(ctx, "", func(tx ports.ClinicalTx) error {
-		if e := authorize(ctx, tx, p, "PATIENT", "DOCTOR"); e != nil {
-			return e
-		}
-		access, e := tx.PatientAccess(ctx, domain.ID(patientID))
+		access, e := recordsAccess(ctx, tx, p, domain.ID(patientID))
 		if e != nil {
 			return e
 		}
@@ -57,4 +54,27 @@ func (s *Service) Records(ctx context.Context, p domain.Principal, patientID str
 		return domain.MedicalRecords{Items: []domain.MedicalRecord{}}, err
 	}
 	return
+}
+
+func recordsAccess(ctx context.Context, tx ports.ClinicalTx, p domain.Principal, patientID string) (domain.PatientAccess, error) {
+	if err := validateActor(p, "PATIENT", "DOCTOR"); err != nil {
+		return domain.PatientAccess{}, err
+	}
+	if reader, ok := tx.(ports.RecordsAccessReader); ok {
+		user, patient, err := reader.RecordsAccess(ctx, domain.ID(p.UserID), patientID)
+		if err != nil {
+			return domain.PatientAccess{}, err
+		}
+		if err = validateAccess(p, user); err != nil {
+			return domain.PatientAccess{}, err
+		}
+		if patient == nil {
+			return domain.PatientAccess{}, domain.Fail("SERVICE_UNAVAILABLE", "Patient access projection is missing")
+		}
+		return *patient, nil
+	}
+	if err := authorize(ctx, tx, p, "PATIENT", "DOCTOR"); err != nil {
+		return domain.PatientAccess{}, err
+	}
+	return tx.PatientAccess(ctx, patientID)
 }

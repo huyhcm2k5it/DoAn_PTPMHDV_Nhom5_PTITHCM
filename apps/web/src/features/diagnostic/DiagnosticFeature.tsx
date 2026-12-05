@@ -23,6 +23,7 @@ import {
   timeLabel,
 } from '../clinical/ClinicalUI';
 import { useMutation } from '../clinical/useMutation';
+import { pollWhileVisible } from '../clinical/polling';
 import { ResultEditor } from './ResultEditor';
 import './diagnostic.css';
 
@@ -57,8 +58,8 @@ export function DiagnosticFeature({
       <section className="diagnostic-feature huy-workspace">
         <header className="huy-page-heading">
           <div>
-            <p className="huy-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-            <h1>Không gian xét nghiệm</h1>
+            <p className="huy-eyebrow">XÉT NGHIỆM</p>
+            <h1>Phòng xét nghiệm</h1>
           </div>
         </header>
         <div className="huy-paper">
@@ -92,6 +93,7 @@ function Queue({
   patientApi?: PatientReader;
 }) {
   const [pending, setPending] = useState(false);
+  const [patientReload, setPatientReload] = useState(0);
   const [state, setState] = useState(''),
     [page, setPage] = useState(1),
     [reload, setReload] = useState(0),
@@ -102,9 +104,12 @@ function Queue({
   );
   const { patients } = usePatientSummaries(
     patientApi,
-    list.items.map((order) => order.patientId),
+    [
+      list.items.find((order) => order.id === selected)?.patientId ?? '',
+      ...list.items.map((order) => order.patientId),
+    ],
     suppliedPatients,
-    reload,
+    patientReload,
   );
   const [loading, setLoading] = useState(true),
     [error, setError] = useState<unknown>(),
@@ -138,12 +143,15 @@ function Queue({
     (
       order.id +
       ' ' +
+      'XN-' +
+      shortId(order.id) +
+      ' ' +
       order.patientId +
       ' ' +
       (patients?.[order.patientId]?.fullName ?? '')
     )
       .toLocaleLowerCase('vi-VN')
-      .includes(query.toLocaleLowerCase('vi-VN')),
+      .includes(query.trim().toLocaleLowerCase('vi-VN')),
   );
   const open = (id: string) => {
     if (id !== selected && dirty) setNext(id);
@@ -153,9 +161,9 @@ function Queue({
     <section className="diagnostic-feature huy-workspace">
       <header className="huy-page-heading">
         <div>
-          <p className="huy-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-          <h1>Không gian xét nghiệm</h1>
-          <p>Quản lý mẫu bệnh phẩm và công bố kết quả.</p>
+          <p className="huy-eyebrow">XÉT NGHIỆM</p>
+          <h1>Phòng xét nghiệm</h1>
+          <p>Tiếp nhận chỉ định, quản lý mẫu và duyệt kết quả xét nghiệm.</p>
         </div>
         <span className="huy-badge info">
           <FlaskConical size={16} aria-hidden="true" />
@@ -191,7 +199,10 @@ function Queue({
         <button
           className="huy-button secondary"
           type="button"
-          onClick={() => setReload((n) => n + 1)}
+          onClick={() => {
+            setPatientReload((n) => n + 1);
+            setReload((n) => n + 1);
+          }}
         >
           <RefreshCw size={16} aria-hidden="true" />
           Làm mới
@@ -381,6 +392,15 @@ function Order({
           setDetail(value);
           setError(undefined);
         }
+        return (
+          value.order.state !== 'PUBLISHED' &&
+          !(
+            value.order.state === 'CANCELLED' &&
+            ['SUCCEEDED', 'NOT_REQUIRED'].includes(
+              value.order.refundStatus ?? '',
+            )
+          )
+        );
       } catch (e) {
         if (active) {
           setError(e);
@@ -393,22 +413,22 @@ function Order({
             setLoading(false);
           }
         }
+        if (!active) return false;
+        throw e;
       } finally {
         if (active && !quiet) setLoading(false);
       }
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function poll() {
-      await load(true);
-      if (active) timer = setTimeout(poll, 5000);
-    }
-    void load().then(() => {
-      if (active) timer = setTimeout(poll, 5000);
-    });
+    let first = true;
+    const stop = pollWhileVisible(() => {
+      const quiet = !first;
+      first = false;
+      return load(quiet);
+    }, 5000);
     return () => {
       active = false;
+      stop();
       abort.abort();
-      if (timer) clearTimeout(timer);
     };
   }, [api, id, reload]);
   if (loading && !detail)

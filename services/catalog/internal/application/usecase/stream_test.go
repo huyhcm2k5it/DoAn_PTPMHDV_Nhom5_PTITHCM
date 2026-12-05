@@ -78,3 +78,27 @@ func TestTickYieldsAfterOneConfirmedDelivery(t *testing.T) {
 		t.Fatalf("one slow tick must not start an unbounded series of remote transactions: published=%d pending=%d", published, store.pending)
 	}
 }
+
+type databaseClockStream struct {
+	streamRecorder
+	databaseNow, checkpointAt time.Time
+}
+
+func (s *databaseClockStream) CheckpointTime(context.Context) (time.Time, error) {
+	return s.databaseNow, nil
+}
+func (s *databaseClockStream) EnsureCheckpoint(_ context.Context, at time.Time) error {
+	s.checkpointAt = at
+	return nil
+}
+func TestHeartbeatUsesDatabaseClockWhenWorkerClockIsAhead(t *testing.T) {
+	at := time.Now().UTC()
+	store := &databaseClockStream{databaseNow: at}
+	stream := NewStream(store)
+	if err := stream.Tick(context.Background(), at.Add(12*time.Second), func(context.Context, ports.Outgoing) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if !store.checkpointAt.Equal(at) {
+		t.Fatalf("heartbeat used drifting worker time: %v", store.checkpointAt)
+	}
+}

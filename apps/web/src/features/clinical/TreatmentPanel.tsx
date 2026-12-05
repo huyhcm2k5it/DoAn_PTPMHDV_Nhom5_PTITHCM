@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { FileCheck2, Plus, Search, Send, Trash2 } from 'lucide-react';
 import { errorMessage } from './api';
 import type {
@@ -9,6 +9,7 @@ import type {
   TreatmentCatalogTest,
   LabRequest,
   Prescription,
+  PatientSummary,
 } from './types';
 import type { DiagnosticApi } from '../diagnostic/types';
 import { useMutation } from './useMutation';
@@ -16,6 +17,7 @@ import { ConfirmDialog, Empty, Loading, Notice, shortId } from './ClinicalUI';
 import { CancelLabDialog } from '../diagnostic/CancelLabDialog';
 import { LeaveGuard } from './LeaveGuard';
 import { SignedPrescription } from './MedicalHistory';
+import { pollWhileVisible } from './polling';
 
 const labLabels: Record<string, string> = {
   PENDING: 'Đang tạo chỉ định',
@@ -32,7 +34,6 @@ function LabOrderProgress({ api, id }: { api: DiagnosticApi; id: string }) {
   const [state, setState] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
     async function load() {
       let done = false;
       try {
@@ -44,13 +45,14 @@ function LabOrderProgress({ api, id }: { api: DiagnosticApi; id: string }) {
         const status = (error as { status?: number })?.status;
         done = status === 401 || status === 403 || status === 404;
         if (!controller.signal.aborted) setState('');
+        if (!done && !controller.signal.aborted) throw error;
       }
-      if (!controller.signal.aborted && !done) timer = setTimeout(load, 15000);
+      return !controller.signal.aborted && !done;
     }
-    void load();
+    const stop = pollWhileVisible(load, 15000);
     return () => {
+      stop();
       controller.abort();
-      clearTimeout(timer);
     };
   }, [api, id]);
   const labels: Record<string, string> = {
@@ -71,18 +73,21 @@ export function TreatmentPanel({
   api,
   diagnosticApi,
   detail,
+  patient,
   onChanged,
   onDirty,
 }: {
   api: ClinicalTreatmentApi;
   diagnosticApi?: DiagnosticApi;
   detail: VisitDetail;
-  onChanged: () => void;
+  patient?: PatientSummary;
+  onChanged: (change?: 'prescription') => void;
   onDirty?: (dirty: boolean) => void;
 }) {
   const [medicines, setMedicines] = useState<TreatmentCatalogMedicine[]>([]);
   const [tests, setTests] = useState<TreatmentCatalogTest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [medicineLoading, setMedicineLoading] = useState(true);
+  const [labLoading, setLabLoading] = useState(true);
   const [catalogErrors, setCatalogErrors] = useState<string[]>([]);
   const [reload, setReload] = useState(0);
   const [medicineSearch, setMedicineSearch] = useState('');
@@ -113,6 +118,10 @@ export function TreatmentPanel({
     rxVersion: number;
   } | null>(null);
   const mutation = useMutation();
+  const signingHelpId = useId();
+  const prescriptionHelpId = useId();
+  const saveHelpId = useId();
+  const lineHelpId = useId();
   const [acknowledgedSigned, setAcknowledgedSigned] = useState(false);
   const unfinished =
     dirty || selectedTests.length > 0 || mutation.busy || mutation.uncertain;
@@ -146,44 +155,58 @@ export function TreatmentPanel({
     !dirty &&
     !!detail.notes.at(-1)?.diagnosis.trim() &&
     detail.visit.state === 'IN_PROGRESS';
+  const invalidLines = lines.some(
+    (line) =>
+      !line.doseText.trim() ||
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1 ||
+      line.quantity > 2147483647,
+  );
   useEffect(() => {
-    if (readOnly) {
-      setLoading(false);
+    if (signed) {
+      setMedicineLoading(false);
+      setLabLoading(false);
       setCatalogErrors([]);
       return;
     }
     const abort = new AbortController();
     let active = true;
-    setLoading(true);
+    setMedicineLoading(true);
+    setLabLoading(true);
+    setMedicines([]);
+    setTests([]);
     setCatalogErrors([]);
-    void Promise.allSettled([
-      api.medicines(abort.signal),
-      api.labTests(abort.signal),
-    ]).then(([medicineResult, testResult]) => {
-      if (!active) return;
-      const errors: string[] = [];
-      if (medicineResult.status === 'fulfilled') {
-        setMedicines(
-          medicineResult.value.filter((item) => item.status === 'ACTIVE'),
-        );
-      } else {
-        setMedicines([]);
-        errors.push('thuốc');
-      }
-      if (testResult.status === 'fulfilled') {
-        setTests(testResult.value.filter((item) => item.status === 'ACTIVE'));
-      } else {
-        setTests([]);
-        errors.push('xét nghiệm');
-      }
-      setCatalogErrors(errors);
-      setLoading(false);
-    });
+    // Each catalog becomes usable as soon as its own request completes.
+    // A slow LAB response must not block medicine selection or saving a draft.
+    void api.medicines(abort.signal).then(
+      (items) => {
+        if (!active) return;
+        setMedicines(items.filter((item) => item.status === 'ACTIVE'));
+        setMedicineLoading(false);
+      },
+      () => {
+        if (!active) return;
+        setCatalogErrors((current) => [...current, 'thuốc']);
+        setMedicineLoading(false);
+      },
+    );
+    void api.labTests(abort.signal).then(
+      (items) => {
+        if (!active) return;
+        setTests(items.filter((item) => item.status === 'ACTIVE'));
+        setLabLoading(false);
+      },
+      () => {
+        if (!active) return;
+        setCatalogErrors((current) => [...current, 'xét nghiệm']);
+        setLabLoading(false);
+      },
+    );
     return () => {
       active = false;
       abort.abort();
     };
-  }, [api, reload, readOnly]);
+  }, [api, reload, signed]);
   useEffect(() => {
     if (!dirty && rx) setLines(rx.lines.map((line) => ({ ...line })));
   }, [rx?.id, rx?.version, dirty]);
@@ -201,13 +224,15 @@ export function TreatmentPanel({
     setDirty(true);
   }
   function savePrescription() {
+    if (mutation.locked || medicineLoading || !lines.length || invalidLines)
+      return;
     const body = { lines: lines.map((line) => ({ ...line })) };
     const saved = (result: { prescription: Prescription }) => {
       setRxId(result.prescription.id);
       setAcknowledgedRx(result.prescription);
       setLines(result.prescription.lines);
       setDirty(false);
-      onChanged();
+      onChanged('prescription');
     };
     if (rx)
       mutation.perform(
@@ -279,7 +304,7 @@ export function TreatmentPanel({
         (result) => {
           setAcknowledgedRx(result.prescription);
           setDirty(false);
-          onChanged();
+          onChanged('prescription');
         },
         'Đã ký toa thuốc.',
       );
@@ -290,7 +315,7 @@ export function TreatmentPanel({
           setRxId('');
           setLines([]);
           setDirty(false);
-          onChanged();
+          onChanged('prescription');
         },
         'Đã xóa toa nháp.',
       );
@@ -318,6 +343,56 @@ export function TreatmentPanel({
             : canSign
               ? 'Đủ điều kiện ký kết luận'
               : 'Cần hoàn thiện bệnh án trước khi ký';
+  const requestBlocker = mutation.busy
+    ? 'Đang xử lý yêu cầu. Vui lòng chờ xác nhận.'
+    : mutation.uncertain
+      ? 'Chưa xác nhận được kết quả thao tác. Chọn “Thử lại cùng yêu cầu” ở trên.'
+      : mutation.conflict
+        ? 'Dữ liệu đã thay đổi. Tải lại phiên bản mới trước khi ký.'
+        : '';
+  const conclusionHelp =
+    requestBlocker ||
+    (signed
+      ? 'Kết luận khám đã ký và đang ở chế độ chỉ đọc.'
+      : returning
+        ? 'Nhận lại vé khám sau xét nghiệm ở bàn khám, rồi kiểm tra kết quả và ký kết luận.'
+        : selectedTests.length
+          ? 'Gửi các xét nghiệm đã chọn hoặc bỏ chọn trước khi ký kết luận.'
+          : unresolved
+            ? 'Chờ tất cả xét nghiệm được công bố hoặc hủy hợp lệ; sau đó nhận lại lượt khám.'
+            : dirty
+              ? 'Lưu toa nháp đang soạn trước khi ký kết luận.'
+              : !detail.notes.at(-1)?.diagnosis.trim()
+                ? 'Về Bàn khám bác sĩ, nhập chẩn đoán và lưu bệnh án trước khi ký kết luận.'
+                : detail.visit.state !== 'IN_PROGRESS'
+                  ? 'Lượt khám phải ở trạng thái đang khám trước khi ký kết luận.'
+                  : 'Bệnh án đã có chẩn đoán. Có thể ký kết luận khám.');
+  const prescriptionHelp =
+    requestBlocker ||
+    (finalized
+      ? 'Toa thuốc này đã ký và đang ở chế độ chỉ đọc. Theo dõi tiếp nhận tại nhà thuốc.'
+      : anotherFinal
+        ? 'Lượt khám đã có một toa khác được ký. Chọn toa đã ký để xem.'
+        : !lines.length
+          ? signed
+            ? 'Lượt khám đã ký kết luận và không có toa thuốc để ký.'
+            : 'Thêm thuốc, nhập liều dùng và số lượng, rồi lưu toa nháp.'
+          : dirty || !rx
+            ? 'Lưu toa nháp trước. Thông tin thuốc chưa lưu sẽ không được ký.'
+            : !signed
+              ? 'Toa nháp đã lưu. Ký kết luận khám trước, rồi ký toa thuốc.'
+              : 'Toa nháp đã lưu và kết luận đã ký. Có thể ký toa thuốc.');
+  const saveHelp =
+    requestBlocker ||
+    (medicineLoading
+      ? 'Đang tải danh mục thuốc. Vui lòng chờ trước khi lưu.'
+      : !lines.length
+        ? 'Chưa có thuốc trong toa. Nếu không kê thuốc, bạn vẫn có thể ký kết luận khi đủ điều kiện.'
+        : invalidLines
+          ? 'Chưa thể lưu toa: nhập liều dùng và số lượng nguyên hợp lệ cho từng thuốc.'
+          : dirty || !rx
+            ? 'Toa đã đủ thông tin. Lưu toa nháp trước khi ký kết luận.'
+            : 'Toa nháp đã lưu.');
   return (
     <div className="huy-treatment">
       <LeaveGuard
@@ -391,7 +466,7 @@ export function TreatmentPanel({
                 </button>
               </Notice>
             )}
-            {loading ? (
+            {labLoading ? (
               <Loading>Đang tải xét nghiệm…</Loading>
             ) : (
               <>
@@ -520,7 +595,7 @@ export function TreatmentPanel({
               disabled={
                 !labAllowed ||
                 mutation.locked ||
-                loading ||
+                labLoading ||
                 catalogErrors.includes('xét nghiệm') ||
                 waitingForRegistry ||
                 !selectedTests.length
@@ -535,7 +610,11 @@ export function TreatmentPanel({
       </section>
       <section className="huy-paper huy-prescription">
         {finalized && rx ? (
-          <SignedPrescription prescription={rx} />
+          <SignedPrescription
+            prescription={rx}
+            patient={patient}
+            doctorUserId={detail.visit.doctorUserId}
+          />
         ) : (
           <>
             <div className="huy-section-title">
@@ -603,46 +682,53 @@ export function TreatmentPanel({
                     />
                   </div>
                 </label>
-                {medicineSearch && (
-                  <ul className="huy-medicine-options">
-                    {availableMedicines.slice(0, 12).map((m) => (
-                      <li key={m.code}>
-                        <button
-                          type="button"
-                          disabled={mutation.locked || lines.length >= 100}
-                          onClick={() => {
-                            setLines((current) => [
-                              ...current,
-                              {
-                                medicineCode: m.code,
-                                nameSnapshot: m.name,
-                                doseText: '',
-                                quantity: 1,
-                                instruction: '',
-                              },
-                            ]);
-                            setDirty(true);
-                            setMedicineSearch('');
-                          }}
-                        >
-                          <span>
-                            <strong>{m.name}</strong>
-                            <small>
-                              {m.code}
-                              {m.unit ? ' · ' + m.unit : ''}
-                            </small>
-                          </span>
-                          <Plus size={18} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                    {!availableMedicines.length && (
-                      <li>
-                        Không có thuốc phù hợp hoặc thuốc đã có trong đơn.
-                      </li>
-                    )}
-                  </ul>
+                {medicineSearch && medicineLoading && (
+                  <p className="huy-muted" role="status">
+                    Đang tải danh mục thuốc…
+                  </p>
                 )}
+                {medicineSearch &&
+                  !medicineLoading &&
+                  !catalogErrors.includes('thuốc') && (
+                    <ul className="huy-medicine-options">
+                      {availableMedicines.slice(0, 12).map((m) => (
+                        <li key={m.code}>
+                          <button
+                            type="button"
+                            disabled={mutation.locked || lines.length >= 100}
+                            onClick={() => {
+                              setLines((current) => [
+                                ...current,
+                                {
+                                  medicineCode: m.code,
+                                  nameSnapshot: m.name,
+                                  doseText: '',
+                                  quantity: 1,
+                                  instruction: '',
+                                },
+                              ]);
+                              setDirty(true);
+                              setMedicineSearch('');
+                            }}
+                          >
+                            <span>
+                              <strong>{m.name}</strong>
+                              <small>
+                                {m.code}
+                                {m.unit ? ' · ' + m.unit : ''}
+                              </small>
+                            </span>
+                            <Plus size={18} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                      {!availableMedicines.length && (
+                        <li>
+                          Không có thuốc phù hợp hoặc thuốc đã có trong đơn.
+                        </li>
+                      )}
+                    </ul>
+                  )}
               </div>
             )}
             <form
@@ -651,13 +737,18 @@ export function TreatmentPanel({
                 savePrescription();
               }}
             >
-              <div className="huy-table-scroll">
+              <div
+                className="huy-table-scroll huy-prescription-lines"
+                role="region"
+                aria-label="Các thuốc trong toa"
+                tabIndex={0}
+              >
                 <table className="huy-table huy-prescription-table">
                   <thead>
                     <tr>
                       <th>Danh mục thuốc</th>
                       <th>Liều dùng</th>
-                      <th>SL</th>
+                      <th>Số lượng</th>
                       {!signed && !finalized && (
                         <th>
                           <span className="huy-sr-only">Thao tác</span>
@@ -695,6 +786,16 @@ export function TreatmentPanel({
                             </span>
                             <input
                               required
+                              aria-label={
+                                'Liều dùng ' +
+                                (line.nameSnapshot || line.medicineCode)
+                              }
+                              aria-invalid={!line.doseText.trim() || undefined}
+                              aria-describedby={
+                                !line.doseText.trim()
+                                  ? `${lineHelpId}-dose-${index}`
+                                  : undefined
+                              }
                               maxLength={1000}
                               value={line.doseText}
                               disabled={signed || finalized || mutation.locked}
@@ -703,6 +804,14 @@ export function TreatmentPanel({
                               }
                               placeholder="Nhập liều dùng"
                             />
+                            {!signed && !line.doseText.trim() && (
+                              <small
+                                className="huy-field-error"
+                                id={`${lineHelpId}-dose-${index}`}
+                              >
+                                Cần nhập liều dùng.
+                              </small>
+                            )}
                           </label>
                         </td>
                         <td>
@@ -712,6 +821,23 @@ export function TreatmentPanel({
                             </span>
                             <input
                               type="number"
+                              aria-label={
+                                'Số lượng ' +
+                                (line.nameSnapshot || line.medicineCode)
+                              }
+                              aria-invalid={
+                                !Number.isInteger(line.quantity) ||
+                                line.quantity < 1 ||
+                                line.quantity > 2147483647 ||
+                                undefined
+                              }
+                              aria-describedby={
+                                !Number.isInteger(line.quantity) ||
+                                line.quantity < 1 ||
+                                line.quantity > 2147483647
+                                  ? `${lineHelpId}-quantity-${index}`
+                                  : undefined
+                              }
                               required
                               min={1}
                               max={2147483647}
@@ -726,6 +852,17 @@ export function TreatmentPanel({
                                 })
                               }
                             />
+                            {!signed &&
+                              (!Number.isInteger(line.quantity) ||
+                                line.quantity < 1 ||
+                                line.quantity > 2147483647) && (
+                                <small
+                                  className="huy-field-error"
+                                  id={`${lineHelpId}-quantity-${index}`}
+                                >
+                                  Nhập số nguyên từ 1 đến 2.147.483.647.
+                                </small>
+                              )}
                           </label>
                         </td>
                         {!signed && !finalized && (
@@ -761,51 +898,70 @@ export function TreatmentPanel({
                     : 'Tìm thuốc trong danh mục để bắt đầu soạn toa.'}
                 </Empty>
               )}
-              <div className="huy-prescription-actions">
-                <button
-                  className="huy-button teal"
-                  type="button"
-                  disabled={mutation.locked || !canSign}
-                  onClick={() => ask('complete')}
-                >
-                  <FileCheck2 size={16} aria-hidden="true" />
-                  {signed ? 'Kết luận đã ký' : 'Ký kết luận khám'}
-                </button>
-                {!signed && !finalized && (
+              <div className="huy-prescription-workflow">
+                <p className="huy-workflow-steps">
+                  1. Lưu toa nháp <span aria-hidden="true">→</span> 2. Ký kết
+                  luận <span aria-hidden="true">→</span> 3. Ký toa thuốc
+                </p>
+                <p id={saveHelpId} className="huy-muted" aria-live="polite">
+                  {signed
+                    ? prescriptionHelp
+                    : dirty || !lines.length
+                      ? saveHelp
+                      : conclusionHelp}
+                </p>
+                <div className="huy-prescription-actions">
+                  {!signed && !finalized && (
+                    <button
+                      className="huy-button secondary"
+                      type="submit"
+                      disabled={
+                        mutation.locked ||
+                        medicineLoading ||
+                        !lines.length ||
+                        invalidLines
+                      }
+                      aria-describedby={saveHelpId}
+                    >
+                      Lưu toa nháp
+                    </button>
+                  )}
                   <button
-                    className="huy-button secondary"
-                    type="submit"
+                    className="huy-button teal"
+                    type="button"
+                    disabled={mutation.locked || !canSign}
+                    aria-describedby={signingHelpId}
+                    onClick={() => ask('complete')}
+                  >
+                    <FileCheck2 size={16} aria-hidden="true" />
+                    {signed ? 'Kết luận đã ký' : 'Ký kết luận khám'}
+                  </button>
+                  <button
+                    className="huy-button"
+                    type="button"
                     disabled={
                       mutation.locked ||
-                      loading ||
+                      !signed ||
+                      finalized ||
+                      !rx ||
+                      anotherFinal ||
                       !lines.length ||
-                      lines.some(
-                        (line) =>
-                          !line.doseText.trim() ||
-                          !Number.isInteger(line.quantity) ||
-                          line.quantity < 1,
-                      )
+                      dirty
                     }
+                    aria-describedby={prescriptionHelpId}
+                    onClick={() => ask('finalize')}
                   >
-                    Lưu toa nháp
+                    {finalized ? 'Toa đã ký' : 'Ký toa thuốc'}
                   </button>
-                )}
-                <button
-                  className="huy-button"
-                  type="button"
-                  disabled={
-                    mutation.locked ||
-                    !signed ||
-                    finalized ||
-                    !rx ||
-                    anotherFinal ||
-                    !lines.length ||
-                    dirty
-                  }
-                  onClick={() => ask('finalize')}
-                >
-                  {finalized ? 'Toa đã ký' : 'Ký toa thuốc'}
-                </button>
+                </div>
+              </div>
+              <div className="huy-signing-help">
+                <p id={signingHelpId} className="huy-muted">
+                  <strong>Ký kết luận:</strong> {conclusionHelp}
+                </p>
+                <p id={prescriptionHelpId} className="huy-muted">
+                  <strong>Ký toa thuốc:</strong> {prescriptionHelp}
+                </p>
               </div>
               {rx?.state === 'DRAFT' && !signed && (
                 <button

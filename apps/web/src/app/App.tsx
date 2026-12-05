@@ -8,7 +8,6 @@ import {
   Route,
   Routes,
   useLocation,
-  useNavigate,
   useParams,
 } from 'react-router-dom';
 import {
@@ -50,7 +49,6 @@ import {
 import { createAdminApi } from '../features/admin/api';
 import { AdminSummary } from '../features/appointment/pages/AdminSummary';
 import { createCatalogApi } from '../features/catalog/api';
-import { CatalogPage } from '../features/catalog/CatalogPage';
 import type { CatalogApi } from '../features/catalog/types';
 import { createClinicalApi } from '../features/clinical/api';
 import { ClinicalRoute } from '../features/clinical/ClinicalRoute';
@@ -147,12 +145,18 @@ export function AppLayout({
       api={notificationApi}
       userId={session?.userId}
     >
-      <AppLayoutContent session={session} />
+      <AppLayoutContent session={session} transport={transport} />
     </NotificationProvider>
   );
 }
 
-function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
+function AppLayoutContent({
+  session,
+  transport,
+}: {
+  session?: WebRuntime['session'];
+  transport: WebRuntime['transport'];
+}) {
   const location = useLocation();
   const pathname = location.pathname;
   const adminWorkspace =
@@ -172,6 +176,51 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
     [location.pathname, location.search],
   );
   const search = location.search;
+  // These sibling routes are views of the same Huy workspace. Remounting the
+  // outlet for each pathname discards names, filters and already loaded visits.
+  const workspace = ['/doctor/clinical', '/doctor/treatment'].includes(pathname)
+    ? 'doctor-care'
+    : ['/patient/lab-results', '/patient/medical-records'].includes(pathname)
+      ? 'patient-records'
+      : pathname;
+  const userId = session?.userId;
+  const actorType = session?.actorType;
+  const [doctorProfile, setDoctorProfile] = useState<{
+    userId: string;
+    name: string;
+  }>();
+  useEffect(() => {
+    setDoctorProfile(undefined);
+    if (!userId || actorType !== 'DOCTOR') return;
+    const controller = new AbortController();
+    transport('/api/v1/catalog/me', {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = await response.json();
+        const name = body?.data?.displayName;
+        if (
+          !controller.signal.aborted &&
+          typeof name === 'string' &&
+          name.trim()
+        )
+          setDoctorProfile({ userId, name: name.trim() });
+      })
+      .catch(() => {
+        // A missing profile must not block the care workspace.
+      });
+    return () => controller.abort();
+  }, [userId, actorType, transport]);
+  const accountName =
+    actorType === 'DOCTOR'
+      ? doctorProfile && doctorProfile.userId === userId
+        ? doctorProfile.name
+        : 'Bác sĩ'
+      : userId
+        ? `Người dùng #${userId.slice(-6)}`
+        : 'Chưa đăng nhập';
   const doctorVisitId = new URLSearchParams(search).get('visitId');
   const doctorVisitQuery =
     pathname.startsWith('/doctor/') && doctorVisitId
@@ -182,7 +231,6 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
     '/doctor/clinical': 'Bác sĩ / Bàn khám',
     '/doctor/treatment': 'Bác sĩ / Chỉ định & kê đơn',
     '/staff/diagnostic': 'Xét nghiệm / Hàng chờ & kết quả',
-    '/catalog': 'Danh mục / Dịch vụ & giá',
     '/staff/prices': 'Quản trị / Phiên bản giá',
     '/staff/permissions': 'Quản trị / Nhân viên và phân quyền',
     '/staff/audit': 'Quản trị / Nhật ký kiểm toán',
@@ -574,6 +622,7 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
             <AccountMenu
               key={pathname}
               session={session}
+              displayName={accountName}
               roleCaption={adminWorkspace ? 'Quản trị hệ thống' : roleCaption}
             />
           </div>
@@ -581,7 +630,10 @@ function AppLayoutContent({ session }: { session?: WebRuntime['session'] }) {
         {adminWorkspace && <AdminNav />}
 
         <main className="app-content">
-          <div key={location.pathname} className="page-transition-enter">
+          <div
+            key={[session?.userId, session?.actorType, workspace].join(':')}
+            className="page-transition-enter"
+          >
             <Outlet />
           </div>
         </main>
@@ -666,37 +718,6 @@ function AdminAccess({ session }: { session?: WebRuntime['session'] }) {
     );
   }
   return <Outlet key={session.userId + ':' + (session.tokenVersion ?? '')} />;
-}
-
-function CatalogRoute({
-  api,
-  session,
-}: {
-  api: CatalogApi;
-  session?: WebRuntime['session'];
-}) {
-  const navigate = useNavigate();
-  return (
-    <CatalogPage
-      api={api}
-      session={
-        session
-          ? {
-              actorType: session.actorType,
-              capabilities: session.capabilities,
-            }
-          : undefined
-      }
-      onChooseDoctor={(id) =>
-        navigate(`/patient/appointments/new?doctorId=${encodeURIComponent(id)}`)
-      }
-      onChooseService={(id) =>
-        navigate(
-          `/patient/appointments/new?serviceId=${encodeURIComponent(id)}`,
-        )
-      }
-    />
-  );
 }
 
 function AppRoutes({
@@ -791,10 +812,6 @@ function AppRoutes({
         <Route
           path="/patient/profiles/:patientId/edit"
           element={<ProfileEditRoute api={patientApi} />}
-        />
-        <Route
-          path="/catalog"
-          element={<CatalogRoute api={catalogApi} session={session} />}
         />
         <Route
           path="/patient/appointments/new"
@@ -1088,7 +1105,7 @@ function AppRoutes({
           element={
             <section className="page-content">
               <h1>Không tìm thấy trang</h1>
-              <Link to="/patient/profiles">Về hồ sơ bệnh nhân</Link>
+              <Link to={homeForSession(session)}>Về trang chính</Link>
             </section>
           }
         />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, FileCheck2, Save, Send } from 'lucide-react';
+import { FileCheck2, Save, Send } from 'lucide-react';
 import type {
   DiagnosticApi,
   DiagnosticOrder,
@@ -230,7 +230,6 @@ export function ResultEditor({
       )}
       {published && (
         <Notice tone="success">
-          <CheckCircle2 size={18} aria-hidden="true" />
           Đã công bố lúc {timeLabel(current.publishedAt)}. Kết quả chuyển sang
           chế độ chỉ đọc.
         </Notice>

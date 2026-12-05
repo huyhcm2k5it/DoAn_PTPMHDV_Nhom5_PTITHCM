@@ -221,6 +221,16 @@ static_resources:
                 route:
                   cluster: patient_service
                   timeout: 15s
+              - name: CA-008
+                match:
+                  path: /api/v1/catalog/me
+                  headers:
+                  - name: :method
+                    string_match:
+                      exact: GET
+                route:
+                  cluster: catalog_service
+                  timeout: 25s
               - name: CA-001
                 match: &id007
                   path: /api/v1/departments

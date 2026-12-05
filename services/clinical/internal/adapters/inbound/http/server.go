@@ -3,6 +3,7 @@ package httpadapter
 import (
 	"context"
 	"errors"
+	"fmt"
 	"github.com/labstack/echo/v5"
 	"log/slog"
 	"net/http"
@@ -79,7 +80,12 @@ func New(p ports.Readiness, options ...Options) *echo.Echo {
 					slog.Error("clinical request panic", "correlationId", id)
 					err = domain.Fail("SERVICE_UNAVAILABLE", "Request could not be processed")
 				}
-				slog.Info("clinical request completed", "route", c.Path(), "correlationId", id, "errorCode", domain.Code(err), "durationMs", time.Since(started).Milliseconds(), "deadlineExceeded", errors.Is(ctx.Err(), context.DeadlineExceeded))
+				var businessError *domain.Error
+				reason := ""
+				if errors.As(err, &businessError) {
+					reason = businessError.Message
+				}
+				slog.Info("clinical request completed", "route", c.Path(), "correlationId", id, "errorCode", domain.Code(err), "errorType", fmt.Sprintf("%T", err), "reason", reason, "durationMs", time.Since(started).Milliseconds(), "deadlineExceeded", errors.Is(ctx.Err(), context.DeadlineExceeded))
 			}()
 			return next(c)
 		}

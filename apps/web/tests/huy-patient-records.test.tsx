@@ -15,9 +15,95 @@ import type { PatientApi } from '../src/features/patient/types';
 import type { ClinicalApi } from '../src/features/clinical/types';
 import type { DiagnosticApi } from '../src/features/diagnostic/types';
 import type { CatalogApi } from '../src/features/catalog/types';
-import { ResultTable } from '../src/features/diagnostic/PublishedLabResults';
+import {
+  ResultTable,
+  PublishedLabResults,
+} from '../src/features/diagnostic/PublishedLabResults';
 
 afterEach(cleanup);
+
+it('includes the matching patient identity in the prescription print target and rejects a mismatched name', () => {
+  const prescription = {
+    id: 'rx',
+    visitId: 'visit',
+    patientId: 'a',
+    state: 'FINAL' as const,
+    version: 2,
+    revision: 1,
+    lines: [],
+  };
+  const printed: string[] = [];
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {
+    printed.push(
+      document.querySelector('.huy-print-target')?.textContent ?? '',
+    );
+  });
+  try {
+    const view = render(
+      <SignedPrescription
+        prescription={prescription}
+        patient={{
+          id: 'a',
+          fullName: 'Nguyễn Minh An',
+          birthDate: '1990-01-01',
+        }}
+        doctorUserId="doctor-id"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'In toa thuốc' }));
+    expect(printed[0]).toContain('Nguyễn Minh An');
+    expect(printed[0]).toContain('01/01/1990');
+    expect(printed[0]).toContain('doctor-id');
+    expect(document.querySelector('.huy-print-target')).toBeNull();
+    view.rerender(
+      <SignedPrescription
+        prescription={prescription}
+        patient={{ id: 'other', fullName: 'Tên người khác' }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'In toa thuốc' }));
+    expect(printed[1]).not.toContain('Tên người khác');
+    expect(printed[1]).toContain('Chưa cung cấp họ tên');
+  } finally {
+    print.mockRestore();
+  }
+});
+
+it('includes patient identity and the actual entering employee in the LAB print target', async () => {
+  const api = {
+    publishedResults: vi.fn().mockResolvedValue({
+      total: 1,
+      items: [
+        {
+          id: 'result',
+          orderId: 'order',
+          state: 'PUBLISHED',
+          revision: 1,
+          enteredBy: 'lab-user',
+          items: [],
+        },
+      ],
+    }),
+  } as unknown as DiagnosticApi;
+  let text = '';
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {
+    text = document.querySelector('.huy-print-target')?.textContent ?? '';
+  });
+  try {
+    render(
+      <PublishedLabResults
+        api={api}
+        patientId="a"
+        patient={{ id: 'a', fullName: 'Nguyễn Minh An' }}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'In kết quả' }));
+    expect(text).toContain('Nguyễn Minh An');
+    expect(text).toContain('lab-user');
+  } finally {
+    print.mockRestore();
+  }
+});
 
 it('shows the laboratory name supplied by the order snapshot, with its code', () => {
   render(

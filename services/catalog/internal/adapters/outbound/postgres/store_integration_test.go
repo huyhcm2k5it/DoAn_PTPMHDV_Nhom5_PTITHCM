@@ -313,6 +313,18 @@ func TestCatalogStreamBootstrapCheckpoint(t *testing.T) {
 			break
 		}
 	}
+	// Recover heartbeat scheduling left in the future by an older worker clock.
+	current := time.Now().UTC().Truncate(time.Microsecond)
+	if _, e = db.pool.Exec(ctx, `UPDATE catalog_stream SET checkpoint_at=$1 WHERE singleton=true`, current.Add(12*time.Second)); e != nil {
+		t.Fatal(e)
+	}
+	if e = db.EnsureCheckpoint(ctx, current); e != nil {
+		t.Fatal(e)
+	}
+	var recovered time.Time
+	if e = db.pool.QueryRow(ctx, `SELECT checkpoint_at FROM catalog_stream WHERE singleton=true`).Scan(&recovered); e != nil || !recovered.Equal(current) {
+		t.Fatalf("future schedule blocked a valid heartbeat: %v %v", recovered, e)
+	}
 }
 
 func TestCatalogOutboxAndIdentityProjection(t *testing.T) {

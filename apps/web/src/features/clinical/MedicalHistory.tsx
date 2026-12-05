@@ -1,22 +1,42 @@
 import { useEffect, useState } from 'react';
 import { FileText, Printer } from 'lucide-react';
-import type { ClinicalApi, MedicalRecord, Prescription } from './types';
-import { Empty, Loading, Notice, shortId, timeLabel } from './ClinicalUI';
+import type {
+  ClinicalApi,
+  MedicalRecord,
+  Prescription,
+  PatientSummary,
+} from './types';
+import {
+  Empty,
+  Loading,
+  Notice,
+  PrintPatientHeading,
+  shortId,
+  timeLabel,
+} from './ClinicalUI';
 import { errorMessage } from './api';
 
 export function SignedPrescription({
   prescription,
   showMedicationStatus = false,
   medicationReturnTo,
+  patient,
+  doctorUserId,
 }: {
   prescription: Prescription;
   showMedicationStatus?: boolean;
   medicationReturnTo?: string;
+  patient?: PatientSummary;
+  doctorUserId?: string;
 }) {
   if (prescription.state !== 'FINAL')
     return <Empty>Toa thuốc chưa được ký.</Empty>;
   return (
     <article className="huy-signed-prescription">
+      <PrintPatientHeading
+        patientId={prescription.patientId}
+        patient={patient}
+      />
       <div className="huy-section-title">
         <div>
           <h3>Toa thuốc đã ký</h3>
@@ -56,6 +76,9 @@ export function SignedPrescription({
           Ký lúc {timeLabel(prescription.finalizedAt)}
         </p>
       )}
+      {doctorUserId && (
+        <p className="huy-print-only">Mã bác sĩ phụ trách: {doctorUserId}</p>
+      )}
       {showMedicationStatus && (
         <a
           className="huy-button secondary huy-no-print"
@@ -93,11 +116,13 @@ export function MedicalHistory({
   patientId,
   prescriptionsOnly = false,
   medicationReturnTo,
+  patient,
 }: {
   api: ClinicalApi;
   patientId: string;
   prescriptionsOnly?: boolean;
   medicationReturnTo?: string;
+  patient?: PatientSummary;
 }) {
   const [page, setPage] = useState(1),
     [reload, setReload] = useState(0);
@@ -165,7 +190,9 @@ export function MedicalHistory({
         <Empty>
           {prescriptionsOnly
             ? data.total > 0
-              ? 'Trang bệnh án này chưa có toa đã ký. Bạn có thể xem các trang khác bên dưới.'
+              ? data.total > 10
+                ? 'Trang bệnh án này chưa có toa đã ký. Bạn có thể xem các trang khác bên dưới.'
+                : 'Bệnh án đã ký chưa có toa thuốc được ký.'
               : 'Chưa có toa thuốc đã ký được phép xem.'
             : 'Chưa có bệnh án đã ký được phép xem.'}
         </Empty>
@@ -198,6 +225,8 @@ export function MedicalHistory({
                 <SignedPrescription
                   key={p.id}
                   prescription={p}
+                  patient={patient}
+                  doctorUserId={record.visit.doctorUserId}
                   medicationReturnTo={medicationReturnTo}
                   showMedicationStatus={prescriptionsOnly}
                 />

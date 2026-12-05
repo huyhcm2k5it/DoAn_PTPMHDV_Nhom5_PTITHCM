@@ -23,6 +23,18 @@ type Store interface {
 	Within(context.Context, string, func(Tx) error) error
 }
 
+// DetailReader loads one consistent read snapshot without locking editable LAB rows.
+// The application still verifies current Identity and doctor-visit access.
+type DetailReader interface {
+	ReadDetail(context.Context, string) (domain.Detail, error)
+}
+
+// ProjectionReader permits concurrent authorized reads while still blocking a
+// permission update until the current read transaction has completed.
+type ProjectionReader interface {
+	ReadProjection(context.Context, string, string) (json.RawMessage, error)
+}
+
 // SettlementCandidates avoids locking unrelated orders during reconciliation.
 type SettlementCandidates interface {
 	SettlementOrdersDue(context.Context, time.Time) ([]domain.Order, error)

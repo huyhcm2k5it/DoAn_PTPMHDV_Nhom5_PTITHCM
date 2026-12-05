@@ -1,30 +1,10 @@
-# W03 — Huy sở hữu phần danh mục
+# Catalog trên web — Huy
 
-Component React/TypeScript độc lập với router và auth provider. Không sửa app shell, shared UI, login hoặc API client do Quân/Hưng phụ trách.
+Không có trang tra cứu `/catalog` riêng. Màn Đặt lịch của Quân dùng Catalog API để chọn chuyên khoa, bác sĩ, dịch vụ và giá hiệu lực; màn Điều trị của Huy dùng API thuốc và xét nghiệm. Xóa trang tra cứu không xóa API, dữ liệu hay quyền của các luồng này.
 
-```tsx
-const catalog = createCatalogApi(sharedTransport, {
-  authorizationLease: session?.lease,
-}); // (url, RequestInit) => Promise<Response>
-<CatalogPage
-  api={catalog}
-  session={session}
-  onChooseDoctor={(doctorId) => navigateToSlots({ doctorId })}
-  onChooseService={(medicalServiceId) => navigateToSlots({ medicalServiceId })}
-/>;
-```
+`createCatalogApi` nhận shared transport có JWT. Riêng tạo giá lấy authorization lease CA-004 mới cho mỗi lần gửi, giữ nguyên nội dung và Idempotency-Key khi thử lại giao dịch chưa rõ kết quả. Giá danh mục không thay thế trạng thái thanh toán của Billing; tồn kho thuốc thuộc Pharmacy.
 
-Giữ `api`/`session` ổn định bằng useMemo/provider. Shared transport thêm bearer; adapter Catalog lấy lease CA-004 mới qua callback khi POST; phải trả Response nguyên bản, không bóc envelope trước adapter. Không tự retry POST với key mới. Router/menu/app shell do owner ghép sau.
-
-- Public: chuyên khoa, bác sĩ có phân trang/lọc khoa, dịch vụ và giá hiệu lực.
-- DOCTOR: thêm danh mục thuốc/xét nghiệm. STAFF: PHARMACY cho thuốc; LAB_TECH/LAB_REVIEW cho test; ADMIN được cả hai và tạo giá.
-- ADMIN tạo giá cho nhóm đang xem; tiền VND nguyên an toàn với JS; ngày giờ nhập theo múi giờ máy và gửi ISO UTC. Backend kiểm thêm quyền/lease, item active và giá chồng.
-- Giá null hiển thị chưa có giá, không biến thành 0; giá không phải báo giá Billing. Không hiển thị tồn kho.
-- Request cũ bị abort và bỏ kết quả nếu trả muộn. Loading/empty/error/manual retry, 401/403/409 và correlation ID có thông báo.
-- Form chặn double submit. Cùng nội dung thử lại dùng cùng Idempotency-Key; sửa nội dung là ý định mới. Không tự gửi lại khi mạng lỗi.
-- Callback chỉ chuyển ID danh mục cho Appointment; không tự tạo lịch.
-
-Kiểm thử nằm trong `apps/web/tests/huy-catalog-api.test.ts`, `huy-catalog-regression.test.tsx` và `catalog.test.tsx`. Chạy bằng runner chung của `apps/web`. Scope CSS `.umc-catalog`, responsive 700px và giảm chuyển động theo thiết lập hệ điều hành.
+Kiểm thử API và màn giá nằm trong `apps/web/tests/huy-catalog-api.test.ts` và `huy-catalog-regression.test.tsx`. CSS `catalog.css` chỉ phục vụ màn giá.
 
 ## Phiên bản giá 12.01 / 12.06
 

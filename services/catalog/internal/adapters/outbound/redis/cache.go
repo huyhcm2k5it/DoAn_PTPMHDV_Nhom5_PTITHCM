@@ -42,7 +42,7 @@ func New(addr, username, password string) (*Cache, error) {
 		ReadTimeout:           commandTimeout,
 		WriteTimeout:          commandTimeout,
 		PoolTimeout:           commandTimeout,
-		MaxRetries:            0,
+		MaxRetries:            -1,
 		ContextTimeoutEnabled: true,
 		DisableIndentity:      true,
 	})
@@ -58,7 +58,7 @@ func NewFromURL(rawURL string) (*Cache, error) {
 	options.ReadTimeout = commandTimeout
 	options.WriteTimeout = commandTimeout
 	options.PoolTimeout = commandTimeout
-	options.MaxRetries = 0
+	options.MaxRetries = -1
 	options.ContextTimeoutEnabled = true
 	options.DisableIndentity = true
 	return &Cache{client: redisclient.NewClient(options)}, nil

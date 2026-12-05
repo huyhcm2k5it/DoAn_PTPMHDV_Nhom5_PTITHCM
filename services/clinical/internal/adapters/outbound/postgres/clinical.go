@@ -162,10 +162,20 @@ func (t clinicalTx) Worklist(ctx context.Context, actor string, q domain.Worklis
 	result.Items = []domain.Visit{}
 	const filter = `doctor_user_id=$1 AND ($2='' OR (started_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=NULLIF($2,'')::date) AND ($3='' OR state=$3)
 		AND EXISTS(SELECT 1 FROM visit_doctor_grants g WHERE g.visit_id=visits.id AND g.active)`
-	if e = t.tx.QueryRow(ctx, `SELECT count(*) FROM visits WHERE `+filter, actor, q.Date, q.State).Scan(&result.Total); e != nil {
+	const waitingFilter = `doctor_user_id=$1 AND state IN ('WAITING','CALLED')
+		AND EXISTS(SELECT 1 FROM patient_access_projection p WHERE p.patient_id=ticket_projection.patient_id AND p.active)`
+	batch := &pgx.Batch{}
+	batch.Queue(`SELECT count(*) FROM visits WHERE `+filter, actor, q.Date, q.State)
+	batch.Queue(`SELECT `+visitColumns+` FROM visits WHERE `+filter+` ORDER BY started_at DESC,id LIMIT $4 OFFSET $5`, actor, q.Date, q.State, q.Limit, (q.Page-1)*q.Limit)
+	batch.Queue(`SELECT count(*) FROM ticket_projection WHERE `+waitingFilter, actor)
+	batch.Queue(`SELECT ticket_id::text,appointment_id::text,patient_id::text,doctor_id::text,doctor_user_id::text,department_id::text,ticket_type,state,version,COALESCE(visit_id::text,'')
+		FROM ticket_projection WHERE `+waitingFilter+` ORDER BY CASE WHEN state='CALLED' THEN 0 ELSE 1 END,ticket_id LIMIT $2 OFFSET $3`, actor, q.Limit, (q.Page-1)*q.Limit)
+	results := t.tx.SendBatch(ctx, batch)
+	defer results.Close()
+	if e = results.QueryRow().Scan(&result.Total); e != nil {
 		return
 	}
-	rows, e := t.tx.Query(ctx, `SELECT `+visitColumns+` FROM visits WHERE `+filter+` ORDER BY started_at DESC,id LIMIT $4 OFFSET $5`, actor, q.Date, q.State, q.Limit, (q.Page-1)*q.Limit)
+	rows, e := results.Query()
 	if e != nil {
 		return
 	}
@@ -182,13 +192,10 @@ func (t clinicalTx) Worklist(ctx context.Context, actor string, q domain.Worklis
 	if e != nil {
 		return result, e
 	}
-	const waitingFilter = `doctor_user_id=$1 AND state IN ('WAITING','CALLED')
-		AND EXISTS(SELECT 1 FROM patient_access_projection p WHERE p.patient_id=ticket_projection.patient_id AND p.active)`
-	if e = t.tx.QueryRow(ctx, `SELECT count(*) FROM ticket_projection WHERE `+waitingFilter, actor).Scan(&result.WaitingTotal); e != nil {
+	if e = results.QueryRow().Scan(&result.WaitingTotal); e != nil {
 		return result, e
 	}
-	queued, e := t.tx.Query(ctx, `SELECT ticket_id::text,appointment_id::text,patient_id::text,doctor_id::text,doctor_user_id::text,department_id::text,ticket_type,state,version,COALESCE(visit_id::text,'')
-		FROM ticket_projection WHERE `+waitingFilter+` ORDER BY CASE WHEN state='CALLED' THEN 0 ELSE 1 END,ticket_id LIMIT $2 OFFSET $3`, actor, q.Limit, (q.Page-1)*q.Limit)
+	queued, e := results.Query()
 	if e != nil {
 		return result, e
 	}
@@ -201,6 +208,10 @@ func (t clinicalTx) Worklist(ctx context.Context, actor string, q domain.Worklis
 		result.WaitingTickets = append(result.WaitingTickets, ticket)
 	}
 	e = queued.Err()
+	queued.Close()
+	if e == nil {
+		e = results.Close()
+	}
 	return
 }
 func (t clinicalTx) SeenMessage(ctx context.Context, id, hash, leaseID string) (seen bool, e error) {

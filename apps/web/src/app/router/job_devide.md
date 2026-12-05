@@ -3,7 +3,7 @@
 Cập nhật 25/11/2026 sau đồng bộ develop. Bản phân công thống nhất nằm tại [PHAN_CONG_VA_QUY_DINH_FRONTEND.md](../../../PHAN_CONG_VA_QUY_DINH_FRONTEND.md), hướng dẫn chạy ở [README web](../../../README.md).
 
 - Quân chủ trì App.tsx, menu, router, shell và shared UI; Hưng chủ trì runtime/shared API; mỗi owner giữ feature của mình.
-- Huy giữ Catalog/Clinical/Diagnostic, 05.06/05.07, 06/07/10 và giá 12.01/12.06. `/staff/prices` dùng PriceVersionsPage; `/catalog` giữ tra cứu hiện có.
+- Huy giữ Catalog/Clinical/Diagnostic, 05.06/05.07, 06/07/10 và giá 12.01/12.06. `/staff/prices` dùng PriceVersionsPage; Đặt lịch và Điều trị dùng Catalog API trực tiếp, không có trang `/catalog` riêng.
 - Develop đã có AppointmentRecords/tab lịch của Quân. Trang kết quả/toa theo hồ sơ của Huy vẫn dùng route riêng với patientId và đường quay lại.
 - Hưng giữ Identity/Billing/Notification; báo cáo/quyền/audit chia theo backend. Biến thể thông báo đã đọc dùng component chung, không còn ghi phần trạng thái đó chờ thiết kế.
 - Một router và một phiên xác thực chung; mã frame PDF là trạng thái, không là route riêng. Quyền cuối cùng do backend kiểm.

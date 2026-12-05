@@ -527,3 +527,7 @@ CA-007,400,Lỗi,VALIDATION_ERROR,Sai bộ lọc/phân trang.,ErrorResponse
 CA-007,401,Lỗi,UNAUTHENTICATED,Thiếu/hết hạn token.,ErrorResponse
 CA-007,403,Lỗi,FORBIDDEN,Không có ADMIN trong token và projection hiện tại.,ErrorResponse
 CA-007,503,Lỗi,SERVICE_UNAVAILABLE,Dependency chưa sẵn sàng.,ErrorResponse
+CA-008,200,Thành công,,Hồ sơ bác sĩ ACTIVE ánh xạ với JWT.sub; data null nếu chưa có mapping.,data: Doctor | null
+CA-008,401,Lỗi,UNAUTHENTICATED,"Thiếu, sai hoặc hết hạn Bearer token.",ErrorResponse
+CA-008,403,Lỗi,FORBIDDEN,Không phải DOCTOR hoặc quyền hiện tại đã bị thu hồi/tokenVersion không khớp.,ErrorResponse
+CA-008,503,Lỗi,SERVICE_UNAVAILABLE,Database hoặc projection quyền chưa sẵn sàng.,ErrorResponse

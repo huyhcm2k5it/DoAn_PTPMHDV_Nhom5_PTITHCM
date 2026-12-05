@@ -37,6 +37,20 @@ func (s *Service) Departments(ctx context.Context) ([]domain.Department, error) 
 	})
 	return result, err
 }
+
+// CurrentDoctor resolves only the verified account; it never accepts a user ID from the browser.
+func (s *Service) CurrentDoctor(ctx context.Context, p domain.Principal) (*domain.Doctor, error) {
+	if p.UserID == "" {
+		return nil, domain.Fail("UNAUTHENTICATED", "Authentication required")
+	}
+	if p.ActorType != "DOCTOR" {
+		return nil, domain.Fail("FORBIDDEN", "Doctor account required")
+	}
+	if err := s.authorize(ctx, p, "DOCTOR"); err != nil {
+		return nil, err
+	}
+	return s.reader.CurrentDoctor(ctx, p.UserID)
+}
 func (s *Service) Doctors(ctx context.Context, q ports.DoctorQuery) (ports.Doctors, error) {
 	if q.Page == 0 {
 		q.Page = 1

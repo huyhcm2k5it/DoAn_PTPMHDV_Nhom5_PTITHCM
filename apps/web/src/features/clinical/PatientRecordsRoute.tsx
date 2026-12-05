@@ -155,12 +155,14 @@ export function PatientRecordsRoute({
                     key={selected}
                     api={diagnosticApi}
                     patientId={selected}
+                    patient={patient}
                   />
                 ) : (
                   <MedicalHistory
                     key={selected}
                     api={clinicalApi}
                     patientId={selected}
+                    patient={patient}
                     medicationReturnTo={'/patient/medical-records' + query}
                     prescriptionsOnly
                   />

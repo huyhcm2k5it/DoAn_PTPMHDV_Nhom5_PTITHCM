@@ -21,7 +21,12 @@ func (s *Service) readRecordsCached(ctx context.Context, tx any, p domain.Princi
 		if version, err := versioned.RecordsCacheVersion(ctx, domain.ID(patient), doctor, s.now()); err == nil {
 			key = "umc:clinical:v1:records:" + domain.Hash(map[string]any{"user": domain.ID(p.UserID), "actor": p.ActorType,
 				"tokenVersion": p.TokenVersion, "patient": domain.ID(patient), "version": version, "page": page, "limit": limit})
-			if raw, found, err := s.cache.Get(ctx, key); err == nil && found {
+			raw, found, cacheErr := s.cache.Get(ctx, key)
+			if cacheErr != nil {
+				// Fall back once; do not wait for a second call to an unavailable cache.
+				key = ""
+			}
+			if cacheErr == nil && found {
 				var cached domain.MedicalRecords
 				if json.Unmarshal(raw, &cached) == nil && validCachedRecords(cached, domain.ID(patient)) {
 					*out = cached
