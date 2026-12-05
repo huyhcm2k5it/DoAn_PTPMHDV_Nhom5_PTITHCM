@@ -71,21 +71,19 @@ it('includes the matching patient identity in the prescription print target and 
 
 it('includes patient identity and the actual entering employee in the LAB print target', async () => {
   const api = {
-    publishedResults: vi
-      .fn()
-      .mockResolvedValue({
-        total: 1,
-        items: [
-          {
-            id: 'result',
-            orderId: 'order',
-            state: 'PUBLISHED',
-            revision: 1,
-            enteredBy: 'lab-user',
-            items: [],
-          },
-        ],
-      }),
+    publishedResults: vi.fn().mockResolvedValue({
+      total: 1,
+      items: [
+        {
+          id: 'result',
+          orderId: 'order',
+          state: 'PUBLISHED',
+          revision: 1,
+          enteredBy: 'lab-user',
+          items: [],
+        },
+      ],
+    }),
   } as unknown as DiagnosticApi;
   let text = '';
   const print = vi.spyOn(window, 'print').mockImplementation(() => {

@@ -542,19 +542,15 @@ it('finds an order by the shortened XN code displayed in its row', async () => {
 it('explains history access on a signed visit and keeps its own notes accessible', async () => {
   const records = vi.fn();
   const api = {
-    worklist: vi
-      .fn()
-      .mockResolvedValue({
-        items: [{ ...detail.visit, state: 'SIGNED' }],
-        total: 1,
-        startRequest: null,
-      }),
-    detail: vi
-      .fn()
-      .mockResolvedValue({
-        ...detail,
-        visit: { ...detail.visit, state: 'SIGNED' },
-      }),
+    worklist: vi.fn().mockResolvedValue({
+      items: [{ ...detail.visit, state: 'SIGNED' }],
+      total: 1,
+      startRequest: null,
+    }),
+    detail: vi.fn().mockResolvedValue({
+      ...detail,
+      visit: { ...detail.visit, state: 'SIGNED' },
+    }),
     medicalRecords: records,
   } as unknown as ClinicalApi;
   render(
@@ -564,14 +560,10 @@ it('explains history access on a signed visit and keeps its own notes accessible
       initialVisitId="visit"
     />,
   );
-  fireEvent.click(
-    await screen.findByRole('tab', { name: 'Lịch sử khám' }),
-  );
+  fireEvent.click(await screen.findByRole('tab', { name: 'Lịch sử khám' }));
   expect(await screen.findByText(/Lượt này đã ký kết luận/)).toBeTruthy();
   expect(records).not.toHaveBeenCalled();
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Xem bệnh án lượt này' }),
-  );
+  fireEvent.click(screen.getByRole('button', { name: 'Xem bệnh án lượt này' }));
   expect(
     screen
       .getByRole('tab', { name: 'Khám lâm sàng' })
