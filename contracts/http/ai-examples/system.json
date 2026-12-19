@@ -1,0 +1,45 @@
+[
+  {
+    "name": "not-ready",
+    "method": "GET",
+    "path": "/ai/health",
+    "status": 503,
+    "response": {
+      "error": {
+        "code": "AI_NOT_READY",
+        "message": "Trợ lý chưa sẵn sàng. Vui lòng dùng bộ lọc tìm lịch."
+      },
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "ready",
+    "method": "GET",
+    "path": "/ai/health",
+    "status": 200,
+    "response": {
+      "status": "READY"
+    }
+  },
+  {
+    "name": "models",
+    "method": "GET",
+    "path": "/admin/models",
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "version": "demo-fixture",
+          "dataset_version": "demo-data",
+          "active": true,
+          "macro_f1": null
+        }
+      ],
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  }
+]

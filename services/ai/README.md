@@ -44,7 +44,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 - [x] 01 · Khởi tạo FastAPI, cấu hình và môi trường Python riêng.
 - [x] 02 · Đặc tả OpenAPI cho 3 API của bệnh nhân và 2 API nội bộ.
 - [x] 03 · Chốt schema Pydantic cho 8 ý định, điều kiện, thẻ, lỗi và phản hồi.
-- [ ] 04 · Kiểm tra trạng thái phục vụ và cung cấp mẫu tích hợp cho Web.
+- [x] 04 · Kiểm tra trạng thái phục vụ và cung cấp mẫu tích hợp cho Web.
 - [ ] 05 · Kiểm thử hợp đồng, dữ liệu mẫu, ca sai và trạng thái thiếu mô hình.
 
 **Bàn giao** — Quân thử phiên, gửi lại tin và chọn thẻ. Hưng thử giao diện, lỗi và quyền dùng phản hồi. Phân biệt API đã đặc tả với API đã chạy được.
@@ -100,4 +100,6 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
 ```
 
-Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.0.0.1:8010/docs) để xem các tuyến đã đăng ký. Giai đoạn này chưa cần tải MiniLM hay kết nối Neon.
+Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.0.0.1:8010/docs) để xem các tuyến đã đăng ký. Đặt `AI_DOCS_ENABLED=false` để tắt trang tài liệu và OpenAPI do FastAPI sinh.
+
+Ở PR 1, ứng dụng thật chỉ mở `GET /ai/health`. Mặc định trả `503 AI_NOT_READY` vì chưa nạp mô hình và dịch vụ phụ thuộc. Có thể [phát lại các mẫu POST](../../contracts/http/ai-examples/) ở cổng 8011 để thử giao diện. Máy chủ mẫu chạy riêng, không cần token, MiniLM hoặc Neon.
