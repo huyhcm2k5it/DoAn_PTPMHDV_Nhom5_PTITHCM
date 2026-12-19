@@ -1,15 +1,12 @@
 import json
-import sys
 from dataclasses import replace
-from types import ModuleType
 
-import numpy as np
 import pytest
 
 from app.nlu.intent import load_intent, predict_intent
 from app.schemas import Intent
-from training.lock_intent import MODELS, lock
-from training.prepare import DEMO_FILES, LABELS, digest, prepare, read_rows, write_csv
+from training.lock_intent import lock
+from training.prepare import DEMO_FILES, prepare, read_rows, write_csv
 from training.split import create_split
 from training.train_intent import train
 
@@ -52,46 +49,10 @@ def test_demo_cannot_be_implicitly_served(demo):
             load_intent(demo, candidate=name, demo=True)
 
 
-def test_lock_and_load_with_test_double_only(monkeypatch, tmp_path):
-    # A small vocabulary repeated with distinct indices exercises real file I/O.
-    rows = [
-        {
-            "id": f"{label}-{i}",
-            "text": f"{label} {i}",
-            "intent": label,
-            "group_id": f"{label}-{i // 2}",
-            "source": "test_fixture",
-        }
-        for label in LABELS
-        for i in range(120)
-    ]
-    write_csv(tmp_path / "intents.csv", sorted(rows, key=lambda row: row["id"]))
-    create_split(tmp_path, demo=False)
-    (tmp_path / "test.csv").rename(tmp_path / "sealed.csv")
-    encoder = ModuleType("app.ml.encoder")
-    calls = []
-
-    def encode(texts):
-        calls.append(len(texts))
-        return np.eye(8, 384)[[len(t) % 8 for t in texts]]
-
-    encoder.encode = encode
-    monkeypatch.setitem(sys.modules, "app.ml.encoder", encoder)
-    train(tmp_path, demo=False, tune=True, encoder_version="fixture")
-    assert calls == [672, 156]  # No additional calls for the other C values.
+def test_lock_and_load_with_test_double_only(team_run):
+    tmp_path, evidence, calls = team_run
     dest = tmp_path / "tuned"
     report = dest / "validation.json"
-    evidence = {
-        "validation_sha256": digest(report),
-        "models": {
-            m: {
-                "safety_passed": m == "M3",
-                "api_p95_ms": 1000,
-                "peak_ram_bytes": 100_000_000,
-            }
-            for m in MODELS
-        },
-    }
     assert lock(tmp_path, evidence) == "M3"
     with pytest.raises(FileExistsError):
         lock(tmp_path, evidence)

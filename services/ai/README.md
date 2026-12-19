@@ -86,7 +86,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 ### PR 5 · Tuần 4–5 · Triển khai và nghiệm thu
 
 - [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Chờ 001 và 002 trước khi áp dụng lên Neon.
-- [ ] 22 · Quản lý phiên bản, khôi phục mô hình và triển khai API quản trị có kiểm tra quyền.
+- [x] 22 · Đăng ký và khôi phục [phiên bản mô hình](app/ml/), kiểm tra quyền [API quản trị](app/api/). Chờ bộ xác thực Identity thật.
 - [ ] 23 · Đóng gói Docker, ghép Compose, Neon và kiểm tra đường đặt lịch thủ công khi AI lỗi.
 - [ ] 24 · Cùng nhóm chạy 100 hội thoại, so sánh V1/V2, lưu kết quả và hoàn thiện báo cáo.
 
@@ -106,7 +106,7 @@ python -m venv .venv
 
 Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.0.0.1:8010/docs) để xem các tuyến đã đăng ký. Đặt `AI_DOCS_ENABLED=false` để tắt trang tài liệu và OpenAPI do FastAPI sinh.
 
-Ở PR 1, ứng dụng thật chỉ mở `GET /ai/health`. Mặc định trả `503 AI_NOT_READY` vì chưa nạp mô hình và dịch vụ phụ thuộc. Có thể [phát lại các mẫu POST](../../contracts/http/ai-examples/) ở cổng 8011 để thử giao diện. Máy chủ mẫu chạy riêng, không cần token, MiniLM hoặc Neon.
+Ứng dụng có hai tuyến nội bộ `GET /ai/health` và `GET /admin/models`. Mặc định kiểm tra sẵn sàng trả `503 AI_NOT_READY` khi chưa có đủ mô hình và dịch vụ phụ thuộc. Có thể [phát lại các mẫu POST](../../contracts/http/ai-examples/) ở cổng 8011 để thử giao diện. Máy chủ mẫu chạy riêng, không cần token, MiniLM hoặc Neon.
 
 ### Kiểm tra trước khi mở PR
 

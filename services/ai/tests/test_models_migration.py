@@ -1,11 +1,6 @@
-import importlib.util
-import os
-from pathlib import Path
-
 import pytest
 import sqlalchemy as sa
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
+from conftest import migrate
 
 TABLES = {
     "dataset_versions",
@@ -14,53 +9,6 @@ TABLES = {
     "model_parameters",
     "model_metrics",
 }
-
-
-def revision():
-    path = Path(__file__).resolve().parents[1] / "alembic/versions/003_models.py"
-    spec = importlib.util.spec_from_file_location("models_revision", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert (module.revision, module.down_revision) == ("003_models", "002_content")
-    return module
-
-
-@pytest.fixture
-def db_engine():
-    # Never fall back to a team URL. Each PG test gets its own temporary schema.
-    url = sa.engine.make_url(os.environ.get("AI_TEST_POSTGRES_URL", "sqlite://"))
-    if url.get_backend_name() != "sqlite" and (
-        url.drivername != "postgresql+psycopg"
-        or url.host != "127.0.0.1"
-        or url.database != "hqh_ai_test"
-        or url.query
-    ):
-        pytest.fail("Use only a disposable local hqh_ai_test database")
-    engine = sa.create_engine(url)
-    if engine.dialect.name == "sqlite":
-
-        @sa.event.listens_for(engine, "connect")
-        def enable_fk(dbapi, _):
-            dbapi.execute("PRAGMA foreign_keys=ON")
-    else:
-        from uuid import uuid4
-
-        schema = "pr5_" + uuid4().hex
-        with engine.begin() as conn:
-            conn.execute(sa.text(f'CREATE SCHEMA "{schema}"'))
-            conn.execute(sa.text(f'SET search_path TO "{schema}"'))
-    try:
-        yield engine
-    finally:
-        if engine.dialect.name == "postgresql":
-            with engine.begin() as conn:
-                conn.execute(sa.text(f'DROP SCHEMA "{schema}" CASCADE'))
-        engine.dispose()
-
-
-def migrate(conn, operation):
-    with Operations.context(MigrationContext.configure(conn)):
-        getattr(revision(), operation)()
 
 
 def test_upgrade_downgrade_restores_previous_schema(db_engine):
