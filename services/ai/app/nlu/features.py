@@ -10,6 +10,14 @@ def normalize(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
+def fold_accents(text: str) -> str:
+    return "".join(
+        char
+        for char in unicodedata.normalize("NFD", text)
+        if not unicodedata.combining(char)
+    ).replace("đ", "d")
+
+
 def minilm_features(texts: list[str]) -> np.ndarray:
     """Only the shared encoder owns MiniLM. Never pickle its weights in a classifier."""
     try:
