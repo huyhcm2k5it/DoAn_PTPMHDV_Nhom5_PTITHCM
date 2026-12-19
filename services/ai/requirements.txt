@@ -1,5 +1,6 @@
 -r requirements-training.txt
 fastapi==0.168.3
+httpx==0.28.1
 pydantic==2.14.4
 pydantic-settings==2.16.4
 uvicorn==0.58.0

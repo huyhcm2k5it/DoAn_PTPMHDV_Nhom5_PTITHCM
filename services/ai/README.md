@@ -78,7 +78,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 - [x] 17 · Trích khoa, ngày, giờ, mức phí và ưu tiên từ câu tiếng Việt.
 - [x] 18 · Cập nhật DST, giữ điều kiện khi hỏi chen và xóa đúng trường khi đổi ý.
-- [ ] 19 · Kết nối Catalog CA-001–003, xử lý phân trang, thiếu giá và lỗi nguồn.
+- [x] 19 · Kết nối Catalog CA-001–003, xử lý phân trang, thiếu giá và lỗi nguồn.
 - [ ] 20 · Lọc lịch theo điều kiện bắt buộc trước khi chuyển Quân xếp hạng.
 
 **Bàn giao** — Chạy [ca đổi điều kiện](tests/), lưu trạng thái từng lượt. Tách lỗi nhận diện, trích điều kiện, DST và lọc lịch khi phân tích.
