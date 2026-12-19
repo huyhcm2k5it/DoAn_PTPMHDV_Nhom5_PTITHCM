@@ -8,7 +8,6 @@ from pathlib import Path
 import joblib
 import sklearn
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, f1_score
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.preprocessing import FunctionTransformer
@@ -16,12 +15,10 @@ from sklearn.svm import LinearSVC
 
 from app.nlu.features import minilm_features, normalize
 
+from .eval_intent import ABSTAIN, validation_scores
 from .prepare import LABELS, digest, output_dir
 from .rules import predict_rule
 from .split import development_data
-
-# This is an offline abstention, distinct from the API action NO_MATCH (no slots).
-ABSTAIN = "ABSTAIN"
 
 
 def word_features() -> TfidfVectorizer:
@@ -50,18 +47,6 @@ def build_model(name: str) -> Pipeline:
             ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
         ]
     )
-
-
-def validation_scores(rows, predictions) -> dict:
-    expected = [row["intent"] for row in rows]
-    return {
-        "correct": sum(y == p for y, p in zip(expected, predictions, strict=True)),
-        "unmatched": predictions.count(ABSTAIN),
-        "accuracy": accuracy_score(expected, predictions),
-        "macro_f1": f1_score(
-            expected, predictions, labels=LABELS, average="macro", zero_division=0
-        ),
-    }
 
 
 def train(folder: Path, *, demo: bool, encoder_version: str | None = None) -> dict:
@@ -134,7 +119,8 @@ def main() -> None:
     for name, score in report["validation"].items():
         print(
             f"{name}: correct={score['correct']} unmatched={score['unmatched']} "
-            f"accuracy={score['accuracy']:.4f} macro_f1={score['macro_f1']:.4f}"
+            f"accuracy={score['accuracy']:.4f} macro_precision={score['macro_precision']:.4f} "
+            f"macro_recall={score['macro_recall']:.4f} macro_f1={score['macro_f1']:.4f}"
         )
 
 

@@ -65,7 +65,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 ### PR 3 · Tuần 3 · M3, đánh giá và suy luận
 
 - [x] 12 · Nối M3 với `encode(texts)`, kiểm tra vector 384 chiều và chỉ huấn luyện LinearSVC. Đã thử giao diện bằng vector giả trong kiểm thử. Chờ encoder của Hưng để đo M3 thật.
-- [ ] 13 · Tính Accuracy, Precision, Recall, Macro-F1 và ma trận nhầm lẫn.
+- [x] 13 · Tính Accuracy, Precision, Recall, Macro-F1 và ma trận nhầm lẫn.
 - [ ] 14 · So sánh M0–M3, vẽ biểu đồ, đo thời gian và RAM trên cùng CPU.
 - [ ] 15 · Hiệu chỉnh tham số và ngưỡng hỏi lại, khóa cấu hình trước khi mở tập kiểm tra.
 - [ ] 16 · Tích hợp `predict_intent` và cờ hỏi lại để Quân dùng trong FSM.

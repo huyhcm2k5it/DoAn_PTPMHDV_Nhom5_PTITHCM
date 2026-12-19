@@ -5,9 +5,10 @@ import pytest
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.svm import LinearSVC
 
+from training.eval_intent import ABSTAIN, validation_scores
 from training.prepare import DEMO_FILES, LABELS, prepare, write_csv
 from training.split import create_split
-from training.train_intent import ABSTAIN, build_model, train, validation_scores
+from training.train_intent import build_model, train
 
 
 def test_m0_abstentions_are_counted_as_errors():
