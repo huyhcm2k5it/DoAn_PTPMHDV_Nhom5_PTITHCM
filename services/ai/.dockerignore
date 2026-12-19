@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!requirements-training.txt
+!app/
+!app/**/*.py
+!training/
+!training/*.py
+!alembic/
+!alembic/versions/
+!alembic/versions/*.py
+**/.env*
+**/__pycache__/

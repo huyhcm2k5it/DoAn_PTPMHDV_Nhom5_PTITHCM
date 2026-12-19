@@ -50,3 +50,32 @@ def test_existing_slots_survive_upgrade_downgrade(chat_db):
             "SELECT slots FROM chat_session_slots"
         ).scalar_one() == {"priority": "earliest"}
         command.upgrade(cfg, "001a")
+
+
+def test_chat_and_models_share_one_migration_chain(isolated_db):
+    cfg = Config("alembic.ini")
+    with isolated_db.begin() as c:
+        cfg.attributes["connection"] = c
+        command.upgrade(cfg, "001a")
+        chat_tables = set(inspect(c).get_table_names())
+        session = c.exec_driver_sql(
+            "INSERT INTO chat_sessions(session_id,owner_id,expires_at) VALUES(gen_random_uuid(),gen_random_uuid(),now()+interval '1 hour') RETURNING session_id"
+        ).scalar_one()
+        models = {
+            "dataset_versions",
+            "dataset_samples",
+            "model_versions",
+            "model_parameters",
+            "model_metrics",
+        }
+        command.upgrade(cfg, "head")
+        assert models <= set(inspect(c).get_table_names())
+        command.downgrade(cfg, "001a")
+        assert set(inspect(c).get_table_names()) == chat_tables
+        assert (
+            c.exec_driver_sql("SELECT session_id FROM chat_sessions").scalar_one()
+            == session
+        )
+        command.upgrade(cfg, "head")
+        command.downgrade(cfg, "base")
+        assert set(inspect(c).get_table_names()) == {"alembic_version"}

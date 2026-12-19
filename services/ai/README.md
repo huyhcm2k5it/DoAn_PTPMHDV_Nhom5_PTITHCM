@@ -85,12 +85,38 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 5 · Tuần 4–5 · Triển khai và nghiệm thu
 
-- [ ] 21 · Tạo migration 003 cho 5 bảng dataset và mô hình. Có thể chuẩn bị từ tuần 2 sau 001 của Quân và 002 của Hưng.
-- [ ] 22 · Quản lý phiên bản, khôi phục mô hình và triển khai API quản trị có kiểm tra quyền.
-- [ ] 23 · Đóng gói Docker, ghép Compose, Neon và kiểm tra đường đặt lịch thủ công khi AI lỗi.
-- [ ] 24 · Cùng nhóm chạy 100 hội thoại, so sánh V1/V2, lưu kết quả và hoàn thiện báo cáo.
+- [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Bản 003_models nối sau 001a. Chờ kiểm tra quyền và tích hợp nội dung trước khi áp dụng lên Neon.
+- [x] 22 · Đăng ký và khôi phục [phiên bản mô hình](app/ml/), kiểm tra quyền [API quản trị](app/api/). Chờ bộ xác thực Identity thật.
+- [x] 23 · Đóng gói Docker, ghép [profile Compose](#docker-ai) và kiểm tra trang đặt lịch thủ công riêng. Còn chờ kiểm tra Neon sau migration và lối chuyển từ widget khi mất kết nối.
+- [ ] 24 · Đã chuẩn bị [công cụ so sánh V1/V2](docs/NGHIEM_THU.md#so-sanh-v1-v2). Còn chờ nhóm chạy 100 hội thoại độc lập, đối chiếu số liệu và hoàn thiện báo cáo.
 
 **Bàn giao** — Đối chiếu [checklist bảo vệ](docs/NGHIEM_THU.md), tách kết quả kiểm thử hồi quy khỏi bằng chứng cải thiện trên bộ độc lập. Công bố cả ca chưa đạt.
+
+| Việc cần ghép tiếp                                                                             | Người phụ trách |
+| ---------------------------------------------------------------------------------------------- | --------------- |
+| Ghép migration nội dung sau đầu cuối Alembic hiện hành                             | Quân và Hưng    |
+| Cấp đầu vào cho M3, xác minh quyền quản trị và khôi phục phiên bản FAQ                         | Hưng            |
+| Ghép FSM, tìm lịch, xếp hạng và ghi đáp án 100 hội thoại                                       | Quân            |
+| Chạy đủ M0–M3 trên dữ liệu đã duyệt, đo API và RAM, khóa lựa chọn, thử phát hành rồi khôi phục | Huy và nhóm     |
+
+Chưa áp dụng migration vào Neon, phát hành mô hình thực tế hoặc công bố kết quả nghiệm thu. Giữ nguyên đường đặt lịch thủ công cho đến khi xác minh được cả luồng tích hợp.
+
+<a id="docker-ai"></a>
+
+## Chạy riêng AI bằng Docker Compose
+
+Từ gốc kho mã, dùng cấu hình riêng để thử container mà không cần biến môi trường của ba thành viên. Profile `ai` cũng được ghép vào [Compose chung](../../infra/compose/compose.yaml). Không dịch vụ nào phụ thuộc vào readiness của AI.
+
+```powershell
+docker compose -f infra/compose/compose.ai.yaml --profile ai up -d --build ai
+curl.exe -i http://127.0.0.1:8010/ai/health
+curl.exe -i http://127.0.0.1:8010/admin/models
+docker compose -f infra/compose/compose.ai.yaml --profile ai down
+```
+
+Trong lần thử chưa ghép, mong đợi `503 AI_NOT_READY` cho health và 401 cho yêu cầu quản trị thiếu token. Docker sẽ đánh dấu container chưa sẵn sàng. Kiểm tra chức năng tìm lịch trên Web ở `/patient/appointments/new`. Dừng riêng AI không làm dừng Web.
+
+Khi đã có bản phát hành của nhóm, thêm `--env-file services/ai/.env` sau `docker compose`. Dùng `DATABASE_URL` của `ai_db` cho ứng dụng và các mã [luật, FAQ, encoder](app/ml/) khớp với gói đã chọn. Compose chỉ gắn thư mục `services/ai/artifacts/releases` để đọc. Không truyền `DATABASE_URL_UNPOOLED` cho tiến trình Web hoặc FastAPI. Biến này dành cho Alembic ngoài container. Không tự chạy migration khi khởi động.
 
 <a id="chay-fastapi"></a>
 
@@ -106,15 +132,15 @@ python -m venv .venv
 
 Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.0.0.1:8010/docs) để xem các tuyến đã đăng ký. Đặt `AI_DOCS_ENABLED=false` để tắt trang tài liệu và OpenAPI do FastAPI sinh.
 
-Ở PR 1, ứng dụng thật chỉ mở `GET /ai/health`. Mặc định trả `503 AI_NOT_READY` vì chưa nạp mô hình và dịch vụ phụ thuộc. Có thể [phát lại các mẫu POST](../../contracts/http/ai-examples/) ở cổng 8011 để thử giao diện. Máy chủ mẫu chạy riêng, không cần token, MiniLM hoặc Neon.
+Ứng dụng có hai tuyến nội bộ `GET /ai/health` và `GET /admin/models`. Mặc định kiểm tra sẵn sàng trả `503 AI_NOT_READY` khi chưa có đủ mô hình và dịch vụ phụ thuộc. Có thể [phát lại các mẫu POST](../../contracts/http/ai-examples/) ở cổng 8011 để thử giao diện. Máy chủ mẫu chạy riêng, không cần token, MiniLM hoặc Neon.
 
 ### Kiểm tra trước khi mở PR
 
 Từ `services/ai/`, chạy các lệnh tương ứng với [workflow AI](../../.github/workflows/ai-contracts.yml).
 
 ```powershell
-.\.venv\Scripts\python.exe -m ruff check app training tests mock_api.py
-.\.venv\Scripts\python.exe -m ruff format --check app training tests mock_api.py
+.\.venv\Scripts\python.exe -m ruff check app training tests alembic/versions mock_api.py
+.\.venv\Scripts\python.exe -m ruff format --check app training tests alembic/versions mock_api.py
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 

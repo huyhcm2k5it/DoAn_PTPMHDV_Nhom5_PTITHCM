@@ -68,7 +68,7 @@ python -m ruff format --check app training tests mock_api.py alembic
 
 ### Cấu hình ghép dịch vụ
 
-Cấp `DATABASE_URL` qua pool và `DATABASE_URL_UNPOOLED` trực tiếp trong môi trường tiến trình. Kết nối từ xa yêu cầu TLS. Với database phát triển riêng đã chọn đúng đích, dùng `python -m alembic upgrade 001a`. Bản `001` tạo bốn bảng. Bản `001a` thêm `chat_session_slots.dialogue_context` để lưu lựa chọn chờ xác nhận và bị từ chối, tách khỏi các điều kiện đã chốt. Chỉ dùng `python -m alembic downgrade base` trên database thử có thể xóa dữ liệu. Các bản 002 và 003 thuộc phần khác.
+Cấp `DATABASE_URL` qua pool và `DATABASE_URL_UNPOOLED` trực tiếp trong môi trường tiến trình. Kết nối từ xa yêu cầu TLS. Với database phát triển riêng đã chọn đúng đích, dùng `python -m alembic upgrade 001a`. Bản `001` tạo bốn bảng. Bản `001a` thêm `chat_session_slots.dialogue_context` để lưu lựa chọn chờ xác nhận và bị từ chối, tách khỏi các điều kiện đã chốt. Chỉ dùng `python -m alembic downgrade base` trên database thử có thể xóa dữ liệu. Để chạy cả registry của Huy trên cơ sở dữ liệu thử, nâng đến `head` theo [chuỗi migration](../alembic/versions/).
 
 ```python
 from app.api.chat import ChatService
