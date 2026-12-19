@@ -1,0 +1,146 @@
+[
+  {
+    "name": "create-session",
+    "method": "POST",
+    "path": "/chat/sessions",
+    "body": {
+      "locale": "vi-VN"
+    },
+    "status": 201,
+    "response": {
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "expires_at": "2027-05-20T12:30:00+07:00",
+      "context_version": 0,
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "find",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Khám mắt ngày 21/05/2027 sau 17 giờ, dưới 300 nghìn, ưu tiên sớm.",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000008",
+      "context_version": 0
+    },
+    "status": 200,
+    "response": {
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "message_id": "00000000-0000-4000-8000-000000000002",
+      "context_version": 1,
+      "intent": "FIND_SLOT",
+      "action": "PRESENT_OPTIONS",
+      "message": "Có một giờ phù hợp. Chưa giữ chỗ.",
+      "slots": {
+        "department_id": "00000000-0000-4000-8000-000000000005",
+        "service_id": "00000000-0000-4000-8000-000000000007",
+        "date": "2027-05-21",
+        "time_after": {
+          "operator": ">",
+          "value": "17:00"
+        },
+        "max_price": {
+          "operator": "<",
+          "value": 300000
+        },
+        "priority": "earliest"
+      },
+      "cards": [
+        {
+          "suggestion_id": "00000000-0000-4000-8000-000000000003",
+          "slot_id": "00000000-0000-4000-8000-000000000004",
+          "department_id": "00000000-0000-4000-8000-000000000005",
+          "doctor_id": "00000000-0000-4000-8000-000000000006",
+          "doctor_name": "Bác sĩ mẫu A",
+          "service_id": "00000000-0000-4000-8000-000000000007",
+          "facility": "Cơ sở mô phỏng",
+          "start_at": "2027-05-21T17:30:00+07:00",
+          "price": 280000,
+          "reason": "Giờ sớm nhất sau 17:00 có phí dưới 300.000 đồng.",
+          "source": "CA-003+AP-004"
+        }
+      ],
+      "model_version": "demo-fixture",
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "select",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Chọn lịch đầu tiên",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000009",
+      "context_version": 1,
+      "suggestion_id": "00000000-0000-4000-8000-000000000003"
+    },
+    "status": 200,
+    "response": {
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "message_id": "00000000-0000-4000-8000-000000000010",
+      "context_version": 2,
+      "intent": "SELECT_OPTION",
+      "action": "HANDOFF",
+      "message": "Giờ khám còn trống. Tiếp tục chọn hồ sơ trên Web.",
+      "slots": {
+        "department_id": "00000000-0000-4000-8000-000000000005",
+        "service_id": "00000000-0000-4000-8000-000000000007",
+        "date": "2027-05-21",
+        "time_after": {
+          "operator": ">",
+          "value": "17:00"
+        },
+        "max_price": {
+          "operator": "<",
+          "value": 300000
+        },
+        "priority": "earliest",
+        "selection_index": 1
+      },
+      "cards": [
+        {
+          "suggestion_id": "00000000-0000-4000-8000-000000000003",
+          "slot_id": "00000000-0000-4000-8000-000000000004",
+          "department_id": "00000000-0000-4000-8000-000000000005",
+          "doctor_id": "00000000-0000-4000-8000-000000000006",
+          "doctor_name": "Bác sĩ mẫu A",
+          "service_id": "00000000-0000-4000-8000-000000000007",
+          "facility": "Cơ sở mô phỏng",
+          "start_at": "2027-05-21T17:30:00+07:00",
+          "price": 280000,
+          "reason": "Giờ sớm nhất sau 17:00 có phí dưới 300.000 đồng.",
+          "source": "CA-003+AP-004"
+        }
+      ],
+      "model_version": "demo-fixture",
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "review-only",
+    "method": "POST",
+    "path": "/chat/feedback",
+    "body": {
+      "message_id": "00000000-0000-4000-8000-000000000002",
+      "rating": "NOT_HELPFUL",
+      "correction": "Tôi muốn giờ muộn hơn.",
+      "consent_to_review": true,
+      "consent_to_train": false
+    },
+    "status": 201,
+    "response": {
+      "status": "PENDING_REVIEW",
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  }
+]

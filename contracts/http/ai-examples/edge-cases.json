@@ -1,0 +1,144 @@
+[
+  {
+    "name": "reused-id",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Đổi sang ngày khác",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000008",
+      "context_version": 0
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "REQUEST_ID_CONFLICT",
+        "message": "Mã yêu cầu đã được dùng với nội dung khác."
+      },
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "stale-context",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Bỏ giới hạn phí",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000011",
+      "context_version": 0
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "STALE_CONTEXT",
+        "message": "Phiên đã thay đổi. Vui lòng xem danh sách mới."
+      },
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "stale-card",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Chọn lịch đầu tiên",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000012",
+      "context_version": 2,
+      "suggestion_id": "00000000-0000-4000-8000-000000000003"
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "STALE_SUGGESTION",
+        "message": "Thẻ hết hiệu lực. Vui lòng chọn lại."
+      },
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "no-match",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Khám mắt ngày 21/05/2027 sau 17 giờ, dưới 300 nghìn, ưu tiên sớm.",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000013",
+      "context_version": 0
+    },
+    "status": 200,
+    "response": {
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "message_id": "00000000-0000-4000-8000-000000000014",
+      "context_version": 1,
+      "intent": "FIND_SLOT",
+      "action": "NO_MATCH",
+      "message": "Không có lịch phù hợp.",
+      "slots": {
+        "department_id": "00000000-0000-4000-8000-000000000005",
+        "service_id": "00000000-0000-4000-8000-000000000007",
+        "date": "2027-05-21",
+        "time_after": {
+          "operator": ">",
+          "value": "17:00"
+        },
+        "max_price": {
+          "operator": "<",
+          "value": 300000
+        },
+        "priority": "earliest"
+      },
+      "cards": [],
+      "model_version": "demo-fixture",
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  },
+  {
+    "name": "unavailable",
+    "method": "POST",
+    "path": "/chat/sessions/00000000-0000-4000-8000-000000000001/messages",
+    "body": {
+      "text": "Khám mắt ngày 21/05/2027 sau 17 giờ, dưới 300 nghìn, ưu tiên sớm.",
+      "locale": "vi-VN",
+      "request_id": "00000000-0000-4000-8000-000000000015",
+      "context_version": 0
+    },
+    "status": 200,
+    "response": {
+      "session_id": "00000000-0000-4000-8000-000000000001",
+      "message_id": "00000000-0000-4000-8000-000000000016",
+      "context_version": 1,
+      "intent": "FIND_SLOT",
+      "action": "DATA_UNAVAILABLE",
+      "message": "Chưa tra được lịch. Vui lòng thử lại sau.",
+      "slots": {
+        "department_id": "00000000-0000-4000-8000-000000000005",
+        "service_id": "00000000-0000-4000-8000-000000000007",
+        "date": "2027-05-21",
+        "time_after": {
+          "operator": ">",
+          "value": "17:00"
+        },
+        "max_price": {
+          "operator": "<",
+          "value": 300000
+        },
+        "priority": "earliest"
+      },
+      "cards": [],
+      "model_version": "demo-fixture",
+      "meta": {
+        "correlationId": "demo-patient-01"
+      }
+    }
+  }
+]
