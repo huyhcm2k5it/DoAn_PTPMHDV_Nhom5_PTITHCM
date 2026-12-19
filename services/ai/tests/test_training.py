@@ -40,7 +40,7 @@ def test_m2_combines_word_and_character_features_without_learning_from_queries()
 
 def test_unknown_model_is_not_silently_replaced():
     with pytest.raises(ValueError, match="Unknown"):
-        build_model("M3")
+        build_model("UNKNOWN")
 
 
 def test_training_runs_without_test_and_local_model_reloads(tmp_path):

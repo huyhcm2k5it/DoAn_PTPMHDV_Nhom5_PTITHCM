@@ -8,6 +8,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from app.nlu.features import normalize
 from app.schemas import Intent
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,11 +19,6 @@ LABELS = [item.value for item in Intent]
 
 def output_dir(demo: bool) -> Path:
     return ROOT / "artifacts" / ("demo" if demo else "team")
-
-
-def normalize(text: str) -> str:
-    """Keep accents, price operators, negation, abbreviations and intentional typos."""
-    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
 def fold_accents(text: str) -> str:

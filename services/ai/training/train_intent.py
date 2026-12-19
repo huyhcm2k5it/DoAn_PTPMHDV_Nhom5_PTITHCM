@@ -11,9 +11,12 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.preprocessing import FunctionTransformer
 from sklearn.svm import LinearSVC
 
-from .prepare import LABELS, digest, normalize, output_dir
+from app.nlu.features import minilm_features, normalize
+
+from .prepare import LABELS, digest, output_dir
 from .rules import predict_rule
 from .split import development_data
 
@@ -32,18 +35,21 @@ def build_model(name: str) -> Pipeline:
         return Pipeline(
             [("features", word_features()), ("classifier", MultinomialNB(alpha=1.0))]
         )
-    if name == "M2":
+    if name == "M3":
+        features = FunctionTransformer(minilm_features)
+    elif name == "M2":
         characters = TfidfVectorizer(
             analyzer="char_wb", ngram_range=(3, 5), preprocessor=normalize
         )
         features = FeatureUnion([("word", word_features()), ("char", characters)])
-        return Pipeline(
-            [
-                ("features", features),
-                ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
-            ]
-        )
-    raise ValueError(f"Unknown intent model {name}")
+    else:
+        raise ValueError(f"Unknown intent model {name}")
+    return Pipeline(
+        [
+            ("features", features),
+            ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
+        ]
+    )
 
 
 def validation_scores(rows, predictions) -> dict:
@@ -58,7 +64,9 @@ def validation_scores(rows, predictions) -> dict:
     }
 
 
-def train(folder: Path, *, demo: bool) -> dict:
+def train(folder: Path, *, demo: bool, encoder_version: str | None = None) -> dict:
+    if encoder_version is not None and not encoder_version.strip():
+        raise ValueError("Provide the shared encoder revision for M3")
     learning, validation, split = development_data(folder, demo=demo)
     texts = [row["text"] for row in learning]
     labels = [row["intent"] for row in learning]
@@ -66,7 +74,7 @@ def train(folder: Path, *, demo: bool) -> dict:
     # Abstentions stay in the denominator, but are not a ninth target class.
     predictions = {"M0": [predict_rule(q) or ABSTAIN for q in queries]}
     artifacts = {}
-    for name in ("M1", "M2"):
+    for name in ("M1", "M2", "M3") if encoder_version else ("M1", "M2"):
         pipeline = build_model(name)
         pipeline.fit(texts, labels)
         predictions[name] = pipeline.predict(queries).tolist()
@@ -76,6 +84,7 @@ def train(folder: Path, *, demo: bool) -> dict:
 
     report = {
         "mode": split["mode"],
+        "encoder_version": encoder_version,
         "dataset_sha256": split["dataset_sha256"],
         "split_sha256": digest(folder / "split.json"),
         "seed": split["seed"],
@@ -107,11 +116,16 @@ def train(folder: Path, *, demo: bool) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--encoder-version", help="Also run M3 with this shared encoder revision"
+    )
+    parser.add_argument(
         "--demo", action="store_true", help="Use the synthetic rehearsal split"
     )
     args = parser.parse_args()
     try:
-        report = train(output_dir(args.demo), demo=args.demo)
+        report = train(
+            output_dir(args.demo), demo=args.demo, encoder_version=args.encoder_version
+        )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(
