@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.clients.catalog import Department
-from app.nlu.departments import dictionary, fold, verified_department
+from app.nlu.departments import canonical, dictionary, fold, verified_department
 from app.schemas import Slots
 
 
@@ -43,10 +43,17 @@ class Specialty:
         )
 
 
+def affirmative(text: str) -> bool:
+    words = fold(text)
+    if words in {"dung", "dung roi"}:
+        return canonical(text).split()[0] == "đúng"
+    return words in {"co", "dong y", "vang", "ok", "xac nhan"}
+
+
 def confirm(
     text: str, pending: UUID, departments: Iterable[Department]
 ) -> Department | None:
-    if fold(text) not in {"dung", "dung roi", "vang", "dong y", "ok", "xac nhan", "co"}:
+    if not affirmative(text):
         return None
     items = list(departments)
     for d in items:

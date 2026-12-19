@@ -206,3 +206,27 @@ def test_resume_choice_after_faq():
     fsm.predict = lambda _: Intent.ASK_PRICE
     price = invoke(fsm, Snapshot(BASE), "Khám mắt giá bao nhiêu?")
     assert "280.000" in price.reply.message and price.reply.slots == BASE
+
+
+@pytest.mark.parametrize("kind", ["department", "doctor", "suggestion"])
+def test_stop_is_not_confirmation(kind):
+    from app.db.sessions import Context
+
+    pending = uuid4()
+    state = Snapshot(
+        Slots(),
+        pending_department=pending if kind == "department" else None,
+        pending_suggestion=pending if kind == "suggestion" else None,
+        context=Context(doctor=pending) if kind == "doctor" else Context(),
+    )
+    fsm = Dialogue(lambda _: Intent.SELECT_OPTION, "test", None, None, None)
+    for text in ("Dừng!", "Dừng.", "Dừng rồi"):
+        stopped = invoke(fsm, state, text)
+        assert stopped.reply.action == Action.CANCEL and stopped.context.paused
+        assert stopped.invalidate and not stopped.pending_suggestion
+        assert not stopped.pending_department and not stopped.context.doctor
+    unclear = invoke(fsm, state, "dung")
+    assert unclear.reply.action == Action.ASK_CLARIFICATION
+    assert unclear.pending_department == state.pending_department
+    assert unclear.pending_suggestion == state.pending_suggestion
+    assert unclear.context == state.context

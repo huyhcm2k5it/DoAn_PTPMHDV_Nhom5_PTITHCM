@@ -15,10 +15,10 @@ from app.dialogue.requests import interpret, requested_doctors
 from app.dialogue.resolution import named, resolve
 from app.dialogue.safety import sensitive
 from app.dialogue.scope import ambiguous, outside
-from app.nlu.departments import fold
+from app.nlu.departments import canonical, fold
 from app.nlu.service_phrase import service_phrases, wants_search
 from app.nlu.slots import SlotPatch
-from app.nlu.specialty import Specialty, confirm
+from app.nlu.specialty import Specialty, affirmative, confirm
 from app.reco.explanation import explain
 from app.schemas import Action, Intent, Meta, Reply, SlotCard, Slots, Turn
 
@@ -112,15 +112,29 @@ class Dialogue:
                 pending=state.pending_department,
                 context=state.context,
             )
-        yes = fold(text) in {
-            "co",
-            "dong y",
-            "dung",
-            "dung roi",
-            "xac nhan",
-            "vang",
-            "ok",
-        }
+        yes = affirmative(text)
+        # Accent folding conflates "đúng" (yes) with "dừng" (stop).
+        stop = canonical(text) in {"dừng", "dừng rồi"}
+        if (
+            words in {"dung", "dung roi"}
+            and not stop
+            and (
+                not yes
+                or not (
+                    state.pending_department
+                    or state.context.doctor
+                    or state.pending_suggestion
+                )
+            )
+        ):
+            return respond(
+                Answer(
+                    Action.ASK_CLARIFICATION, "Bạn muốn xác nhận hay dừng tìm lịch?"
+                ),
+                pending=state.pending_department,
+                selection=state.pending_suggestion,
+                context=state.context,
+            )
         if words in {"xin chao", "chao", "cam on", "cam on ban"}:
             return respond(
                 Answer(Action.RESPOND, "Mình có thể giúp bạn tra dịch vụ và tìm lịch."),
@@ -148,7 +162,9 @@ class Dialogue:
         accepting = state.pending_department and yes
         doctor_accept = state.context.doctor if yes else None
         multiple = "bao nhieu" in words and ("con gio" in words or "tim lich" in words)
-        if (accepting or doctor_accept) and text.casefold().strip() != "dừng":
+        if stop:
+            intent = Intent.STOP_OR_RESET
+        elif accepting or doctor_accept:
             intent = Intent.FIND_SLOT
         elif selection or words in {"cai thu hai", "gio thu hai", "chon gio dau tien"}:
             intent = Intent.SELECT_OPTION
@@ -163,14 +179,11 @@ class Dialogue:
             "tim lai tu dau",
             "dung tim",
             "dung tim lich",
-            "dung",
             "xoa het",
         }:
             intent = Intent.STOP_OR_RESET
         elif (
-            accepting
-            or doctor_accept
-            or multiple
+            multiple
             or "kinh phi sinh vien" in words
             or "can bang" in words
             or words.startswith(
