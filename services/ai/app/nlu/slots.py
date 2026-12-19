@@ -39,7 +39,7 @@ CLOCK = re.compile(
 MONEY = re.compile(
     r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(nghin|ngan|k|trieu|vnd|dong|d)?\b"
 )
-DAY = re.compile(r"\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?\b")
+DAY = re.compile(r"(?<![\d/-])\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?\b(?![/-])")
 WEEK = re.compile(
     r"\b(?:thu (hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)(?: tuan (nay|toi|sau))?\b"
 )
@@ -124,6 +124,25 @@ def price_limit(match: re.Match) -> MaxPrice | None:
     return MaxPrice(operator=operator, value=value)
 
 
+def removals(text: str) -> set[str]:
+    fields = set()
+    for key, phrase in CLEAR.items():
+        if re.search(r"\b" + phrase + r" nao cung duoc\b", text):
+            fields.add(key)
+        for match in re.finditer(REMOVE + phrase + r"\b", text):
+            fields.add(key)
+            tail = text[match.end() :]
+            for other, paired in CLEAR.items():
+                if re.match(
+                    r" (?:va|lan) (?:gioi han )?"
+                    + paired
+                    + r"(?=$|[,.!?]| di\b| nua\b)",
+                    tail,
+                ):
+                    fields.add(other)
+    return fields
+
+
 def selection(text: str) -> SlotPatch:
     names = {"dau": 1, "nhat": 1, "mot": 1, "hai": 2, "ba": 3}
     if re.search(r"\b(?:re nhat|som nhat|muon nhat|cuoi|khong chon|dung chon)\b", text):
@@ -148,12 +167,7 @@ def extract_slots(
 
     values = {}
     unclear = set()
-    clear = {
-        key
-        for key, phrase in CLEAR.items()
-        if re.search(REMOVE + phrase + r"\b", text)
-        or re.search(r"\b" + phrase + r" nao cung duoc\b", text)
-    }
+    clear = removals(text)
 
     def set_value(key, value):
         if key in clear or (key in values and values[key] != value):
@@ -206,7 +220,7 @@ def extract_slots(
         except ValueError:
             unclear.add("max_price")
     if re.search(
-        r"\b(?:khong duoi|khong phai|khong sau|khong tu|bo cai do|bo dieu kien do)\b",
+        r"\b(?:khong duoi|khong phai|khong sau|khong tu|bo cai do|bo dieu kien do|(?:khong|dung) (?:bo|xoa|go))\b",
         text,
     ):
         unclear.add("request")

@@ -65,6 +65,17 @@ def test_change_only_the_boundary_or_priority():
     assert third.slots.service_id == search().service_id
 
 
+def test_remove_both_limits_and_refuse_negated_or_incomplete_edits():
+    old = search()
+    result = turn(old, "Bỏ giới hạn phí và giờ")
+    assert result.invalidate_cards and not result.ask_again
+    assert result.slots.max_price is result.slots.time_after is None
+    assert result.slots.priority == old.priority
+    for text in ("Đừng bỏ giới hạn phí", "bỏ phí, đổi ngày sang 21/05/28"):
+        updated = turn(old, text)
+        assert updated.ask_again and updated.slots == old
+
+
 def test_unknown_or_partial_change_cannot_modify_any_field():
     old = search()
     for text in ("Bỏ cái đó đi", "bỏ phí nhưng ngày 31/2", "đổi đi", "mai hay hôm nay"):
