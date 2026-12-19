@@ -1,9 +1,15 @@
 import json
+import os
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
+from alembic.config import Config
 from jsonschema import Draft202012Validator, FormatChecker
+from sqlalchemy import event
+
+from alembic import command
+from app.db.connection import database
 
 
 @pytest.fixture(scope="session")
@@ -47,3 +53,37 @@ def service_item():
         }
 
     return build
+
+
+@pytest.fixture
+def isolated_db():
+    url = os.getenv("AI_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set AI_TEST_DATABASE_URL to run PostgreSQL integration tests")
+    schema = "quan_ai_test_" + uuid4().hex
+    engine = database(migration=True, url=url)
+    with engine.begin() as c:
+        c.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+
+    def isolate(c):
+        c.exec_driver_sql(f'SET LOCAL search_path TO "{schema}"')
+        if c.exec_driver_sql("SELECT current_schema()").scalar() != schema:
+            raise RuntimeError("Test schema unavailable")
+
+    event.listen(engine, "begin", isolate)
+    try:
+        yield engine
+    finally:
+        event.remove(engine, "begin", isolate)
+        with engine.begin() as c:
+            c.exec_driver_sql(f'DROP SCHEMA "{schema}" CASCADE')
+        engine.dispose()
+
+
+@pytest.fixture
+def chat_db(isolated_db):
+    config = Config("alembic.ini")
+    with isolated_db.begin() as c:
+        config.attributes["connection"] = c
+        command.upgrade(config, "001")
+    return isolated_db
