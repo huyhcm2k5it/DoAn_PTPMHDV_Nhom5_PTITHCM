@@ -1,8 +1,28 @@
-# Dữ liệu dự kiến
+# Dữ liệu và phân công kiểm tra chéo
 
-- `intents.csv` gồm 960 câu thuộc tám ý định, mỗi nhãn 120 câu.
-- `specialties.csv` gồm 160 câu riêng cho bốn khoa thử nghiệm. Nhãn khoa đối chiếu với Catalog.
-- `faq.json` gồm 48 mục có nguồn và thời hạn hiệu lực. Dành riêng 96 câu hỏi để đánh giá truy xuất.
-- Bộ 100 hội thoại độc lập có đáp án cho từng lượt để đánh giá toàn luồng.
+Các số lượng dưới đây là kế hoạch thu thập của nhóm. Mỗi người đóng góp cho cả ba bài toán và chịu trách nhiệm tổng hợp một bộ dữ liệu.
 
-Các con số trên là kế hoạch. Khử định danh, rà soát chéo và loại mẫu trùng trước khi chia theo họ câu. Không đưa dữ liệu bệnh nhân thật, lịch sử trò chuyện thô hoặc bí mật kết nối lên GitHub.
+| Dữ liệu                                    | Huy | Quân | Hưng | Tổng |
+| ------------------------------------------ | --: | ---: | ---: | ---: |
+| Câu ý định, 40 câu mỗi nhãn mỗi người      | 320 |  320 |  320 |  960 |
+| Câu chuyên khoa, tách riêng khỏi bộ ý định |  52 |   56 |   52 |  160 |
+| Mục FAQ có nguồn và thời hạn hiệu lực      |  16 |   16 |   16 |   48 |
+| Truy vấn đánh giá FAQ, 2 câu mỗi mục       |  32 |   32 |   32 |   96 |
+| Hội thoại có đáp án từng lượt              |  34 |   33 |   33 |  100 |
+
+## Cách chia từng bộ
+
+- **Huy · `intents.csv`** — 8 ý định × 120 câu. Mục tiêu 672 câu huấn luyện, 144 câu hiệu chỉnh và 144 câu kiểm tra. Tám nhãn là `ASK_SERVICE`, `ASK_PRICE`, `ASK_LOCATION`, `ASK_PROCEDURE`, `FIND_SLOT`, `UPDATE_REQUEST`, `SELECT_OPTION` và `STOP_OR_RESET`. Kiểm tra riêng câu ngoài phạm vi.
+- **Quân · `specialties.csv`** — 4 khoa × 10 họ câu × 4 cách diễn đạt. Huy, Quân và Hưng lần lượt viết 13, 14 và 13 họ. Mỗi khoa chia 7 họ để học, 1 để hiệu chỉnh và 2 để kiểm tra, tổng cộng **112 / 16 / 32** câu. Quân chốt nhãn theo Catalog, Huy xác minh mã khoa, Hưng rà câu trùng. Chỉ dùng tên dịch vụ hoặc cách gọi chuyên khoa.
+- **Hưng · `faq.json`** — 48 mục đã duyệt, có cơ sở áp dụng, nguồn và thời hạn hiệu lực. Lưu riêng 96 truy vấn cùng mã FAQ đúng. Không đưa các truy vấn đánh giá vào chỉ mục hoặc dùng chúng để chọn ngưỡng.
+- **Quân · [100 hội thoại](../tests/)** — Huy soạn ca nhận diện và lọc lịch, Quân soạn ca đổi ý và chọn lịch, Hưng soạn ca FAQ, hỏi chen và phản hồi. Quân giữ bộ đáp án. Mỗi ca có điều kiện ban đầu, chuỗi tin, trạng thái và kết quả mong đợi từng lượt.
+
+Ngoài 144 câu kiểm tra ý định, dự kiến mời 8 người ngoài nhóm viết **64 câu mới**, mỗi người một câu cho từng nhãn và không xem mẫu. Hai thành viên đối chiếu nhãn, thay câu trùng họ trước khi khóa. Báo cáo kết quả bộ này riêng.
+
+## Kiểm tra trước khi chia
+
+1. Gắn mã mẫu, nguồn, nhãn, mã họ câu và phiên bản dữ liệu. Khử định danh và loại trùng.
+2. Quân rà phần của Huy, Hưng rà phần của Quân, Huy rà phần của Hưng. Người thứ ba phân xử khi hai người bất đồng.
+3. Đặt mọi biến thể của một câu gốc vào cùng tập, kể cả bản thiếu dấu hoặc sai chính tả. Lưu danh sách mã theo tập và số lượng thực tế từng nhãn để chạy lại [thực nghiệm](../training/).
+
+Chỉ dùng phản hồi khi có quyền huấn luyện riêng, đã khử định danh và duyệt nhãn. Không đưa dữ liệu bệnh nhân thật, hội thoại thô hay bí mật kết nối lên GitHub.
