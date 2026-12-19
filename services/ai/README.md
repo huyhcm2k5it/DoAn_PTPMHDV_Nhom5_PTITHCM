@@ -54,7 +54,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 - [x] 06 · Chốt hướng dẫn gán nhãn, chuẩn bị phần dữ liệu Huy theo [bảng phân bổ](data/).
 - [x] 07 · Gộp và kiểm tra 960 câu ý định ở chế độ mô phỏng. Bộ chính thức chờ đủ dữ liệu của nhóm đã rà soát.
 - [x] 08 · Tách theo họ câu, lưu mã chia tập để chạy lại. Mục tiêu 672 / 144 / 144.
-- [ ] 09 · Xây M0 bằng bộ luật từ khóa, ghi riêng trường hợp không khớp.
+- [x] 09 · Xây M0 bằng bộ luật từ khóa, ghi riêng trường hợp không khớp.
 - [ ] 10 · Huấn luyện M1 với TF-IDF từ và MultinomialNB.
 - [ ] 11 · Huấn luyện M2 với TF-IDF từ, ký tự và LinearSVC.
 
