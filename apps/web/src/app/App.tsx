@@ -856,6 +856,9 @@ function AppRoutes({
           path="/patient/appointments/new"
           element={
             <AvailableSlots
+              viewerId={
+                session?.actorType === 'PATIENT' ? session.userId : undefined
+              }
               api={appointmentApi}
               catalog={catalogApi}
               patientApi={
