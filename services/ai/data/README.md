@@ -41,6 +41,12 @@ Khi nhóm có đủ các tệp đã rà soát, dùng `python -m training.prepare
 
 Chuẩn hóa Unicode NFC, chữ thường và khoảng trắng. Nếu trùng mã, trùng câu, sai nhãn hoặc hai biến thể chỉ khác dấu bị xếp vào hai họ khác nhau, chương trình báo lỗi để nhóm rà soát và sửa tại nguồn. Việc phát hiện các câu đồng nghĩa hoặc chỉ khác một vài từ vẫn cần người kiểm tra.
 
+## Khóa cách chia tập ý định
+
+Sau khi gộp, chạy `python -m training.split --demo` cho lần thử hoặc `python -m training.split` cho dữ liệu nhóm. Mặc định dùng seed 42. Mỗi nhãn có 84 câu học, 18 câu hiệu chỉnh và 18 câu kiểm tra. Nếu không thể chia đủ số lượng mà giữ nguyên họ, chương trình dừng để rà soát.
+
+Thư mục tương ứng chứa `train.csv`, `validation.csv`, `test.csv` và `split.json` với mã mẫu, số lượng từng nhãn, seed và SHA-256. Giữ bản chia đã khóa cho M0–M3. Có thể chuyển `test.csv` sang nơi lưu riêng trước khi huấn luyện. Nếu dữ liệu thay đổi, tạo phiên bản mới và chia lại trước khi so sánh.
+
 ## Cách chia từng bộ
 
 - **Huy · `intents.csv`** — 8 ý định × 120 câu. Mục tiêu 672 câu huấn luyện, 144 câu hiệu chỉnh và 144 câu kiểm tra. Tám nhãn là `ASK_SERVICE`, `ASK_PRICE`, `ASK_LOCATION`, `ASK_PROCEDURE`, `FIND_SLOT`, `UPDATE_REQUEST`, `SELECT_OPTION` và `STOP_OR_RESET`. Kiểm tra riêng câu ngoài phạm vi.
