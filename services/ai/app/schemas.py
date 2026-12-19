@@ -1,6 +1,7 @@
 """Shared wire types for contracts/http/ai.openapi.json (chat 1.2)."""
 
 from datetime import date as Date
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal, Self, TypeVar
 from uuid import UUID
@@ -28,6 +29,21 @@ def _reject_null(value: object) -> object:
     return value
 
 
+def _date_input(value: object) -> object:
+    # Pydantic also accepts Unix timestamps, unlike the public JSON contract.
+    if isinstance(value, Date) or (isinstance(value, str) and len(value) == 10):
+        return value
+    raise ValueError("Expected a calendar date")
+
+
+def _timestamp_input(value: object) -> object:
+    if isinstance(value, datetime) or (
+        isinstance(value, str) and value[10:11].upper() == "T"
+    ):
+        return value
+    raise ValueError("Expected a date-time with UTC offset")
+
+
 # An absent field means "no constraint". Do not serialize that as an explicit null.
 T = TypeVar("T")
 Omittable = Annotated[
@@ -36,6 +52,7 @@ Omittable = Annotated[
     Field(default=None, exclude_if=lambda value: value is None),
 ]
 Text = Annotated[str, Field(pattern=r"\S", min_length=1)]
+Timestamp = Annotated[AwareDatetime, BeforeValidator(_timestamp_input)]
 SafeUInt = Annotated[StrictInt, Field(ge=0, le=9_007_199_254_740_991)]
 
 
@@ -91,7 +108,7 @@ class MaxPrice(WireModel):
 
 class Slots(WireModel):
     specialty: Omittable[Text]
-    date: Omittable[Date]
+    date: Omittable[Annotated[Date, BeforeValidator(_date_input)]]
     time_after: Omittable[TimeAfter]
     max_price: Omittable[MaxPrice]
     priority: Omittable[Literal["earliest", "cheapest"]]
@@ -109,7 +126,7 @@ class SlotCard(WireModel):
     service_id: UUID
     doctor_name: Text
     facility: Text
-    start_at: AwareDatetime
+    start_at: Timestamp
     price: SafeUInt
     reason: Text
     source: Literal["CA-003+AP-004"]
@@ -121,7 +138,7 @@ class CreateSession(WireModel):
 
 class Session(WireModel):
     session_id: UUID
-    expires_at: AwareDatetime
+    expires_at: Timestamp
     context_version: Annotated[StrictInt, Field(ge=0, le=0)]
     meta: Meta
 

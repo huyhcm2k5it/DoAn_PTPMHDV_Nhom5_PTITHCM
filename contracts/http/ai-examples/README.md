@@ -23,11 +23,11 @@ Huy phụ trách hai tuyến nội bộ. `GET /ai/health` trả `200` khi sẵn 
 
 ## Chạy mẫu cục bộ
 
-| Tệp | Cách dùng |
-| --- | --- |
+| Tệp                                    | Cách dùng                                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | [conversation.json](conversation.json) | Tạo phiên, tìm lịch, gửi lại nguyên lượt `find` để nhận cùng phản hồi, chọn thẻ và gửi phản hồi chỉ cho xem xét |
-| [edge-cases.json](edge-cases.json) | Các ca độc lập cho mã yêu cầu dùng lại, phiên bản cũ, thẻ cũ, không có lịch và lỗi nguồn |
-| [system.json](system.json) | Mẫu phản hồi nội bộ khi chưa sẵn sàng, sẵn sàng và xem chỉ số chưa đo |
+| [edge-cases.json](edge-cases.json)     | Các ca độc lập cho mã yêu cầu dùng lại, phiên bản cũ, thẻ cũ, không có lịch và lỗi nguồn                        |
+| [system.json](system.json)             | Mẫu phản hồi nội bộ khi chưa sẵn sàng, sẵn sàng và xem chỉ số chưa đo                                           |
 
 Từ `services/ai/`, sau khi [cài môi trường](../../../services/ai/README.md#chay-fastapi), khởi động riêng máy chủ mẫu trên loopback.
 

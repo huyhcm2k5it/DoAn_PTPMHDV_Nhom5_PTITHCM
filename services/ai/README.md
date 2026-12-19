@@ -45,7 +45,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 - [x] 02 · Đặc tả OpenAPI cho 3 API của bệnh nhân và 2 API nội bộ.
 - [x] 03 · Chốt schema Pydantic cho 8 ý định, điều kiện, thẻ, lỗi và phản hồi.
 - [x] 04 · Kiểm tra trạng thái phục vụ và cung cấp mẫu tích hợp cho Web.
-- [ ] 05 · Kiểm thử hợp đồng, dữ liệu mẫu, ca sai và trạng thái thiếu mô hình.
+- [x] 05 · Kiểm thử hợp đồng, dữ liệu mẫu, ca sai và trạng thái thiếu mô hình.
 
 **Bàn giao** — Quân thử phiên, gửi lại tin và chọn thẻ. Hưng thử giao diện, lỗi và quyền dùng phản hồi. Phân biệt API đã đặc tả với API đã chạy được.
 
@@ -103,3 +103,15 @@ python -m venv .venv
 Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.0.0.1:8010/docs) để xem các tuyến đã đăng ký. Đặt `AI_DOCS_ENABLED=false` để tắt trang tài liệu và OpenAPI do FastAPI sinh.
 
 Ở PR 1, ứng dụng thật chỉ mở `GET /ai/health`. Mặc định trả `503 AI_NOT_READY` vì chưa nạp mô hình và dịch vụ phụ thuộc. Có thể [phát lại các mẫu POST](../../contracts/http/ai-examples/) ở cổng 8011 để thử giao diện. Máy chủ mẫu chạy riêng, không cần token, MiniLM hoặc Neon.
+
+### Kiểm tra trước khi mở PR
+
+Từ `services/ai/`, chạy các lệnh tương ứng với [workflow AI](../../.github/workflows/ai-contracts.yml).
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check app tests mock_api.py
+.\.venv\Scripts\python.exe -m ruff format --check app tests mock_api.py
+.\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+Các bài kiểm tra ở giai đoạn 1 đối chiếu OpenAPI và Pydantic với các mẫu hợp lệ, mẫu sai, kiểm tra trạng thái phục vụ và phát lại mẫu. Kết quả này chưa đo độ chính xác của mô hình hoặc xác nhận việc lưu dữ liệu trên Neon.
