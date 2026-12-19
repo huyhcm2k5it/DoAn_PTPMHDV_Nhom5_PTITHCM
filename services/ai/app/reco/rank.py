@@ -8,6 +8,9 @@ from app.schemas import Action, SlotCard, Slots
 def rank(result: FilterResult, slots: Slots, facility: str) -> Answer:
     if not facility.strip():
         raise ValueError("Facility must be configured")
+    detail = getattr(result, "detail", "")
+    if result.empty_action and detail:
+        return Answer(result.empty_action, detail)
     if result.empty_action:
         return Answer(
             result.empty_action,
@@ -47,7 +50,9 @@ def rank(result: FilterResult, slots: Slots, facility: str) -> Answer:
         )
         if len(cards) == 3:
             break
-    note = "Mới tra được một phần lịch. " if result.incomplete else ""
+    note = (
+        ((detail or "Mới tra được một phần lịch.") + " ") if result.incomplete else ""
+    )
     return Answer(
         Action.PRESENT_OPTIONS,
         note + "Bạn chọn giờ nào? Các lịch này chưa giữ chỗ.",

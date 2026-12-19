@@ -72,3 +72,60 @@ def test_search(service_item, mode, empty, partial):
 
     result = asyncio.run(run())
     assert result.empty_action == empty and result.incomplete == partial
+
+
+def test_all_pages_concurrency_and_timeout():
+    from training.eval_conversations import BASE, NOW, Source
+
+    class Many(Source):
+        active = peak = 0
+
+        async def doctors(self, dept):
+            return [
+                Doctor(
+                    id=UUID(int=i), departmentId=dept, displayName="B", status="ACTIVE"
+                )
+                for i in range(1, 68)
+            ]
+
+        async def available(self, doctor, service, day):
+            self.active += 1
+            self.peak = max(self.active, self.peak)
+            try:
+                await asyncio.sleep(0)
+                if self.mode == "partial" and doctor.int > 1:
+                    await asyncio.sleep(5)
+                if doctor.int in (1, 67):
+                    return (
+                        (await super().available(doctor, service, day))[:1]
+                        if doctor.int == 1
+                        else (await super().available(doctor, service, day))[1:]
+                    )
+                return []
+            finally:
+                self.active -= 1
+
+    src = Many("ok")
+    r = asyncio.run(search(BASE, src, src, NOW))
+    assert r.checked == 67 and not r.incomplete and src.peak == 5
+    assert r.matches[-1].doctor_id.int == 67
+    src.mode = "partial"
+    r = asyncio.run(search(BASE, src, src, NOW, timeout=0.1))
+    assert (
+        r.incomplete and len(r.matches) == 1 and src.active == 0 and "1/67" in r.detail
+    )
+
+
+def test_explain_empty_results():
+    from training.eval_conversations import BASE, NOW, Source
+
+    for mode, values, expected in [
+        ("full", {}, "giờ trống"),
+        ("ok", {"max_price": {"operator": "<", "value": 200000}}, "ngân sách"),
+        ("ok", {"time_after": {"operator": ">", "value": "19:00"}}, "mốc giờ"),
+    ]:
+        src = Source(mode)
+        result = asyncio.run(
+            search(Slots(**BASE.model_dump(), **values), src, src, NOW)
+        )
+        assert result.empty_action == Action.NO_MATCH and expected in result.detail
