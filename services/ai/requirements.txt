@@ -1,9 +1,9 @@
 -r requirements-training.txt
-alembic==1.17.2
-SQLAlchemy==2.0.45
-psycopg[binary]==3.3.10
 fastapi==0.168.3
 httpx==0.28.1
 pydantic==2.14.4
 pydantic-settings==2.16.4
 uvicorn==0.58.0
+SQLAlchemy==2.0.46
+psycopg[binary]==3.3.2
+alembic==1.18.3

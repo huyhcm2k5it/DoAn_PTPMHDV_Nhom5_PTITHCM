@@ -1,0 +1,321 @@
+id,text,intent,group_id,source
+QD-FIND_SLOT-1-1,tra lịch khám mắt cuối tuần này,FIND_SLOT,QD-FIND_SLOT-1,ai_draft_quan
+QD-FIND_SLOT-1-2,Bạn tra lịch khám mắt cuối tuần này giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-1,ai_draft_quan
+QD-FIND_SLOT-1-3,tra lich kham mat cuoi tuan nay,FIND_SLOT,QD-FIND_SLOT-1,ai_draft_quan
+QD-FIND_SLOT-1-4,Tôi muốn tra lịch khám mắt cuối tuần này ạ,FIND_SLOT,QD-FIND_SLOT-1,ai_draft_quan
+QD-FIND_SLOT-2-1,tìm suất khám tai mũi họng sau 16h,FIND_SLOT,QD-FIND_SLOT-2,ai_draft_quan
+QD-FIND_SLOT-2-2,Bạn tìm suất khám tai mũi họng sau 16h giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-2,ai_draft_quan
+QD-FIND_SLOT-2-3,tim suat kham tai mui hong sau 16h,FIND_SLOT,QD-FIND_SLOT-2,ai_draft_quan
+QD-FIND_SLOT-2-4,Tôi muốn tìm suất khám tai mũi họng sau 16h ạ,FIND_SLOT,QD-FIND_SLOT-2,ai_draft_quan
+QD-FIND_SLOT-3-1,xem giờ khám da liễu dưới 400k,FIND_SLOT,QD-FIND_SLOT-3,ai_draft_quan
+QD-FIND_SLOT-3-2,Bạn xem giờ khám da liễu dưới 400k giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-3,ai_draft_quan
+QD-FIND_SLOT-3-3,xem gio kham da lieu duoi 400k,FIND_SLOT,QD-FIND_SLOT-3,ai_draft_quan
+QD-FIND_SLOT-3-4,Tôi muốn xem giờ khám da liễu dưới 400k ạ,FIND_SLOT,QD-FIND_SLOT-3,ai_draft_quan
+QD-FIND_SLOT-4-1,tìm lịch kiểm tra tim mạch ngày mai,FIND_SLOT,QD-FIND_SLOT-4,ai_draft_quan
+QD-FIND_SLOT-4-2,Bạn tìm lịch kiểm tra tim mạch ngày mai giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-4,ai_draft_quan
+QD-FIND_SLOT-4-3,tim lich kiem tra tim mach ngay mai,FIND_SLOT,QD-FIND_SLOT-4,ai_draft_quan
+QD-FIND_SLOT-4-4,Tôi muốn tìm lịch kiểm tra tim mạch ngày mai ạ,FIND_SLOT,QD-FIND_SLOT-4,ai_draft_quan
+QD-FIND_SLOT-5-1,xem khung giờ trống vào thứ năm,FIND_SLOT,QD-FIND_SLOT-5,ai_draft_quan
+QD-FIND_SLOT-5-2,Bạn xem khung giờ trống vào thứ năm giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-5,ai_draft_quan
+QD-FIND_SLOT-5-3,xem khung gio trong vao thu nam,FIND_SLOT,QD-FIND_SLOT-5,ai_draft_quan
+QD-FIND_SLOT-5-4,Tôi muốn xem khung giờ trống vào thứ năm ạ,FIND_SLOT,QD-FIND_SLOT-5,ai_draft_quan
+QD-FIND_SLOT-6-1,tìm giờ khám mắt còn chỗ ngày 21 tháng 5,FIND_SLOT,QD-FIND_SLOT-6,ai_draft_quan
+QD-FIND_SLOT-6-2,Bạn tìm giờ khám mắt còn chỗ ngày 21 tháng 5 giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-6,ai_draft_quan
+QD-FIND_SLOT-6-3,tim gio kham mat con cho ngay 21 thang 5,FIND_SLOT,QD-FIND_SLOT-6,ai_draft_quan
+QD-FIND_SLOT-6-4,Tôi muốn tìm giờ khám mắt còn chỗ ngày 21 tháng 5 ạ,FIND_SLOT,QD-FIND_SLOT-6,ai_draft_quan
+QD-FIND_SLOT-7-1,tra lịch bác sĩ khoa da liễu trong tuần,FIND_SLOT,QD-FIND_SLOT-7,ai_draft_quan
+QD-FIND_SLOT-7-2,Bạn tra lịch bác sĩ khoa da liễu trong tuần giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-7,ai_draft_quan
+QD-FIND_SLOT-7-3,tra lich bac si khoa da lieu trong tuan,FIND_SLOT,QD-FIND_SLOT-7,ai_draft_quan
+QD-FIND_SLOT-7-4,Tôi muốn tra lịch bác sĩ khoa da liễu trong tuần ạ,FIND_SLOT,QD-FIND_SLOT-7,ai_draft_quan
+QD-FIND_SLOT-8-1,xem giờ còn nhận khám sáng mai,FIND_SLOT,QD-FIND_SLOT-8,ai_draft_quan
+QD-FIND_SLOT-8-2,Bạn xem giờ còn nhận khám sáng mai giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-8,ai_draft_quan
+QD-FIND_SLOT-8-3,xem gio con nhan kham sang mai,FIND_SLOT,QD-FIND_SLOT-8,ai_draft_quan
+QD-FIND_SLOT-8-4,Tôi muốn xem giờ còn nhận khám sáng mai ạ,FIND_SLOT,QD-FIND_SLOT-8,ai_draft_quan
+QD-FIND_SLOT-9-1,tìm lịch buổi tối giá tối đa 350 nghìn,FIND_SLOT,QD-FIND_SLOT-9,ai_draft_quan
+QD-FIND_SLOT-9-2,Bạn tìm lịch buổi tối giá tối đa 350 nghìn giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-9,ai_draft_quan
+QD-FIND_SLOT-9-3,tim lich buoi toi gia toi da 350 nghin,FIND_SLOT,QD-FIND_SLOT-9,ai_draft_quan
+QD-FIND_SLOT-9-4,Tôi muốn tìm lịch buổi tối giá tối đa 350 nghìn ạ,FIND_SLOT,QD-FIND_SLOT-9,ai_draft_quan
+QD-FIND_SLOT-10-1,tra lịch còn trống sau giờ tan ca,FIND_SLOT,QD-FIND_SLOT-10,ai_draft_quan
+QD-FIND_SLOT-10-2,Bạn tra lịch còn trống sau giờ tan ca giúp mình nhé,FIND_SLOT,QD-FIND_SLOT-10,ai_draft_quan
+QD-FIND_SLOT-10-3,tra lich con trong sau gio tan ca,FIND_SLOT,QD-FIND_SLOT-10,ai_draft_quan
+QD-FIND_SLOT-10-4,Tôi muốn tra lịch còn trống sau giờ tan ca ạ,FIND_SLOT,QD-FIND_SLOT-10,ai_draft_quan
+QD-ASK_PRICE-1-1,khám mắt ngoài giờ tính phí thế nào?,ASK_PRICE,QD-ASK_PRICE-1,ai_draft_quan
+QD-ASK_PRICE-1-2,Cho em hỏi khám mắt ngoài giờ tính phí thế nào ạ?,ASK_PRICE,QD-ASK_PRICE-1,ai_draft_quan
+QD-ASK_PRICE-1-3,kham mat ngoai gio tinh phi the nao?,ASK_PRICE,QD-ASK_PRICE-1,ai_draft_quan
+QD-ASK_PRICE-1-4,Bạn cho biết khám mắt ngoài giờ tính phí thế nào được không?,ASK_PRICE,QD-ASK_PRICE-1,ai_draft_quan
+QD-ASK_PRICE-2-1,một lần khám da tốn bao nhiêu?,ASK_PRICE,QD-ASK_PRICE-2,ai_draft_quan
+QD-ASK_PRICE-2-2,Cho em hỏi một lần khám da tốn bao nhiêu ạ?,ASK_PRICE,QD-ASK_PRICE-2,ai_draft_quan
+QD-ASK_PRICE-2-3,mot lan kham da ton bao nhieu?,ASK_PRICE,QD-ASK_PRICE-2,ai_draft_quan
+QD-ASK_PRICE-2-4,Bạn cho biết một lần khám da tốn bao nhiêu được không?,ASK_PRICE,QD-ASK_PRICE-2,ai_draft_quan
+QD-ASK_PRICE-3-1,khám tim mạch cuối tuần có phụ thu không?,ASK_PRICE,QD-ASK_PRICE-3,ai_draft_quan
+QD-ASK_PRICE-3-2,Cho em hỏi khám tim mạch cuối tuần có phụ thu không ạ?,ASK_PRICE,QD-ASK_PRICE-3,ai_draft_quan
+QD-ASK_PRICE-3-3,kham tim mach cuoi tuan co phu thu khong?,ASK_PRICE,QD-ASK_PRICE-3,ai_draft_quan
+QD-ASK_PRICE-3-4,Bạn cho biết khám tim mạch cuối tuần có phụ thu không được không?,ASK_PRICE,QD-ASK_PRICE-3,ai_draft_quan
+QD-ASK_PRICE-4-1,giá khám tai mũi họng hiện tại là bao nhiêu?,ASK_PRICE,QD-ASK_PRICE-4,ai_draft_quan
+QD-ASK_PRICE-4-2,Cho em hỏi giá khám tai mũi họng hiện tại là bao nhiêu ạ?,ASK_PRICE,QD-ASK_PRICE-4,ai_draft_quan
+QD-ASK_PRICE-4-3,gia kham tai mui hong hien tai la bao nhieu?,ASK_PRICE,QD-ASK_PRICE-4,ai_draft_quan
+QD-ASK_PRICE-4-4,Bạn cho biết giá khám tai mũi họng hiện tại là bao nhiêu được không?,ASK_PRICE,QD-ASK_PRICE-4,ai_draft_quan
+QD-ASK_PRICE-5-1,khám lại mắt có mức giá nào?,ASK_PRICE,QD-ASK_PRICE-5,ai_draft_quan
+QD-ASK_PRICE-5-2,Cho em hỏi khám lại mắt có mức giá nào ạ?,ASK_PRICE,QD-ASK_PRICE-5,ai_draft_quan
+QD-ASK_PRICE-5-3,kham lai mat co muc gia nao?,ASK_PRICE,QD-ASK_PRICE-5,ai_draft_quan
+QD-ASK_PRICE-5-4,Bạn cho biết khám lại mắt có mức giá nào được không?,ASK_PRICE,QD-ASK_PRICE-5,ai_draft_quan
+QD-ASK_PRICE-6-1,dịch vụ soi da có đắt không?,ASK_PRICE,QD-ASK_PRICE-6,ai_draft_quan
+QD-ASK_PRICE-6-2,Cho em hỏi dịch vụ soi da có đắt không ạ?,ASK_PRICE,QD-ASK_PRICE-6,ai_draft_quan
+QD-ASK_PRICE-6-3,dich vu soi da co dat khong?,ASK_PRICE,QD-ASK_PRICE-6,ai_draft_quan
+QD-ASK_PRICE-6-4,Bạn cho biết dịch vụ soi da có đắt không được không?,ASK_PRICE,QD-ASK_PRICE-6,ai_draft_quan
+QD-ASK_PRICE-7-1,khám buổi sáng thu bao nhiêu tiền?,ASK_PRICE,QD-ASK_PRICE-7,ai_draft_quan
+QD-ASK_PRICE-7-2,Cho em hỏi khám buổi sáng thu bao nhiêu tiền ạ?,ASK_PRICE,QD-ASK_PRICE-7,ai_draft_quan
+QD-ASK_PRICE-7-3,kham buoi sang thu bao nhieu tien?,ASK_PRICE,QD-ASK_PRICE-7,ai_draft_quan
+QD-ASK_PRICE-7-4,Bạn cho biết khám buổi sáng thu bao nhiêu tiền được không?,ASK_PRICE,QD-ASK_PRICE-7,ai_draft_quan
+QD-ASK_PRICE-8-1,giá niêm yết của dịch vụ này là mấy tiền?,ASK_PRICE,QD-ASK_PRICE-8,ai_draft_quan
+QD-ASK_PRICE-8-2,Cho em hỏi giá niêm yết của dịch vụ này là mấy tiền ạ?,ASK_PRICE,QD-ASK_PRICE-8,ai_draft_quan
+QD-ASK_PRICE-8-3,gia niem yet cua dich vu nay la may tien?,ASK_PRICE,QD-ASK_PRICE-8,ai_draft_quan
+QD-ASK_PRICE-8-4,Bạn cho biết giá niêm yết của dịch vụ này là mấy tiền được không?,ASK_PRICE,QD-ASK_PRICE-8,ai_draft_quan
+QD-ASK_PRICE-9-1,khám chuyên khoa này có tới 500 nghìn không?,ASK_PRICE,QD-ASK_PRICE-9,ai_draft_quan
+QD-ASK_PRICE-9-2,Cho em hỏi khám chuyên khoa này có tới 500 nghìn không ạ?,ASK_PRICE,QD-ASK_PRICE-9,ai_draft_quan
+QD-ASK_PRICE-9-3,kham chuyen khoa nay co toi 500 nghin khong?,ASK_PRICE,QD-ASK_PRICE-9,ai_draft_quan
+QD-ASK_PRICE-9-4,Bạn cho biết khám chuyên khoa này có tới 500 nghìn không được không?,ASK_PRICE,QD-ASK_PRICE-9,ai_draft_quan
+QD-ASK_PRICE-10-1,khám với bác sĩ này hết bao nhiêu?,ASK_PRICE,QD-ASK_PRICE-10,ai_draft_quan
+QD-ASK_PRICE-10-2,Cho em hỏi khám với bác sĩ này hết bao nhiêu ạ?,ASK_PRICE,QD-ASK_PRICE-10,ai_draft_quan
+QD-ASK_PRICE-10-3,kham voi bac si nay het bao nhieu?,ASK_PRICE,QD-ASK_PRICE-10,ai_draft_quan
+QD-ASK_PRICE-10-4,Bạn cho biết khám với bác sĩ này hết bao nhiêu được không?,ASK_PRICE,QD-ASK_PRICE-10,ai_draft_quan
+QD-ASK_SERVICE-1-1,khoa mắt có những bác sĩ nào?,ASK_SERVICE,QD-ASK_SERVICE-1,ai_draft_quan
+QD-ASK_SERVICE-1-2,Cho em hỏi khoa mắt có những bác sĩ nào ạ?,ASK_SERVICE,QD-ASK_SERVICE-1,ai_draft_quan
+QD-ASK_SERVICE-1-3,khoa mat co nhung bac si nao?,ASK_SERVICE,QD-ASK_SERVICE-1,ai_draft_quan
+QD-ASK_SERVICE-1-4,Bạn cho biết khoa mắt có những bác sĩ nào được không?,ASK_SERVICE,QD-ASK_SERVICE-1,ai_draft_quan
+QD-ASK_SERVICE-2-1,ở đây có đo thị lực hay không?,ASK_SERVICE,QD-ASK_SERVICE-2,ai_draft_quan
+QD-ASK_SERVICE-2-2,Cho em hỏi ở đây có đo thị lực hay không ạ?,ASK_SERVICE,QD-ASK_SERVICE-2,ai_draft_quan
+QD-ASK_SERVICE-2-3,o day co do thi luc hay khong?,ASK_SERVICE,QD-ASK_SERVICE-2,ai_draft_quan
+QD-ASK_SERVICE-2-4,Bạn cho biết ở đây có đo thị lực hay không được không?,ASK_SERVICE,QD-ASK_SERVICE-2,ai_draft_quan
+QD-ASK_SERVICE-3-1,bên mình có khám da cho trẻ em không?,ASK_SERVICE,QD-ASK_SERVICE-3,ai_draft_quan
+QD-ASK_SERVICE-3-2,Cho em hỏi bên mình có khám da cho trẻ em không ạ?,ASK_SERVICE,QD-ASK_SERVICE-3,ai_draft_quan
+QD-ASK_SERVICE-3-3,ben minh co kham da cho tre em khong?,ASK_SERVICE,QD-ASK_SERVICE-3,ai_draft_quan
+QD-ASK_SERVICE-3-4,Bạn cho biết bên mình có khám da cho trẻ em không được không?,ASK_SERVICE,QD-ASK_SERVICE-3,ai_draft_quan
+QD-ASK_SERVICE-4-1,có nhận khám chuyên khoa tim mạch không?,ASK_SERVICE,QD-ASK_SERVICE-4,ai_draft_quan
+QD-ASK_SERVICE-4-2,Cho em hỏi có nhận khám chuyên khoa tim mạch không ạ?,ASK_SERVICE,QD-ASK_SERVICE-4,ai_draft_quan
+QD-ASK_SERVICE-4-3,co nhan kham chuyen khoa tim mach khong?,ASK_SERVICE,QD-ASK_SERVICE-4,ai_draft_quan
+QD-ASK_SERVICE-4-4,Bạn cho biết có nhận khám chuyên khoa tim mạch không được không?,ASK_SERVICE,QD-ASK_SERVICE-4,ai_draft_quan
+QD-ASK_SERVICE-5-1,phòng khám có làm điện tâm đồ không?,ASK_SERVICE,QD-ASK_SERVICE-5,ai_draft_quan
+QD-ASK_SERVICE-5-2,Cho em hỏi phòng khám có làm điện tâm đồ không ạ?,ASK_SERVICE,QD-ASK_SERVICE-5,ai_draft_quan
+QD-ASK_SERVICE-5-3,phong kham co lam dien tam do khong?,ASK_SERVICE,QD-ASK_SERVICE-5,ai_draft_quan
+QD-ASK_SERVICE-5-4,Bạn cho biết phòng khám có làm điện tâm đồ không được không?,ASK_SERVICE,QD-ASK_SERVICE-5,ai_draft_quan
+QD-ASK_SERVICE-6-1,khoa tai mũi họng có dịch vụ nào?,ASK_SERVICE,QD-ASK_SERVICE-6,ai_draft_quan
+QD-ASK_SERVICE-6-2,Cho em hỏi khoa tai mũi họng có dịch vụ nào ạ?,ASK_SERVICE,QD-ASK_SERVICE-6,ai_draft_quan
+QD-ASK_SERVICE-6-3,khoa tai mui hong co dich vu nao?,ASK_SERVICE,QD-ASK_SERVICE-6,ai_draft_quan
+QD-ASK_SERVICE-6-4,Bạn cho biết khoa tai mũi họng có dịch vụ nào được không?,ASK_SERVICE,QD-ASK_SERVICE-6,ai_draft_quan
+QD-ASK_SERVICE-7-1,có chỗ nào nhận soi da không?,ASK_SERVICE,QD-ASK_SERVICE-7,ai_draft_quan
+QD-ASK_SERVICE-7-2,Cho em hỏi có chỗ nào nhận soi da không ạ?,ASK_SERVICE,QD-ASK_SERVICE-7,ai_draft_quan
+QD-ASK_SERVICE-7-3,co cho nao nhan soi da khong?,ASK_SERVICE,QD-ASK_SERVICE-7,ai_draft_quan
+QD-ASK_SERVICE-7-4,Bạn cho biết có chỗ nào nhận soi da không được không?,ASK_SERVICE,QD-ASK_SERVICE-7,ai_draft_quan
+QD-ASK_SERVICE-8-1,ở đây có kiểm tra thính lực không?,ASK_SERVICE,QD-ASK_SERVICE-8,ai_draft_quan
+QD-ASK_SERVICE-8-2,Cho em hỏi ở đây có kiểm tra thính lực không ạ?,ASK_SERVICE,QD-ASK_SERVICE-8,ai_draft_quan
+QD-ASK_SERVICE-8-3,o day co kiem tra thinh luc khong?,ASK_SERVICE,QD-ASK_SERVICE-8,ai_draft_quan
+QD-ASK_SERVICE-8-4,Bạn cho biết ở đây có kiểm tra thính lực không được không?,ASK_SERVICE,QD-ASK_SERVICE-8,ai_draft_quan
+QD-ASK_SERVICE-9-1,những chuyên khoa nào đang hoạt động?,ASK_SERVICE,QD-ASK_SERVICE-9,ai_draft_quan
+QD-ASK_SERVICE-9-2,Cho em hỏi những chuyên khoa nào đang hoạt động ạ?,ASK_SERVICE,QD-ASK_SERVICE-9,ai_draft_quan
+QD-ASK_SERVICE-9-3,nhung chuyen khoa nao dang hoat dong?,ASK_SERVICE,QD-ASK_SERVICE-9,ai_draft_quan
+QD-ASK_SERVICE-9-4,Bạn cho biết những chuyên khoa nào đang hoạt động được không?,ASK_SERVICE,QD-ASK_SERVICE-9,ai_draft_quan
+QD-ASK_SERVICE-10-1,bác sĩ nào phụ trách khám da liễu?,ASK_SERVICE,QD-ASK_SERVICE-10,ai_draft_quan
+QD-ASK_SERVICE-10-2,Cho em hỏi bác sĩ nào phụ trách khám da liễu ạ?,ASK_SERVICE,QD-ASK_SERVICE-10,ai_draft_quan
+QD-ASK_SERVICE-10-3,bac si nao phu trach kham da lieu?,ASK_SERVICE,QD-ASK_SERVICE-10,ai_draft_quan
+QD-ASK_SERVICE-10-4,Bạn cho biết bác sĩ nào phụ trách khám da liễu được không?,ASK_SERVICE,QD-ASK_SERVICE-10,ai_draft_quan
+QD-ASK_LOCATION-1-1,quầy tiếp nhận nằm gần cửa nào?,ASK_LOCATION,QD-ASK_LOCATION-1,ai_draft_quan
+QD-ASK_LOCATION-1-2,Cho em hỏi quầy tiếp nhận nằm gần cửa nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-1,ai_draft_quan
+QD-ASK_LOCATION-1-3,quay tiep nhan nam gan cua nao?,ASK_LOCATION,QD-ASK_LOCATION-1,ai_draft_quan
+QD-ASK_LOCATION-1-4,Bạn cho biết quầy tiếp nhận nằm gần cửa nào được không?,ASK_LOCATION,QD-ASK_LOCATION-1,ai_draft_quan
+QD-ASK_LOCATION-2-1,khu khám mắt ở lầu nào?,ASK_LOCATION,QD-ASK_LOCATION-2,ai_draft_quan
+QD-ASK_LOCATION-2-2,Cho em hỏi khu khám mắt ở lầu nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-2,ai_draft_quan
+QD-ASK_LOCATION-2-3,khu kham mat o lau nao?,ASK_LOCATION,QD-ASK_LOCATION-2,ai_draft_quan
+QD-ASK_LOCATION-2-4,Bạn cho biết khu khám mắt ở lầu nào được không?,ASK_LOCATION,QD-ASK_LOCATION-2,ai_draft_quan
+QD-ASK_LOCATION-3-1,phòng khám da nằm chỗ nào?,ASK_LOCATION,QD-ASK_LOCATION-3,ai_draft_quan
+QD-ASK_LOCATION-3-2,Cho em hỏi phòng khám da nằm chỗ nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-3,ai_draft_quan
+QD-ASK_LOCATION-3-3,phong kham da nam cho nao?,ASK_LOCATION,QD-ASK_LOCATION-3,ai_draft_quan
+QD-ASK_LOCATION-3-4,Bạn cho biết phòng khám da nằm chỗ nào được không?,ASK_LOCATION,QD-ASK_LOCATION-3,ai_draft_quan
+QD-ASK_LOCATION-4-1,đường vào khu lấy mẫu đi thế nào?,ASK_LOCATION,QD-ASK_LOCATION-4,ai_draft_quan
+QD-ASK_LOCATION-4-2,Cho em hỏi đường vào khu lấy mẫu đi thế nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-4,ai_draft_quan
+QD-ASK_LOCATION-4-3,duong vao khu lay mau di the nao?,ASK_LOCATION,QD-ASK_LOCATION-4,ai_draft_quan
+QD-ASK_LOCATION-4-4,Bạn cho biết đường vào khu lấy mẫu đi thế nào được không?,ASK_LOCATION,QD-ASK_LOCATION-4,ai_draft_quan
+QD-ASK_LOCATION-5-1,nhà thuốc ở tòa nào?,ASK_LOCATION,QD-ASK_LOCATION-5,ai_draft_quan
+QD-ASK_LOCATION-5-2,Cho em hỏi nhà thuốc ở tòa nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-5,ai_draft_quan
+QD-ASK_LOCATION-5-3,nha thuoc o toa nao?,ASK_LOCATION,QD-ASK_LOCATION-5,ai_draft_quan
+QD-ASK_LOCATION-5-4,Bạn cho biết nhà thuốc ở tòa nào được không?,ASK_LOCATION,QD-ASK_LOCATION-5,ai_draft_quan
+QD-ASK_LOCATION-6-1,địa chỉ cụ thể của cơ sở này là gì?,ASK_LOCATION,QD-ASK_LOCATION-6,ai_draft_quan
+QD-ASK_LOCATION-6-2,Cho em hỏi địa chỉ cụ thể của cơ sở này là gì ạ?,ASK_LOCATION,QD-ASK_LOCATION-6,ai_draft_quan
+QD-ASK_LOCATION-6-3,dia chi cu the cua co so nay la gi?,ASK_LOCATION,QD-ASK_LOCATION-6,ai_draft_quan
+QD-ASK_LOCATION-6-4,Bạn cho biết địa chỉ cụ thể của cơ sở này là gì được không?,ASK_LOCATION,QD-ASK_LOCATION-6,ai_draft_quan
+QD-ASK_LOCATION-7-1,phòng khám tim ở tầng mấy?,ASK_LOCATION,QD-ASK_LOCATION-7,ai_draft_quan
+QD-ASK_LOCATION-7-2,Cho em hỏi phòng khám tim ở tầng mấy ạ?,ASK_LOCATION,QD-ASK_LOCATION-7,ai_draft_quan
+QD-ASK_LOCATION-7-3,phong kham tim o tang may?,ASK_LOCATION,QD-ASK_LOCATION-7,ai_draft_quan
+QD-ASK_LOCATION-7-4,Bạn cho biết phòng khám tim ở tầng mấy được không?,ASK_LOCATION,QD-ASK_LOCATION-7,ai_draft_quan
+QD-ASK_LOCATION-8-1,khoa tai mũi họng đi lối nào?,ASK_LOCATION,QD-ASK_LOCATION-8,ai_draft_quan
+QD-ASK_LOCATION-8-2,Cho em hỏi khoa tai mũi họng đi lối nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-8,ai_draft_quan
+QD-ASK_LOCATION-8-3,khoa tai mui hong di loi nao?,ASK_LOCATION,QD-ASK_LOCATION-8,ai_draft_quan
+QD-ASK_LOCATION-8-4,Bạn cho biết khoa tai mũi họng đi lối nào được không?,ASK_LOCATION,QD-ASK_LOCATION-8,ai_draft_quan
+QD-ASK_LOCATION-9-1,quầy thanh toán ở phía nào?,ASK_LOCATION,QD-ASK_LOCATION-9,ai_draft_quan
+QD-ASK_LOCATION-9-2,Cho em hỏi quầy thanh toán ở phía nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-9,ai_draft_quan
+QD-ASK_LOCATION-9-3,quay thanh toan o phia nao?,ASK_LOCATION,QD-ASK_LOCATION-9,ai_draft_quan
+QD-ASK_LOCATION-9-4,Bạn cho biết quầy thanh toán ở phía nào được không?,ASK_LOCATION,QD-ASK_LOCATION-9,ai_draft_quan
+QD-ASK_LOCATION-10-1,đi từ cổng đến khu khám dịch vụ thế nào?,ASK_LOCATION,QD-ASK_LOCATION-10,ai_draft_quan
+QD-ASK_LOCATION-10-2,Cho em hỏi đi từ cổng đến khu khám dịch vụ thế nào ạ?,ASK_LOCATION,QD-ASK_LOCATION-10,ai_draft_quan
+QD-ASK_LOCATION-10-3,di tu cong den khu kham dich vu the nao?,ASK_LOCATION,QD-ASK_LOCATION-10,ai_draft_quan
+QD-ASK_LOCATION-10-4,Bạn cho biết đi từ cổng đến khu khám dịch vụ thế nào được không?,ASK_LOCATION,QD-ASK_LOCATION-10,ai_draft_quan
+QD-ASK_PROCEDURE-1-1,làm thế nào để thêm người thân vào tài khoản?,ASK_PROCEDURE,QD-ASK_PROCEDURE-1,ai_draft_quan
+QD-ASK_PROCEDURE-1-2,Cho em hỏi làm thế nào để thêm người thân vào tài khoản ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-1,ai_draft_quan
+QD-ASK_PROCEDURE-1-3,lam the nao de them nguoi than vao tai khoan?,ASK_PROCEDURE,QD-ASK_PROCEDURE-1,ai_draft_quan
+QD-ASK_PROCEDURE-1-4,Bạn cho biết làm thế nào để thêm người thân vào tài khoản được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-1,ai_draft_quan
+QD-ASK_PROCEDURE-2-1,đổi số điện thoại trên hồ sơ bằng cách nào?,ASK_PROCEDURE,QD-ASK_PROCEDURE-2,ai_draft_quan
+QD-ASK_PROCEDURE-2-2,Cho em hỏi đổi số điện thoại trên hồ sơ bằng cách nào ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-2,ai_draft_quan
+QD-ASK_PROCEDURE-2-3,doi so dien thoai tren ho so bang cach nao?,ASK_PROCEDURE,QD-ASK_PROCEDURE-2,ai_draft_quan
+QD-ASK_PROCEDURE-2-4,Bạn cho biết đổi số điện thoại trên hồ sơ bằng cách nào được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-2,ai_draft_quan
+QD-ASK_PROCEDURE-3-1,cần làm gì để chọn giờ khám khác?,ASK_PROCEDURE,QD-ASK_PROCEDURE-3,ai_draft_quan
+QD-ASK_PROCEDURE-3-2,Cho em hỏi cần làm gì để chọn giờ khám khác ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-3,ai_draft_quan
+QD-ASK_PROCEDURE-3-3,can lam gi de chon gio kham khac?,ASK_PROCEDURE,QD-ASK_PROCEDURE-3,ai_draft_quan
+QD-ASK_PROCEDURE-3-4,Bạn cho biết cần làm gì để chọn giờ khám khác được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-3,ai_draft_quan
+QD-ASK_PROCEDURE-4-1,xem phiếu khám điện tử ở đâu trên web?,ASK_PROCEDURE,QD-ASK_PROCEDURE-4,ai_draft_quan
+QD-ASK_PROCEDURE-4-2,Cho em hỏi xem phiếu khám điện tử ở đâu trên web ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-4,ai_draft_quan
+QD-ASK_PROCEDURE-4-3,xem phieu kham dien tu o dau tren web?,ASK_PROCEDURE,QD-ASK_PROCEDURE-4,ai_draft_quan
+QD-ASK_PROCEDURE-4-4,Bạn cho biết xem phiếu khám điện tử ở đâu trên web được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-4,ai_draft_quan
+QD-ASK_PROCEDURE-5-1,cách kiểm tra đã nộp phí ra sao?,ASK_PROCEDURE,QD-ASK_PROCEDURE-5,ai_draft_quan
+QD-ASK_PROCEDURE-5-2,Cho em hỏi cách kiểm tra đã nộp phí ra sao ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-5,ai_draft_quan
+QD-ASK_PROCEDURE-5-3,cach kiem tra da nop phi ra sao?,ASK_PROCEDURE,QD-ASK_PROCEDURE-5,ai_draft_quan
+QD-ASK_PROCEDURE-5-4,Bạn cho biết cách kiểm tra đã nộp phí ra sao được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-5,ai_draft_quan
+QD-ASK_PROCEDURE-6-1,muốn đăng ký khám lần đầu thì nhập gì?,ASK_PROCEDURE,QD-ASK_PROCEDURE-6,ai_draft_quan
+QD-ASK_PROCEDURE-6-2,Cho em hỏi muốn đăng ký khám lần đầu thì nhập gì ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-6,ai_draft_quan
+QD-ASK_PROCEDURE-6-3,muon dang ky kham lan dau thi nhap gi?,ASK_PROCEDURE,QD-ASK_PROCEDURE-6,ai_draft_quan
+QD-ASK_PROCEDURE-6-4,Bạn cho biết muốn đăng ký khám lần đầu thì nhập gì được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-6,ai_draft_quan
+QD-ASK_PROCEDURE-7-1,làm sao để sửa ngày sinh trên hồ sơ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-7,ai_draft_quan
+QD-ASK_PROCEDURE-7-2,Cho em hỏi làm sao để sửa ngày sinh trên hồ sơ ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-7,ai_draft_quan
+QD-ASK_PROCEDURE-7-3,lam sao de sua ngay sinh tren ho so?,ASK_PROCEDURE,QD-ASK_PROCEDURE-7,ai_draft_quan
+QD-ASK_PROCEDURE-7-4,Bạn cho biết làm sao để sửa ngày sinh trên hồ sơ được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-7,ai_draft_quan
+QD-ASK_PROCEDURE-8-1,cách xem trạng thái hoàn tiền thế nào?,ASK_PROCEDURE,QD-ASK_PROCEDURE-8,ai_draft_quan
+QD-ASK_PROCEDURE-8-2,Cho em hỏi cách xem trạng thái hoàn tiền thế nào ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-8,ai_draft_quan
+QD-ASK_PROCEDURE-8-3,cach xem trang thai hoan tien the nao?,ASK_PROCEDURE,QD-ASK_PROCEDURE-8,ai_draft_quan
+QD-ASK_PROCEDURE-8-4,Bạn cho biết cách xem trạng thái hoàn tiền thế nào được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-8,ai_draft_quan
+QD-ASK_PROCEDURE-9-1,muốn tra đơn thuốc cũ thì thao tác ra sao?,ASK_PROCEDURE,QD-ASK_PROCEDURE-9,ai_draft_quan
+QD-ASK_PROCEDURE-9-2,Cho em hỏi muốn tra đơn thuốc cũ thì thao tác ra sao ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-9,ai_draft_quan
+QD-ASK_PROCEDURE-9-3,muon tra don thuoc cu thi thao tac ra sao?,ASK_PROCEDURE,QD-ASK_PROCEDURE-9,ai_draft_quan
+QD-ASK_PROCEDURE-9-4,Bạn cho biết muốn tra đơn thuốc cũ thì thao tác ra sao được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-9,ai_draft_quan
+QD-ASK_PROCEDURE-10-1,làm cách nào để mở lại danh sách cuộc hẹn?,ASK_PROCEDURE,QD-ASK_PROCEDURE-10,ai_draft_quan
+QD-ASK_PROCEDURE-10-2,Cho em hỏi làm cách nào để mở lại danh sách cuộc hẹn ạ?,ASK_PROCEDURE,QD-ASK_PROCEDURE-10,ai_draft_quan
+QD-ASK_PROCEDURE-10-3,lam cach nao de mo lai danh sach cuoc hen?,ASK_PROCEDURE,QD-ASK_PROCEDURE-10,ai_draft_quan
+QD-ASK_PROCEDURE-10-4,Bạn cho biết làm cách nào để mở lại danh sách cuộc hẹn được không?,ASK_PROCEDURE,QD-ASK_PROCEDURE-10,ai_draft_quan
+QD-UPDATE_REQUEST-1-1,nâng ngân sách lên 380 nghìn,UPDATE_REQUEST,QD-UPDATE_REQUEST-1,ai_draft_quan
+QD-UPDATE_REQUEST-1-2,Bạn nâng ngân sách lên 380 nghìn giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-1,ai_draft_quan
+QD-UPDATE_REQUEST-1-3,nang ngan sach len 380 nghin,UPDATE_REQUEST,QD-UPDATE_REQUEST-1,ai_draft_quan
+QD-UPDATE_REQUEST-1-4,Tôi muốn nâng ngân sách lên 380 nghìn ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-1,ai_draft_quan
+QD-UPDATE_REQUEST-2-1,đổi mốc giờ sang sau 18h,UPDATE_REQUEST,QD-UPDATE_REQUEST-2,ai_draft_quan
+QD-UPDATE_REQUEST-2-2,Bạn đổi mốc giờ sang sau 18h giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-2,ai_draft_quan
+QD-UPDATE_REQUEST-2-3,doi moc gio sang sau 18h,UPDATE_REQUEST,QD-UPDATE_REQUEST-2,ai_draft_quan
+QD-UPDATE_REQUEST-2-4,Tôi muốn đổi mốc giờ sang sau 18h ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-2,ai_draft_quan
+QD-UPDATE_REQUEST-3-1,gỡ điều kiện bác sĩ đã chọn,UPDATE_REQUEST,QD-UPDATE_REQUEST-3,ai_draft_quan
+QD-UPDATE_REQUEST-3-2,Bạn gỡ điều kiện bác sĩ đã chọn giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-3,ai_draft_quan
+QD-UPDATE_REQUEST-3-3,go dieu kien bac si da chon,UPDATE_REQUEST,QD-UPDATE_REQUEST-3,ai_draft_quan
+QD-UPDATE_REQUEST-3-4,Tôi muốn gỡ điều kiện bác sĩ đã chọn ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-3,ai_draft_quan
+QD-UPDATE_REQUEST-4-1,giữ ngày và bỏ mức phí tối đa,UPDATE_REQUEST,QD-UPDATE_REQUEST-4,ai_draft_quan
+QD-UPDATE_REQUEST-4-2,Bạn giữ ngày và bỏ mức phí tối đa giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-4,ai_draft_quan
+QD-UPDATE_REQUEST-4-3,giu ngay va bo muc phi toi da,UPDATE_REQUEST,QD-UPDATE_REQUEST-4,ai_draft_quan
+QD-UPDATE_REQUEST-4-4,Tôi muốn giữ ngày và bỏ mức phí tối đa ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-4,ai_draft_quan
+QD-UPDATE_REQUEST-5-1,xếp lại theo giờ tăng dần,UPDATE_REQUEST,QD-UPDATE_REQUEST-5,ai_draft_quan
+QD-UPDATE_REQUEST-5-2,Bạn xếp lại theo giờ tăng dần giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-5,ai_draft_quan
+QD-UPDATE_REQUEST-5-3,xep lai theo gio tang dan,UPDATE_REQUEST,QD-UPDATE_REQUEST-5,ai_draft_quan
+QD-UPDATE_REQUEST-5-4,Tôi muốn xếp lại theo giờ tăng dần ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-5,ai_draft_quan
+QD-UPDATE_REQUEST-6-1,chuyển ngày khám sang thứ sáu,UPDATE_REQUEST,QD-UPDATE_REQUEST-6,ai_draft_quan
+QD-UPDATE_REQUEST-6-2,Bạn chuyển ngày khám sang thứ sáu giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-6,ai_draft_quan
+QD-UPDATE_REQUEST-6-3,chuyen ngay kham sang thu sau,UPDATE_REQUEST,QD-UPDATE_REQUEST-6,ai_draft_quan
+QD-UPDATE_REQUEST-6-4,Tôi muốn chuyển ngày khám sang thứ sáu ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-6,ai_draft_quan
+QD-UPDATE_REQUEST-7-1,chỉ giữ những giờ từ 9h trở đi,UPDATE_REQUEST,QD-UPDATE_REQUEST-7,ai_draft_quan
+QD-UPDATE_REQUEST-7-2,Bạn chỉ giữ những giờ từ 9h trở đi giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-7,ai_draft_quan
+QD-UPDATE_REQUEST-7-3,chi giu nhung gio tu 9h tro di,UPDATE_REQUEST,QD-UPDATE_REQUEST-7,ai_draft_quan
+QD-UPDATE_REQUEST-7-4,Tôi muốn chỉ giữ những giờ từ 9h trở đi ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-7,ai_draft_quan
+QD-UPDATE_REQUEST-8-1,hạ trần phí còn 220k,UPDATE_REQUEST,QD-UPDATE_REQUEST-8,ai_draft_quan
+QD-UPDATE_REQUEST-8-2,Bạn hạ trần phí còn 220k giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-8,ai_draft_quan
+QD-UPDATE_REQUEST-8-3,ha tran phi con 220k,UPDATE_REQUEST,QD-UPDATE_REQUEST-8,ai_draft_quan
+QD-UPDATE_REQUEST-8-4,Tôi muốn hạ trần phí còn 220k ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-8,ai_draft_quan
+QD-UPDATE_REQUEST-9-1,đổi yêu cầu sang khoa tai mũi họng,UPDATE_REQUEST,QD-UPDATE_REQUEST-9,ai_draft_quan
+QD-UPDATE_REQUEST-9-2,Bạn đổi yêu cầu sang khoa tai mũi họng giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-9,ai_draft_quan
+QD-UPDATE_REQUEST-9-3,doi yeu cau sang khoa tai mui hong,UPDATE_REQUEST,QD-UPDATE_REQUEST-9,ai_draft_quan
+QD-UPDATE_REQUEST-9-4,Tôi muốn đổi yêu cầu sang khoa tai mũi họng ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-9,ai_draft_quan
+QD-UPDATE_REQUEST-10-1,xếp những suất ít tiền lên trước,UPDATE_REQUEST,QD-UPDATE_REQUEST-10,ai_draft_quan
+QD-UPDATE_REQUEST-10-2,Bạn xếp những suất ít tiền lên trước giúp mình nhé,UPDATE_REQUEST,QD-UPDATE_REQUEST-10,ai_draft_quan
+QD-UPDATE_REQUEST-10-3,xep nhung suat it tien len truoc,UPDATE_REQUEST,QD-UPDATE_REQUEST-10,ai_draft_quan
+QD-UPDATE_REQUEST-10-4,Tôi muốn xếp những suất ít tiền lên trước ạ,UPDATE_REQUEST,QD-UPDATE_REQUEST-10,ai_draft_quan
+QD-SELECT_OPTION-1-1,lấy khung số một trên màn hình,SELECT_OPTION,QD-SELECT_OPTION-1,ai_draft_quan
+QD-SELECT_OPTION-1-2,Bạn lấy khung số một trên màn hình giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-1,ai_draft_quan
+QD-SELECT_OPTION-1-3,lay khung so mot tren man hinh,SELECT_OPTION,QD-SELECT_OPTION-1,ai_draft_quan
+QD-SELECT_OPTION-1-4,Tôi muốn lấy khung số một trên màn hình ạ,SELECT_OPTION,QD-SELECT_OPTION-1,ai_draft_quan
+QD-SELECT_OPTION-2-1,chọn ca thứ hai vừa gợi ý,SELECT_OPTION,QD-SELECT_OPTION-2,ai_draft_quan
+QD-SELECT_OPTION-2-2,Bạn chọn ca thứ hai vừa gợi ý giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-2,ai_draft_quan
+QD-SELECT_OPTION-2-3,chon ca thu hai vua goi y,SELECT_OPTION,QD-SELECT_OPTION-2,ai_draft_quan
+QD-SELECT_OPTION-2-4,Tôi muốn chọn ca thứ hai vừa gợi ý ạ,SELECT_OPTION,QD-SELECT_OPTION-2,ai_draft_quan
+QD-SELECT_OPTION-3-1,chốt suất số ba trong danh sách,SELECT_OPTION,QD-SELECT_OPTION-3,ai_draft_quan
+QD-SELECT_OPTION-3-2,Bạn chốt suất số ba trong danh sách giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-3,ai_draft_quan
+QD-SELECT_OPTION-3-3,chot suat so ba trong danh sach,SELECT_OPTION,QD-SELECT_OPTION-3,ai_draft_quan
+QD-SELECT_OPTION-3-4,Tôi muốn chốt suất số ba trong danh sách ạ,SELECT_OPTION,QD-SELECT_OPTION-3,ai_draft_quan
+QD-SELECT_OPTION-4-1,chọn lịch lúc 17h15 ở trên,SELECT_OPTION,QD-SELECT_OPTION-4,ai_draft_quan
+QD-SELECT_OPTION-4-2,Bạn chọn lịch lúc 17h15 ở trên giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-4,ai_draft_quan
+QD-SELECT_OPTION-4-3,chon lich luc 17h15 o tren,SELECT_OPTION,QD-SELECT_OPTION-4,ai_draft_quan
+QD-SELECT_OPTION-4-4,Tôi muốn chọn lịch lúc 17h15 ở trên ạ,SELECT_OPTION,QD-SELECT_OPTION-4,ai_draft_quan
+QD-SELECT_OPTION-5-1,lấy thẻ đầu trong ba thẻ,SELECT_OPTION,QD-SELECT_OPTION-5,ai_draft_quan
+QD-SELECT_OPTION-5-2,Bạn lấy thẻ đầu trong ba thẻ giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-5,ai_draft_quan
+QD-SELECT_OPTION-5-3,lay the dau trong ba the,SELECT_OPTION,QD-SELECT_OPTION-5,ai_draft_quan
+QD-SELECT_OPTION-5-4,Tôi muốn lấy thẻ đầu trong ba thẻ ạ,SELECT_OPTION,QD-SELECT_OPTION-5,ai_draft_quan
+QD-SELECT_OPTION-6-1,chọn gợi ý nằm giữa,SELECT_OPTION,QD-SELECT_OPTION-6,ai_draft_quan
+QD-SELECT_OPTION-6-2,Bạn chọn gợi ý nằm giữa giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-6,ai_draft_quan
+QD-SELECT_OPTION-6-3,chon goi y nam giua,SELECT_OPTION,QD-SELECT_OPTION-6,ai_draft_quan
+QD-SELECT_OPTION-6-4,Tôi muốn chọn gợi ý nằm giữa ạ,SELECT_OPTION,QD-SELECT_OPTION-6,ai_draft_quan
+QD-SELECT_OPTION-7-1,lấy suất cuối trong hai suất,SELECT_OPTION,QD-SELECT_OPTION-7,ai_draft_quan
+QD-SELECT_OPTION-7-2,Bạn lấy suất cuối trong hai suất giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-7,ai_draft_quan
+QD-SELECT_OPTION-7-3,lay suat cuoi trong hai suat,SELECT_OPTION,QD-SELECT_OPTION-7,ai_draft_quan
+QD-SELECT_OPTION-7-4,Tôi muốn lấy suất cuối trong hai suất ạ,SELECT_OPTION,QD-SELECT_OPTION-7,ai_draft_quan
+QD-SELECT_OPTION-8-1,chọn giờ khám ở dòng thứ ba,SELECT_OPTION,QD-SELECT_OPTION-8,ai_draft_quan
+QD-SELECT_OPTION-8-2,Bạn chọn giờ khám ở dòng thứ ba giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-8,ai_draft_quan
+QD-SELECT_OPTION-8-3,chon gio kham o dong thu ba,SELECT_OPTION,QD-SELECT_OPTION-8,ai_draft_quan
+QD-SELECT_OPTION-8-4,Tôi muốn chọn giờ khám ở dòng thứ ba ạ,SELECT_OPTION,QD-SELECT_OPTION-8,ai_draft_quan
+QD-SELECT_OPTION-9-1,chốt phương án rẻ hơn trong hai lịch,SELECT_OPTION,QD-SELECT_OPTION-9,ai_draft_quan
+QD-SELECT_OPTION-9-2,Bạn chốt phương án rẻ hơn trong hai lịch giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-9,ai_draft_quan
+QD-SELECT_OPTION-9-3,chot phuong an re hon trong hai lich,SELECT_OPTION,QD-SELECT_OPTION-9,ai_draft_quan
+QD-SELECT_OPTION-9-4,Tôi muốn chốt phương án rẻ hơn trong hai lịch ạ,SELECT_OPTION,QD-SELECT_OPTION-9,ai_draft_quan
+QD-SELECT_OPTION-10-1,lấy lịch sớm hơn trong hai thẻ,SELECT_OPTION,QD-SELECT_OPTION-10,ai_draft_quan
+QD-SELECT_OPTION-10-2,Bạn lấy lịch sớm hơn trong hai thẻ giúp mình nhé,SELECT_OPTION,QD-SELECT_OPTION-10,ai_draft_quan
+QD-SELECT_OPTION-10-3,lay lich som hon trong hai the,SELECT_OPTION,QD-SELECT_OPTION-10,ai_draft_quan
+QD-SELECT_OPTION-10-4,Tôi muốn lấy lịch sớm hơn trong hai thẻ ạ,SELECT_OPTION,QD-SELECT_OPTION-10,ai_draft_quan
+QD-STOP_OR_RESET-1-1,xóa sạch bộ lọc để làm lại,STOP_OR_RESET,QD-STOP_OR_RESET-1,ai_draft_quan
+QD-STOP_OR_RESET-1-2,Bạn xóa sạch bộ lọc để làm lại giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-1,ai_draft_quan
+QD-STOP_OR_RESET-1-3,xoa sach bo loc de lam lai,STOP_OR_RESET,QD-STOP_OR_RESET-1,ai_draft_quan
+QD-STOP_OR_RESET-1-4,Tôi muốn xóa sạch bộ lọc để làm lại ạ,STOP_OR_RESET,QD-STOP_OR_RESET-1,ai_draft_quan
+QD-STOP_OR_RESET-2-1,ngừng tìm khung giờ cho mình,STOP_OR_RESET,QD-STOP_OR_RESET-2,ai_draft_quan
+QD-STOP_OR_RESET-2-2,Bạn ngừng tìm khung giờ cho mình giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-2,ai_draft_quan
+QD-STOP_OR_RESET-2-3,ngung tim khung gio cho minh,STOP_OR_RESET,QD-STOP_OR_RESET-2,ai_draft_quan
+QD-STOP_OR_RESET-2-4,Tôi muốn ngừng tìm khung giờ cho mình ạ,STOP_OR_RESET,QD-STOP_OR_RESET-2,ai_draft_quan
+QD-STOP_OR_RESET-3-1,kết thúc lượt tra này,STOP_OR_RESET,QD-STOP_OR_RESET-3,ai_draft_quan
+QD-STOP_OR_RESET-3-2,Bạn kết thúc lượt tra này giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-3,ai_draft_quan
+QD-STOP_OR_RESET-3-3,ket thuc luot tra nay,STOP_OR_RESET,QD-STOP_OR_RESET-3,ai_draft_quan
+QD-STOP_OR_RESET-3-4,Tôi muốn kết thúc lượt tra này ạ,STOP_OR_RESET,QD-STOP_OR_RESET-3,ai_draft_quan
+QD-STOP_OR_RESET-4-1,dừng việc tìm suất khám,STOP_OR_RESET,QD-STOP_OR_RESET-4,ai_draft_quan
+QD-STOP_OR_RESET-4-2,Bạn dừng việc tìm suất khám giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-4,ai_draft_quan
+QD-STOP_OR_RESET-4-3,dung viec tim suat kham,STOP_OR_RESET,QD-STOP_OR_RESET-4,ai_draft_quan
+QD-STOP_OR_RESET-4-4,Tôi muốn dừng việc tìm suất khám ạ,STOP_OR_RESET,QD-STOP_OR_RESET-4,ai_draft_quan
+QD-STOP_OR_RESET-5-1,quay về bước đầu và bỏ hết lựa chọn,STOP_OR_RESET,QD-STOP_OR_RESET-5,ai_draft_quan
+QD-STOP_OR_RESET-5-2,Bạn quay về bước đầu và bỏ hết lựa chọn giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-5,ai_draft_quan
+QD-STOP_OR_RESET-5-3,quay ve buoc dau va bo het lua chon,STOP_OR_RESET,QD-STOP_OR_RESET-5,ai_draft_quan
+QD-STOP_OR_RESET-5-4,Tôi muốn quay về bước đầu và bỏ hết lựa chọn ạ,STOP_OR_RESET,QD-STOP_OR_RESET-5,ai_draft_quan
+QD-STOP_OR_RESET-6-1,xóa hết thông tin vừa tìm,STOP_OR_RESET,QD-STOP_OR_RESET-6,ai_draft_quan
+QD-STOP_OR_RESET-6-2,Bạn xóa hết thông tin vừa tìm giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-6,ai_draft_quan
+QD-STOP_OR_RESET-6-3,xoa het thong tin vua tim,STOP_OR_RESET,QD-STOP_OR_RESET-6,ai_draft_quan
+QD-STOP_OR_RESET-6-4,Tôi muốn xóa hết thông tin vừa tìm ạ,STOP_OR_RESET,QD-STOP_OR_RESET-6,ai_draft_quan
+QD-STOP_OR_RESET-7-1,bắt đầu lại với yêu cầu trống,STOP_OR_RESET,QD-STOP_OR_RESET-7,ai_draft_quan
+QD-STOP_OR_RESET-7-2,Bạn bắt đầu lại với yêu cầu trống giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-7,ai_draft_quan
+QD-STOP_OR_RESET-7-3,bat dau lai voi yeu cau trong,STOP_OR_RESET,QD-STOP_OR_RESET-7,ai_draft_quan
+QD-STOP_OR_RESET-7-4,Tôi muốn bắt đầu lại với yêu cầu trống ạ,STOP_OR_RESET,QD-STOP_OR_RESET-7,ai_draft_quan
+QD-STOP_OR_RESET-8-1,ngưng tra giờ khám ở đây,STOP_OR_RESET,QD-STOP_OR_RESET-8,ai_draft_quan
+QD-STOP_OR_RESET-8-2,Bạn ngưng tra giờ khám ở đây giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-8,ai_draft_quan
+QD-STOP_OR_RESET-8-3,ngung tra gio kham o day,STOP_OR_RESET,QD-STOP_OR_RESET-8,ai_draft_quan
+QD-STOP_OR_RESET-8-4,Tôi muốn ngưng tra giờ khám ở đây ạ,STOP_OR_RESET,QD-STOP_OR_RESET-8,ai_draft_quan
+QD-STOP_OR_RESET-9-1,hủy yêu cầu tìm giờ vừa rồi,STOP_OR_RESET,QD-STOP_OR_RESET-9,ai_draft_quan
+QD-STOP_OR_RESET-9-2,Bạn hủy yêu cầu tìm giờ vừa rồi giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-9,ai_draft_quan
+QD-STOP_OR_RESET-9-3,huy yeu cau tim gio vua roi,STOP_OR_RESET,QD-STOP_OR_RESET-9,ai_draft_quan
+QD-STOP_OR_RESET-9-4,Tôi muốn hủy yêu cầu tìm giờ vừa rồi ạ,STOP_OR_RESET,QD-STOP_OR_RESET-9,ai_draft_quan
+QD-STOP_OR_RESET-10-1,đóng phần tìm lịch này,STOP_OR_RESET,QD-STOP_OR_RESET-10,ai_draft_quan
+QD-STOP_OR_RESET-10-2,Bạn đóng phần tìm lịch này giúp mình nhé,STOP_OR_RESET,QD-STOP_OR_RESET-10,ai_draft_quan
+QD-STOP_OR_RESET-10-3,dong phan tim lich nay,STOP_OR_RESET,QD-STOP_OR_RESET-10,ai_draft_quan
+QD-STOP_OR_RESET-10-4,Tôi muốn đóng phần tìm lịch này ạ,STOP_OR_RESET,QD-STOP_OR_RESET-10,ai_draft_quan

@@ -115,7 +115,9 @@ class CatalogClient:
         data = await self._read("departments", Page[Department], {})
         return active_items(data.items)
 
-    async def doctors(self, department_id: UUID, *, limit: int = 100) -> list[Doctor]:
+    async def doctors(
+        self, department_id: UUID | None, *, limit: int = 100
+    ) -> list[Doctor]:
         if not 1 <= limit <= 100:
             raise ValueError("Invalid doctor page size")
         doctors = []
@@ -126,7 +128,7 @@ class CatalogClient:
                 "doctors",
                 DoctorsPage,
                 {
-                    "departmentId": str(department_id),
+                    **({"departmentId": str(department_id)} if department_id else {}),
                     "page": page,
                     "limit": limit,
                 },
@@ -143,7 +145,7 @@ class CatalogClient:
             page += 1
 
     async def services(
-        self, department_id: UUID, *, at: datetime
+        self, department_id: UUID | None, *, at: datetime
     ) -> list[MedicalService]:
         if at.utcoffset() is None:
             raise ValueError("Pricing requires an offset-aware timestamp")
@@ -151,7 +153,7 @@ class CatalogClient:
             "medical-services",
             Page[MedicalService],
             {
-                "departmentId": str(department_id),
+                **({"departmentId": str(department_id)} if department_id else {}),
                 "at": at.isoformat(),
             },
         )

@@ -1,3 +1,6 @@
+import { PatientChat } from './PatientChat';
+import { bookingTarget } from './bookingTarget';
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BrowserRouter,
@@ -160,6 +163,7 @@ function AppLayoutContent({
 }) {
   const location = useLocation();
   const pathname = location.pathname;
+  const navigateToBooking = useNavigate();
   const adminWorkspace =
     [
       '/staff/summary',
@@ -655,6 +659,14 @@ function AppLayoutContent({
           </div>
         </main>
 
+        <PatientChat
+          session={session}
+          transport={transport}
+          onHandoff={(card) => {
+            const target = bookingTarget(card, session?.userId);
+            if (target) navigateToBooking(target.url, { state: target.state });
+          }}
+        />
         <footer className="app-footer">
           <span>HQH Care © 2026 · Bảo mật thông tin người bệnh</span>
           {adminWorkspace && (
@@ -844,6 +856,9 @@ function AppRoutes({
           path="/patient/appointments/new"
           element={
             <AvailableSlots
+              viewerId={
+                session?.actorType === 'PATIENT' ? session.userId : undefined
+              }
               api={appointmentApi}
               catalog={catalogApi}
               patientApi={

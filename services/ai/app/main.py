@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from .api import admin, system
+from .api import admin, chat, system
 from .ml.registry import Dependencies, Registry
 from .ml.release import from_environment
 from .settings import Settings
@@ -15,6 +15,7 @@ from .settings import Settings
 def create_app(
     settings: Settings | None = None,
     *,
+    chat_service: chat.ChatService | None = None,
     readiness: Callable[[], bool] | None = None,
     verify_actor: admin.VerifyActor | None = None,
     registry: Registry | None = None,
@@ -72,6 +73,7 @@ def create_app(
     app.state.registry = registry
     app.include_router(system.router)
     app.include_router(admin.router)
+    chat.install(app, chat_service)
     return app
 
 

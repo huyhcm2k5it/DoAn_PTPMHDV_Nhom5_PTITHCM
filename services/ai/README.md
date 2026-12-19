@@ -4,7 +4,7 @@
 
 **Tài liệu cuối kỳ** · [Kiến trúc và phân công](docs/) · [Chia dữ liệu](data/) · [Thực nghiệm](training/) · [Kiểm thử](tests/) · [Checklist bảo vệ](docs/NGHIEM_THU.md)
 
-**Bắt đầu** · [Lộ trình 5 PR của Huy](#lo-trinh-huy) · [Chạy FastAPI trên máy cá nhân](#chay-fastapi)
+**Bắt đầu** · [Phiên, tìm lịch và demo của Quân](docs/QUAN_AI.md) · [Lộ trình 5 PR của Huy](#lo-trinh-huy) · [Chạy FastAPI trên máy cá nhân](#chay-fastapi)
 
 ## Phân công
 
@@ -85,7 +85,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 5 · Tuần 4–5 · Triển khai và nghiệm thu
 
-- [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Chờ 001 và 002 trước khi áp dụng lên Neon.
+- [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Bản 003_models nối sau 001a. Chờ kiểm tra quyền và tích hợp nội dung trước khi áp dụng lên Neon.
 - [x] 22 · Đăng ký và khôi phục [phiên bản mô hình](app/ml/), kiểm tra quyền [API quản trị](app/api/). Chờ bộ xác thực Identity thật.
 - [x] 23 · Đóng gói Docker, ghép [profile Compose](#docker-ai) và kiểm tra trang đặt lịch thủ công riêng. Còn chờ kiểm tra Neon sau migration và lối chuyển từ widget khi mất kết nối.
 - [ ] 24 · Đã chuẩn bị [công cụ so sánh V1/V2](docs/NGHIEM_THU.md#so-sanh-v1-v2). Còn chờ nhóm chạy 100 hội thoại độc lập, đối chiếu số liệu và hoàn thiện báo cáo.
@@ -94,7 +94,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 | Việc cần ghép tiếp                                                                             | Người phụ trách |
 | ---------------------------------------------------------------------------------------------- | --------------- |
-| Xác nhận mã revision 001 và 002, cấu hình Alembic và kết nối phiên                             | Quân và Hưng    |
+| Ghép migration nội dung sau đầu cuối Alembic hiện hành                             | Quân và Hưng    |
 | Cấp đầu vào cho M3, xác minh quyền quản trị và khôi phục phiên bản FAQ                         | Hưng            |
 | Ghép FSM, tìm lịch, xếp hạng và ghi đáp án 100 hội thoại                                       | Quân            |
 | Chạy đủ M0–M3 trên dữ liệu đã duyệt, đo API và RAM, khóa lựa chọn, thử phát hành rồi khôi phục | Huy và nhóm     |

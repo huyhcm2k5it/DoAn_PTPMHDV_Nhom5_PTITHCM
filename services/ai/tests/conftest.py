@@ -4,15 +4,19 @@ import os
 import sys
 from pathlib import Path
 from types import ModuleType
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import numpy as np
 import pytest
 import sqlalchemy as sa
+from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from jsonschema import Draft202012Validator, FormatChecker
+from sqlalchemy import event
 
+from alembic import command
+from app.db.connection import database
 from training.lock_intent import MODELS
 from training.prepare import LABELS, digest, write_csv
 from training.split import create_split
@@ -60,6 +64,40 @@ def service_item():
         }
 
     return build
+
+
+@pytest.fixture
+def isolated_db():
+    url = os.getenv("AI_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set AI_TEST_DATABASE_URL to run PostgreSQL integration tests")
+    schema = "quan_ai_test_" + uuid4().hex
+    engine = database(migration=True, url=url)
+    with engine.begin() as c:
+        c.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+
+    def isolate(c):
+        c.exec_driver_sql(f'SET LOCAL search_path TO "{schema}"')
+        if c.exec_driver_sql("SELECT current_schema()").scalar() != schema:
+            raise RuntimeError("Test schema unavailable")
+
+    event.listen(engine, "begin", isolate)
+    try:
+        yield engine
+    finally:
+        event.remove(engine, "begin", isolate)
+        with engine.begin() as c:
+            c.exec_driver_sql(f'DROP SCHEMA "{schema}" CASCADE')
+        engine.dispose()
+
+
+@pytest.fixture
+def chat_db(isolated_db):
+    config = Config("alembic.ini")
+    with isolated_db.begin() as c:
+        config.attributes["connection"] = c
+        command.upgrade(config, "001a")
+    return isolated_db
 
 
 @pytest.fixture
@@ -111,7 +149,7 @@ def revision():
     spec = importlib.util.spec_from_file_location("models_revision", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    assert (module.revision, module.down_revision) == ("003_models", "002_content")
+    assert (module.revision, module.down_revision) == ("003_models", "001a")
     return module
 
 
@@ -133,8 +171,6 @@ def db_engine():
         def enable_fk(dbapi, _):
             dbapi.execute("PRAGMA foreign_keys=ON")
     else:
-        from uuid import uuid4
-
         schema = "pr5_" + uuid4().hex
         with engine.begin() as conn:
             conn.execute(sa.text(f'CREATE SCHEMA "{schema}"'))

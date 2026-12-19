@@ -25,7 +25,7 @@ async def test_no_model_and_no_mock_routes_in_real_app():
         assert result.status_code == 503
         assert Error.model_validate(result.json()).error.code == "AI_NOT_READY"
         assert (await http.post("/api/v1/chat/sessions")).status_code == 404
-        assert (await http.post("/chat/sessions")).status_code == 404
+        assert (await http.post("/chat/sessions")).status_code == 422
         assert (await http.get("/admin/models")).status_code == 401
 
 
