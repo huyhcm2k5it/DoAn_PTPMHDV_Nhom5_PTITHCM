@@ -1,6 +1,6 @@
 # Ứng dụng FastAPI
 
-Dự kiến đặt điểm khởi động `main.py`, lược đồ dữ liệu `schemas.py` và cấu hình `settings.py` tại đây.
+Huy phụ trách `main.py`, `schemas.py`, `settings.py`, `Dockerfile`, `requirements.txt` và cấu hình Compose. Quân cung cấp kết nối Neon và hàm `run_turn`. Hưng cung cấp xác thực và bộ mã hóa dùng chung. Xem [phân công theo tuần](../docs/).
 
 - [api](api/) tiếp nhận yêu cầu và xác thực người dùng.
 - [nlu](nlu/) nhận diện ý định và trích điều kiện tìm lịch.
