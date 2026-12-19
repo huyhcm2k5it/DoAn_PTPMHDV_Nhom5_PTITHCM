@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from fastapi.security import HTTPBearer
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
@@ -24,6 +25,8 @@ class ChatService:
 
 def error(status, code, meta):
     messages = {
+        400: "Yêu cầu sai cú pháp.",
+        429: "Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
         401: "Vui lòng đăng nhập.",
         403: "Tài khoản không có quyền.",
         404: "Không tìm thấy phiên.",
@@ -44,7 +47,9 @@ class ChatRoute(APIRoute):
             request.state.meta = meta
             try:
                 return await handle(request)
-            except RequestValidationError:
+            except RequestValidationError as exc:
+                if any(issue["type"] == "json_invalid" for issue in exc.errors()):
+                    return error(400, "INVALID_JSON", meta)
                 return error(422, "INVALID_REQUEST", meta)
             except ChatError as exc:
                 return error(exc.status, exc.code, meta)
@@ -70,17 +75,26 @@ async def authorize(request: Request):
 router = APIRouter(
     prefix="/chat/sessions",
     route_class=ChatRoute,
-    responses={i: {"model": Error} for i in (401, 403, 422, 503)},
+    dependencies=[
+        Depends(
+            HTTPBearer(scheme_name="bearerAuth", bearerFormat="JWT", auto_error=False)
+        )
+    ],
+    responses={i: {"model": Error} for i in (400, 401, 403, 422, 429, 503)},
 )
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, operation_id="createChatSession")
 async def create_session(body: CreateSession, request: Request) -> Session:
     service, user = await authorize(request)
     return await run_in_threadpool(service.db.create, user, request.state.meta)
 
 
-@router.post("/{id}/messages", responses={404: {"model": Error}, 409: {"model": Error}})
+@router.post(
+    "/{id}/messages",
+    operation_id="sendTurn",
+    responses={404: {"model": Error}, 409: {"model": Error}},
+)
 async def send_message(id: UUID, body: Turn, request: Request) -> Reply:
     service, user = await authorize(request)
     return await run_turn(
