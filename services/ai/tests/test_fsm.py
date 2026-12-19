@@ -42,7 +42,9 @@ def test_interrupt(text, intent, action):
     state = Snapshot(Slots(specialty="Mắt"))
     result = invoke(fsm, state, text)
     assert result.reply.action == action
-    assert result.reply.slots == (Slots() if action == Action.CANCEL else state.slots)
+    assert result.reply.slots == state.slots
+    if action == Action.CANCEL:
+        assert result.context.paused
 
 
 def test_confirm_department_then_explicit_refusal():
@@ -130,4 +132,46 @@ def test_unknown_service_asks_before_assignment_and_keeps_filters():
     assert (
         safety.reply.action == Action.SAFETY_REDIRECT
         and not safety.reply.slots.department_id
+    )
+
+
+def test_compound_preferences_and_reset():
+    from training.eval_conversations import BASE, NOW, Source
+
+    src = Source("ok")
+    fsm = Dialogue(
+        lambda _: Intent.FIND_SLOT,
+        "stub",
+        lambda _: src,
+        src.options,
+        src.handoff,
+        now=lambda: NOW,
+    )
+    first = invoke(
+        fsm, Snapshot(Slots()), "Khám mắt bao nhiêu, còn giờ nào sau 17 giờ?"
+    )
+    assert "280.000" in first.reply.message and "ngày" in first.reply.message
+    assert (
+        first.reply.slots.time_after.value == "17:00"
+        and not first.reply.slots.max_price
+    )
+    old = Snapshot(BASE)
+    preference = invoke(fsm, old, "Kinh phí sinh viên")
+    assert (
+        preference.reply.slots.priority == "cheapest"
+        and not preference.reply.slots.max_price
+    )
+    assert invoke(fsm, old, "Thứ hai").reply.action == Action.ASK_CLARIFICATION
+    cap = Slots(**BASE.model_dump(), max_price={"operator": "<", "value": 300000})
+    assert (
+        invoke(fsm, Snapshot(cap), "Không cần dưới 300 nghìn nữa").reply.slots == BASE
+    )
+    assert invoke(fsm, old, "Tìm lại từ đầu").reply.slots == Slots()
+    soft = invoke(fsm, old, "Nếu được thì chọn bác sĩ A")
+    assert soft.context.doctor and not soft.reply.slots.doctor_id
+    accepted = invoke(fsm, Snapshot(BASE, context=soft.context), "Đồng ý")
+    assert accepted.reply.slots.doctor_id == soft.context.doctor
+    assert (
+        invoke(fsm, old, "Cân bằng giờ với phí").reply.action
+        == Action.ASK_CLARIFICATION
     )

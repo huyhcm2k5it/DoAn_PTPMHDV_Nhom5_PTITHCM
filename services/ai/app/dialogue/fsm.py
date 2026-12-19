@@ -10,7 +10,8 @@ from starlette.concurrency import run_in_threadpool
 from app.clients.catalog import CatalogClient, CatalogUnavailable
 from app.db.sessions import ChatError, Context, Decision, Snapshot
 from app.dialogue.dst import FAQ, update_state
-from app.dialogue.resolution import resolve
+from app.dialogue.requests import interpret, requested_doctors
+from app.dialogue.resolution import named, resolve
 from app.dialogue.safety import sensitive
 from app.dialogue.scope import ambiguous, outside
 from app.nlu.departments import fold
@@ -39,15 +40,6 @@ def clock():
     return datetime.now(UTC)
 
 
-def mentions(text, items, field="name"):
-    return [
-        i
-        for i in items
-        if i.status == "ACTIVE"
-        and " " + fold(getattr(i, field)) + " " in " " + fold(text) + " "
-    ]
-
-
 @dataclass
 class Dialogue:
     predict: Callable[[str], Intent | None]
@@ -66,6 +58,9 @@ class Dialogue:
         now = self.now()
         intent = None
 
+        prefix = ""
+        words = fold(text)
+
         def respond(
             answer,
             slots=state.slots,
@@ -82,7 +77,7 @@ class Dialogue:
                     context_version=turn.context_version + 1,
                     intent=intent,
                     action=answer.action,
-                    message=answer.message,
+                    message=prefix + answer.message,
                     slots=slots,
                     cards=list(answer.cards),
                     model_version=self.version,
@@ -132,6 +127,16 @@ class Dialogue:
             "vang",
             "ok",
         }
+        if words in {"xin chao", "chao", "cam on", "cam on ban"}:
+            return respond(
+                Answer(Action.RESPOND, "Mình có thể giúp bạn tra dịch vụ và tìm lịch."),
+                pending=state.pending_department,
+                context=state.context,
+            )
+        if state.context.doctor and words in {"khong", "khong can", "thoi"}:
+            return respond(
+                Answer(Action.RESPOND, "Đã bỏ đề xuất bác sĩ. Bạn muốn tìm lịch nào?")
+            )
         if state.pending_department and (
             fold(text).startswith("khong ")
             or fold(text)
@@ -147,10 +152,45 @@ class Dialogue:
             )
         selection = turn.suggestion_id or (state.pending_suggestion if yes else None)
         accepting = state.pending_department and yes
-        if selection:
+        doctor_accept = state.context.doctor if yes else None
+        multiple = "bao nhieu" in words and ("con gio" in words or "tim lich" in words)
+        if selection or words in {"cai thu hai", "gio thu hai", "chon gio dau tien"}:
             intent = Intent.SELECT_OPTION
+        elif words == "thu hai" and state.cards:
+            return respond(
+                Answer(
+                    Action.ASK_CLARIFICATION,
+                    "Bạn muốn khám vào thứ Hai hay chọn lịch số 2?",
+                )
+            )
+        elif words in {
+            "tim lai tu dau",
+            "dung tim",
+            "dung tim lich",
+            "dung",
+            "xoa het",
+        }:
+            intent = Intent.STOP_OR_RESET
         elif (
             accepting
+            or doctor_accept
+            or multiple
+            or "kinh phi sinh vien" in words
+            or "can bang" in words
+            or words.startswith(
+                (
+                    "khong can duoi",
+                    "neu duoc",
+                    "toi chi kham",
+                    "thu hai",
+                    "sau ",
+                    "tu 17",
+                    "doi sang sau",
+                    "bo tran",
+                    "bo gioi han",
+                    "uu tien ",
+                )
+            )
             or (
                 wants_search(text)
                 and "chon lich" not in fold(text)
@@ -175,11 +215,16 @@ class Dialogue:
         if intent is None:
             return respond(CLARIFY)
         if intent == Intent.STOP_OR_RESET:
+            reset = any(
+                s in words
+                for s in ("tu dau", "xoa", "bo het", "reset", "dat lai", "lam moi")
+            )
             return respond(
                 Answer(
                     Action.CANCEL, "Đã dừng tìm lịch. Lịch đã đặt vẫn được giữ nguyên."
                 ),
-                Slots(),
+                Slots() if reset else state.slots,
+                context=Context(paused=not reset),
                 invalidate=True,
             )
         if intent in FAQ:
@@ -192,7 +237,9 @@ class Dialogue:
                 selection=state.pending_suggestion,
                 context=state.context,
             )
-        patch = extract_slots(text, now=now, intent=intent)
+        patch, question = interpret(text, intent, now)
+        if question and not patch:
+            return respond(Answer(Action.ASK_CLARIFICATION, question))
         if intent == Intent.SELECT_OPTION:
             if not selection:
                 update = update_state(
@@ -304,12 +351,60 @@ class Dialogue:
                         ),
                         invalidate=True,
                     )
+            if doctor_accept or ("bac si" in words and "doctor_id" not in patch.clear):
+                dept_id = patch.values.department_id or state.slots.department_id
+                candidates = requested_doctors(
+                    text, await catalog.doctors(dept_id), doctor_accept
+                )
+                if len(candidates) != 1:
+                    return respond(
+                        Answer(
+                            Action.ASK_CLARIFICATION,
+                            "Bạn vui lòng xác nhận lại tên bác sĩ và khoa.",
+                        )
+                    )
+                doctor = candidates[0]
+                dept = next(
+                    (d for d in departments if d.id == doctor.department_id), None
+                )
+                if not dept or (dept_id and dept.id != dept_id):
+                    return respond(CLARIFY)
+                if not doctor_accept and any(
+                    k in words for k in ("neu duoc", "uu tien bac si", "neu co the")
+                ):
+                    prior = update_state(state.slots, Intent.FIND_SLOT, patch)
+                    return respond(
+                        Answer(
+                            Action.ASK_CLARIFICATION,
+                            f"Bạn có chấp nhận khám muộn hơn để chỉ khám với {doctor.display_name} không?",
+                        ),
+                        prior.slots,
+                        context=Context(doctor=doctor.id, resume="doctor"),
+                        invalidate=True,
+                    )
+                patch = SlotPatch(
+                    patch.values.model_copy(
+                        update={
+                            "doctor_id": doctor.id,
+                            "department_id": dept.id,
+                            "specialty": dept.name,
+                        }
+                    ),
+                    patch.clear,
+                    patch.clarify - {"request"},
+                )
             update = update_state(state.slots, intent, patch)
             if update.ask_again and not (
                 patch.clarify == {"request"} and state.slots.department_id
             ):
                 return respond(CLARIFY)
             slots = update.slots.model_copy(update={"selection_index": None})
+            if question:
+                return respond(
+                    Answer(Action.ASK_CLARIFICATION, question),
+                    slots,
+                    invalidate=slots != state.slots,
+                )
             matches = [
                 d
                 for d in departments
@@ -332,7 +427,7 @@ class Dialogue:
                 update={"department_id": dept.id, "specialty": dept.name}
             )
             services = await catalog.services(dept.id, at=now)
-            selected = mentions(text, services)
+            selected = named(text, services)
             if update.ask_again and not selected and "bac si" not in fold(text):
                 return respond(CLARIFY)
             if len(selected) > 1:
@@ -353,11 +448,13 @@ class Dialogue:
                     slots,
                     invalidate=True,
                 )
-            if "bac si" in fold(text) and "doctor_id" not in patch.clear:
-                doctors = mentions(text, await catalog.doctors(dept.id), "display_name")
-                if len(doctors) != 1:
-                    return respond(CLARIFY)
-                slots = slots.model_copy(update={"doctor_id": doctors[0].id})
+            if multiple:
+                item = next(s for s in services if s.id == slots.service_id)
+                if not item.price:
+                    return respond(UNAVAILABLE, slots, invalidate=True)
+                prefix = f"{item.name} có giá {item.price.amount_vnd:,} đồng. ".replace(
+                    ",", "."
+                )
             if not slots.date:
                 return respond(
                     Answer(Action.ASK_MISSING_SLOT, "Bạn muốn khám ngày nào?"),
