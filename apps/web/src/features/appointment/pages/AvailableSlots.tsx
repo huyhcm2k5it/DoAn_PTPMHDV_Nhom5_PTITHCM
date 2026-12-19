@@ -42,16 +42,27 @@ export function AvailableSlots({
   catalog,
   patientApi,
   assistedPatient,
+  viewerId,
 }: {
   api: AppointmentApi;
   catalog: Pick<CatalogApi, 'departments' | 'doctors' | 'services'>;
   patientApi?: PatientApi;
   assistedPatient?: PatientProfile;
+  viewerId?: string;
 }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const ai = useLocation().state?.ai as
-    { price: number; startAt: string; slotId: string } | undefined;
+    | {
+        price: number;
+        startAt: string;
+        slotId: string;
+        doctorId: string;
+        serviceId: string;
+        departmentId: string;
+        owner?: string;
+      }
+    | undefined;
   const step = Math.min(3, Math.max(1, Number(params.get('step')) || 1));
   const departmentId = params.get('departmentId') ?? '';
   const serviceId = params.get('serviceId') ?? '';
@@ -200,13 +211,23 @@ export function AvailableSlots({
   const doctor = doctors?.find((x) => x.id === doctorId);
   const validCatalog =
     !ai ||
-    (doctor?.departmentId === departmentId &&
+    (ai.owner === viewerId &&
+      ai.doctorId === doctorId &&
+      ai.serviceId === serviceId &&
+      ai.departmentId === departmentId &&
+      doctor?.departmentId === departmentId &&
       service?.departmentId === departmentId &&
       departments?.some((x) => x.id === departmentId));
   const changed =
     ai &&
     (ai.slotId !== selectedSlotId ||
-      ai.price !== service?.price?.amountVnd ||
+      !service?.price ||
+      service.price.itemId !== serviceId ||
+      service.price.itemType !== 'EXAM' ||
+      !(Date.parse(service.price.effectiveFrom) <= clock) ||
+      (service.price.effectiveTo != null &&
+        !(Date.parse(service.price.effectiveTo) > clock)) ||
+      ai.price !== service.price.amountVnd ||
       Date.parse(ai.startAt) !== Date.parse(selected?.startAt ?? ''));
   const slot = validCatalog && !changed ? selected : undefined;
   async function continueBooking() {
@@ -250,9 +271,17 @@ export function AvailableSlots({
       );
     } catch (error) {
       setHoldError(error);
-      if ((error as { code?: string }).code === 'SLOT_UNAVAILABLE') {
+      const code = (error as { code?: string }).code;
+      if (code === 'PATIENT_TIME_CONFLICT') {
+        setHoldError(
+          new Error(
+            'Hồ sơ này đã có lịch hoặc lượt giữ chỗ trùng giờ. Vui lòng chọn giờ khác.',
+          ),
+        );
+      }
+      if (code === 'SLOT_UNAVAILABLE' || code === 'SLOT_FULL') {
         setRevision((x) => x + 1);
-        choose({}, ['slotId']);
+        choose({ step: '2' }, ['slotId']);
         setHoldError(
           new Error('Khung giờ không còn khả dụng. Vui lòng chọn giờ khác.'),
         );
@@ -356,6 +385,13 @@ export function AvailableSlots({
               </div>
               {!services.length && <EmptyState title="Chưa có dịch vụ khám" />}
             </section>
+          )}
+          {step === 2 && holdError != null && (
+            <p role="alert">
+              {holdError instanceof Error
+                ? holdError.message
+                : 'Vui lòng chọn lại giờ.'}
+            </p>
           )}
           {selectedSlotId && slots && !slot && step >= 2 && (
             <p role="alert">

@@ -663,7 +663,7 @@ function AppLayoutContent({
           session={session}
           transport={transport}
           onHandoff={(card) => {
-            const target = bookingTarget(card);
+            const target = bookingTarget(card, session?.userId);
             if (target) navigateToBooking(target.url, { state: target.state });
           }}
         />
