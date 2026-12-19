@@ -1,0 +1,922 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "HQH Care – Hội thoại và tìm lịch",
+    "version": "1.2.0",
+    "description": "Đích tích hợp của Web và AI Service. Envoy bỏ /api/v1 trước khi chuyển tiếp ba tuyến chat của PATIENT. Hai tuyến vận hành chỉ truy cập nội bộ. Dữ liệu dùng snake_case, riêng meta.correlationId theo quy ước chung."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "error",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Slots": {
+        "type": "object",
+        "properties": {
+          "specialty": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "time_after": {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  ">",
+                  ">="
+                ]
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              }
+            },
+            "required": [
+              "operator",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "max_price": {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "<",
+                  "<="
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "operator",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "earliest",
+              "cheapest"
+            ]
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "service_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "selection_index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "SlotCard": {
+        "type": "object",
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "service_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CA-003+AP-004"
+            ]
+          },
+          "suggestion_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "department_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctor_name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "facility": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "slot_id",
+          "doctor_id",
+          "service_id",
+          "start_at",
+          "price",
+          "reason",
+          "source",
+          "suggestion_id",
+          "department_id",
+          "doctor_name",
+          "facility"
+        ],
+        "additionalProperties": false,
+        "description": "Thẻ chưa giữ chỗ. suggestion_id gắn với phiên và danh sách hiện hành. price tính bằng VND. Chuyển start_at sang giờ Việt Nam để lấy ngày đặt lịch."
+      },
+      "CreateSession": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "vi-VN"
+            ]
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "additionalProperties": false
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "context_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "const": 0
+          }
+        },
+        "required": [
+          "session_id",
+          "expires_at",
+          "meta",
+          "context_version"
+        ],
+        "additionalProperties": false
+      },
+      "Turn": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "vi-VN"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "context_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "suggestion_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Mã thẻ do máy chủ cấp. Gửi khi bấm thẻ, bỏ qua khi chỉ nhập văn bản."
+          }
+        },
+        "required": [
+          "text",
+          "locale",
+          "request_id",
+          "context_version"
+        ],
+        "additionalProperties": false,
+        "description": "Gửi lại nguyên nội dung với cùng request_id khi chưa nhận được kết quả. Với tin mới, dùng request_id mới và context_version gần nhất."
+      },
+      "Reply": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Intent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "slots": {
+            "$ref": "#/components/schemas/Slots"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotCard"
+            },
+            "maxItems": 3
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "context_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "session_id",
+          "message_id",
+          "intent",
+          "action",
+          "message",
+          "slots",
+          "cards",
+          "model_version",
+          "meta",
+          "context_version"
+        ],
+        "additionalProperties": false,
+        "description": "intent có thể là null khi chưa phân loại, ngoài phạm vi hoặc chào hỏi. HANDOFF chỉ mở màn hình đặt lịch. Mọi trường tiền dùng VND.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "PRESENT_OPTIONS"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "cards": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "ASK_CONFIRMATION",
+                      "HANDOFF"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "cards": {
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "cards": {
+                    "maxItems": 0
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Feedback": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "HELPFUL",
+              "NOT_HELPFUL"
+            ]
+          },
+          "correction": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "consent_to_review": {
+            "type": "boolean"
+          },
+          "consent_to_train": {
+            "type": "boolean",
+            "default": false,
+            "description": "Quyền dùng mẫu sau khi khử định danh và duyệt. Mặc định từ chối."
+          }
+        },
+        "required": [
+          "message_id",
+          "rating",
+          "consent_to_review"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "consent_to_review": {
+              "const": false
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "correction"
+                ]
+              },
+              {
+                "required": [
+                  "consent_to_train"
+                ],
+                "properties": {
+                  "consent_to_train": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "Chỉ nhận nội dung sửa khi người dùng đồng ý cho xem xét. Quyền xem xét không tự cấp quyền huấn luyện."
+      },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_REVIEW",
+              "RECORDED"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "status",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Models": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "macro_f1": {
+                  "oneOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dataset_version": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "version",
+                "active",
+                "macro_f1",
+                "dataset_version"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "Meta": {
+        "type": "object",
+        "properties": {
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+          }
+        },
+        "required": [
+          "correlationId"
+        ],
+        "additionalProperties": false
+      },
+      "Intent": {
+        "type": "string",
+        "enum": [
+          "FIND_SLOT",
+          "ASK_PRICE",
+          "ASK_SERVICE",
+          "ASK_LOCATION",
+          "ASK_PROCEDURE",
+          "UPDATE_REQUEST",
+          "SELECT_OPTION",
+          "STOP_OR_RESET"
+        ]
+      },
+      "Action": {
+        "type": "string",
+        "enum": [
+          "ASK_MISSING_SLOT",
+          "ASK_CLARIFICATION",
+          "PRESENT_OPTIONS",
+          "ASK_CONFIRMATION",
+          "HANDOFF",
+          "RETRIEVE_FAQ",
+          "NO_MATCH",
+          "DATA_UNAVAILABLE",
+          "OUT_OF_SCOPE",
+          "SAFETY_REDIRECT",
+          "CANCEL",
+          "RESPOND"
+        ]
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Yêu cầu sai cú pháp",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Không xác thực được",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bearer"
+          }
+        }
+      },
+      "Error403": {
+        "description": "Sai vai trò hoặc chủ sở hữu",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "Dữ liệu không hợp lệ",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error429": {
+        "description": "Quá giới hạn",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "Phụ thuộc thiết yếu chưa sẵn sàng",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Không tìm thấy đối tượng",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Mã yêu cầu dùng lại với nội dung khác, ngữ cảnh đã thay đổi, phiên hoặc thẻ hết hiệu lực.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/chat/sessions": {
+      "post": {
+        "operationId": "createChatSession",
+        "summary": "Mở phiên của bệnh nhân",
+        "description": "Lấy chủ phiên qua IA-010. Không nhận userId trong body. Phiên mới bắt đầu ở context_version = 0.",
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSession"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/sessions/{id}/messages": {
+      "post": {
+        "operationId": "sendTurn",
+        "summary": "Xử lý một lượt hội thoại",
+        "description": "Kiểm tra chủ phiên, sau đó xét request_id trước context_version. Gửi lại cùng mã và nội dung trả kết quả cũ. Tin mới phải khớp phiên bản. Trước HANDOFF, xác minh thẻ, giá và chỗ. Không giữ chỗ. Lỗi nguồn trả DATA_UNAVAILABLE, khác với NO_MATCH.",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Turn"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/chat/feedback": {
+      "post": {
+        "operationId": "submitFeedback",
+        "summary": "Ghi nhận đánh giá một lượt",
+        "description": "Kiểm tra chủ tin nhắn. consent_to_review và consent_to_train được lưu riêng. Chỉ xuất mẫu cho phép huấn luyện, đã khử định danh và được duyệt.",
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Feedback"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/health": {
+      "get": {
+        "operationId": "healthAI",
+        "summary": "Kiểm tra khả năng phục vụ",
+        "description": "Chỉ dùng trong mạng vận hành. Trả 503 khi mô hình hoặc phụ thuộc bắt buộc chưa sẵn sàng.",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "security": [],
+        "servers": [
+          {
+            "url": "/",
+            "description": "Mạng vận hành nội bộ, không công khai qua Envoy"
+          }
+        ]
+      }
+    },
+    "/admin/models": {
+      "get": {
+        "operationId": "getModels",
+        "summary": "Đọc phiên bản và kết quả đánh giá",
+        "description": "Yêu cầu STAFF có quyền ADMIN. Điểm chưa đo nhận giá trị null.",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Models"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "servers": [
+          {
+            "url": "/",
+            "description": "Mạng vận hành nội bộ, không công khai qua Envoy"
+          }
+        ]
+      }
+    }
+  }
+}

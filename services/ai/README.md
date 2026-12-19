@@ -42,7 +42,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 ### PR 1 · Tuần 1 · Khung FastAPI và hợp đồng dùng chung
 
 - [x] 01 · Khởi tạo FastAPI, cấu hình và môi trường Python riêng.
-- [ ] 02 · Đặc tả OpenAPI cho 3 API của bệnh nhân và 2 API nội bộ.
+- [x] 02 · Đặc tả OpenAPI cho 3 API của bệnh nhân và 2 API nội bộ.
 - [ ] 03 · Chốt schema Pydantic cho 8 ý định, điều kiện, thẻ, lỗi và phản hồi.
 - [ ] 04 · Kiểm tra trạng thái phục vụ và cung cấp mẫu tích hợp cho Web.
 - [ ] 05 · Kiểm thử hợp đồng, dữ liệu mẫu, ca sai và trạng thái thiếu mô hình.

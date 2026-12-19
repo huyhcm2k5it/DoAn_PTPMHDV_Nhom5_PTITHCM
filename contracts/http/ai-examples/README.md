@@ -1,6 +1,6 @@
 # Giao tiếp giữa Web và HQH Care AI
 
-Huy phụ trách hợp đồng dự kiến tại `contracts/http/ai.openapi.json`, `services/ai/app/schemas.py` và các mẫu dùng chung. Đây là kế hoạch tích hợp theo [phân công cuối kỳ](../../../services/ai/docs/). Thư mục hiện chưa có hợp đồng thực thi.
+Huy phụ trách [OpenAPI 1.2.0](../ai.openapi.json), `services/ai/app/schemas.py` và các mẫu dùng chung. Hợp đồng mô tả năm tuyến đích theo [phân công cuối kỳ](../../../services/ai/docs/). Swagger của FastAPI chỉ hiển thị các tuyến đã triển khai.
 
 ## Ba tuyến bệnh nhân
 
@@ -14,11 +14,11 @@ Hưng cấu hình Envoy bỏ tiền tố `/api/v1` trước khi chuyển tiếp 
 
 Huy phụ trách hai tuyến nội bộ. `GET /ai/health` trả `200` khi sẵn sàng hoặc `503` khi chưa thể phục vụ. `GET /admin/models` yêu cầu quyền quản trị, trả phiên bản và chỉ số đã đo. Chỉ số chưa đo để `null`.
 
-## Các điểm cần chốt khi viết OpenAPI
+## Thay đổi từ bản thiết kế chat-v1.1
 
-- Đối chiếu bản `chat-v1.1` của hồ sơ thiết kế với phân công mới. Thống nhất `text`, `locale`, `request_id`, cách cấp và cập nhật `context_version` cùng `suggestion_id` của từng thẻ. Bổ sung các trường còn thiếu vào lược đồ trước khi Web gửi.
+- Phiên mới bắt đầu ở `context_version = 0`. Mỗi lượt Web gửi `text`, `locale`, `request_id` và phiên bản nhận gần nhất. Khi bấm thẻ, gửi thêm `suggestion_id` từ thẻ đang hiển thị. Tin văn bản thuần bỏ trường này.
 - Sau khi xác minh chủ phiên, kiểm tra tin gửi lại trước khi so phiên bản. Cùng mã và nội dung trả kết quả đã lưu. Cùng mã nhưng nội dung khác trả `409`. Loại kết quả cũ nếu ngữ cảnh đã đổi.
-- Với `HANDOFF`, kiểm tra lại phiên, thẻ, giá và chỗ. Ánh xạ dữ liệu sang [tham số bước 2 của Web](../../../apps/web/src/features/chat/). Chat không gọi API giữ chỗ.
-- Tách quyền cho xem xét góp ý khỏi quyền dùng mẫu để học. Nếu chưa có sự đồng ý riêng cho huấn luyện, loại mẫu khỏi bộ học.
+- Với `HANDOFF`, kiểm tra lại phiên, thẻ, giá và chỗ. Chỉ trả đúng một thẻ. Lấy `department_id`, `service_id`, `doctor_id`, `slot_id` và ngày của `start_at` theo múi giờ Việt Nam để [mở bước 2 của Web](../../../apps/web/src/features/chat/). Chat không gọi API giữ chỗ.
+- `consent_to_review` cho phép rà soát. Chỉ nhận nội dung sửa nếu quyền này được cấp. `consent_to_train` mặc định là `false` và chỉ có thể bật khi cho phép rà soát. Dù được phép học, mẫu vẫn cần khử định danh và duyệt trước khi xuất.
 
 Chỉ dùng dữ liệu giả lập trong mẫu. Chuẩn bị ca thành công, gửi lại, xung đột, thẻ cũ, thay đổi giá, hết chỗ, không có lịch phù hợp và lỗi nguồn. Xem [kịch bản đối chiếu](../../../services/ai/tests/).
