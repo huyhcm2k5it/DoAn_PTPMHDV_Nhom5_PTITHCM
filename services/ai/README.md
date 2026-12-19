@@ -85,7 +85,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 5 · Tuần 4–5 · Triển khai và nghiệm thu
 
-- [ ] 21 · Tạo migration 003 cho 5 bảng dataset và mô hình. Có thể chuẩn bị từ tuần 2 sau 001 của Quân và 002 của Hưng.
+- [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Chờ 001 và 002 trước khi áp dụng lên Neon.
 - [ ] 22 · Quản lý phiên bản, khôi phục mô hình và triển khai API quản trị có kiểm tra quyền.
 - [ ] 23 · Đóng gói Docker, ghép Compose, Neon và kiểm tra đường đặt lịch thủ công khi AI lỗi.
 - [ ] 24 · Cùng nhóm chạy 100 hội thoại, so sánh V1/V2, lưu kết quả và hoàn thiện báo cáo.
@@ -113,8 +113,8 @@ Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.
 Từ `services/ai/`, chạy các lệnh tương ứng với [workflow AI](../../.github/workflows/ai-contracts.yml).
 
 ```powershell
-.\.venv\Scripts\python.exe -m ruff check app training tests mock_api.py
-.\.venv\Scripts\python.exe -m ruff format --check app training tests mock_api.py
+.\.venv\Scripts\python.exe -m ruff check app training tests alembic/versions mock_api.py
+.\.venv\Scripts\python.exe -m ruff format --check app training tests alembic/versions mock_api.py
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
