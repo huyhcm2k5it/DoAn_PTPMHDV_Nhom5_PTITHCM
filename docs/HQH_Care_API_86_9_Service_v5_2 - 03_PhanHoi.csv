@@ -213,6 +213,11 @@ AP-019,400,Lỗi,VALIDATION_ERROR,"VALIDATION_ERROR: Request sai kiểu, thiếu
 AP-019,401,Lỗi,UNAUTHENTICATED,UNAUTHENTICATED: Thiếu hoặc hết hạn thông tin xác thực.,ErrorResponse
 AP-019,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có quyền trên tài nguyên.,ErrorResponse
 AP-019,503,Lỗi,SERVICE_UNAVAILABLE,SERVICE_UNAVAILABLE: Dependency hoặc projection cần thiết chưa sẵn sàng; không xác nhận nghiệp vụ thành công.,ErrorResponse
+AP-020,200,Thành công,,Các ca có startAt thuộc khoảng lọc. Trang ngoài kết quả trả mảng rỗng.,"items: Schedule[], total: integer, page: integer, limit: integer"
+AP-020,400,Lỗi,VALIDATION_ERROR,Ngày hoặc phân trang không hợp lệ.,ErrorResponse
+AP-020,401,Lỗi,UNAUTHENTICATED,Thiếu hoặc sai thông tin xác thực.,ErrorResponse
+AP-020,403,Lỗi,FORBIDDEN,Không có quyền quản trị hiện hành.,ErrorResponse
+AP-020,503,Lỗi,AUTH_PROJECTION_UNAVAILABLE,Chưa có dữ liệu xác minh quyền.,ErrorResponse
 CL-001,200,Thành công,,Danh sách riêng bác sĩ: items/total là lượt đã nhận; waitingTickets/waitingTotal là vé WAITING/CALLED đã đồng bộ. Appointment xác nhận nhận vé. Thứ tự dòng không phải số gọi khám.,"items: Visit[], total: integer:int32, startRequest: StartRequestStatus|null, waitingTickets?: WaitingTicket[], waitingTotal: integer:int32"
 CL-001,400,Lỗi,VALIDATION_ERROR,"VALIDATION_ERROR: Request sai kiểu, thiếu trường hoặc vi phạm ràng buộc đầu vào.",ErrorResponse
 CL-001,401,Lỗi,UNAUTHENTICATED,UNAUTHENTICATED: Thiếu hoặc hết hạn thông tin xác thực.,ErrorResponse

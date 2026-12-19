@@ -144,6 +144,10 @@ AP-018,body,reasonCode,string,Có,,"Mã lý do nghiệp vụ cho thao tác hủy
 AP-018,body,expectedVersion,integer:int32,Có,,Phiên bản tài nguyên client đã đọc để kiểm tra ghi cạnh tranh; lệch phiên bản trả 409.
 AP-019,query,from,string:date,Có,,"Mốc bắt đầu khoảng tra cứu theo thời gian của API, bao gồm mốc này."
 AP-019,query,to,string:date,Có,,"Mốc kết thúc khoảng tra cứu theo thời gian của API, không bao gồm mốc này."
+AP-020,query,from,string:date,Không,YYYY-MM-DD,Từ đầu ngày này theo UTC+07.
+AP-020,query,to,string:date,Không,YYYY-MM-DD sau from,Đến trước đầu ngày này theo UTC+07.
+AP-020,query,page,integer,Không,Từ 1 mặc định 1,Số trang.
+AP-020,query,limit,integer,Không,1–100 mặc định 50,Số ca tối đa mỗi trang.
 CL-001,query,date,string:date,Không,,Ngày bắt đầu lượt khám theo Asia/Ho_Chi_Minh; chỉ lọc items đã nhận và không lọc waitingTickets.
 CL-001,query,state,string,Không,,Trạng thái lượt khám dùng lọc items đã nhận; waitingTickets chỉ gồm WAITING/CALLED của bác sĩ đang đăng nhập.
 CL-001,query,page,integer,Không,minimum=1; default=1,Số trang bắt đầu từ 1; bỏ qua dùng mặc định trong schema.

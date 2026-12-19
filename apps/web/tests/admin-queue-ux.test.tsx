@@ -53,6 +53,27 @@ it('filters all schedule pages on the server using Vietnamese day bounds', async
     ),
   );
 });
+it('requests the documented lease actions for schedule changes', async () => {
+  const lease = vi.fn().mockResolvedValue('lease');
+  const api = createAppointmentApi(
+    vi.fn(async () => Response.json({ data: { schedule: { id: 's' } } })),
+    lease,
+  );
+  await api.createSchedule!(
+    {
+      doctorId: 'd',
+      serviceId: 's',
+      room: 'A',
+      startAt: '2026-11-22T01:00:00Z',
+      endAt: '2026-11-22T02:00:00Z',
+      capacityPerSlot: 2,
+      slotMinutes: 10,
+    },
+    'one',
+  );
+  await api.updateSchedule!('s', { room: 'B', expectedVersion: 1 }, 'two');
+  expect(lease.mock.calls).toEqual([['AP-005'], ['AP-006']]);
+});
 it('serializes numeric schedule pagination without dropping date filters', async () => {
   const transport = vi
     .fn()

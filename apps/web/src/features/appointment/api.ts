@@ -216,7 +216,7 @@ export function createAppointmentApi(
       return request<ScheduleResult>('/api/v1/schedules', {
         method: 'POST',
         signal,
-        headers: await mutationHeaders('AP-002', idempotencyKey),
+        headers: await mutationHeaders('AP-005', idempotencyKey),
         body: JSON.stringify(input),
       });
     },
@@ -226,7 +226,7 @@ export function createAppointmentApi(
         {
           method: 'PATCH',
           signal,
-          headers: await mutationHeaders('AP-003', idempotencyKey),
+          headers: await mutationHeaders('AP-006', idempotencyKey),
           body: JSON.stringify(input),
         },
       );

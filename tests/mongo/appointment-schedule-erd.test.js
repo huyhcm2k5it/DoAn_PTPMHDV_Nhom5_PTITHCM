@@ -281,6 +281,45 @@ test('two overlapping slots for the same patient allow only one concurrent hold'
   assert.equal(await h.connection.collection('holds').countDocuments({ patientId }), 1);
 });
 
+test('AP-020 lists only Vietnamese business-day schedules for a current admin', async (t) => {
+  const { createApp } = require('../../services/appointment/src/app');
+  const Ajv = require('ajv/dist/2020');
+  const ajv = new Ajv({ strict: false, allErrors: true });
+  require('ajv-formats')(ajv);
+  const spec = require('../../contracts/http/appointment.openapi.json');
+  const access = h.connection.collection('user_access_projection');
+  await access.insertOne({ ...authContext, status: 'ACTIVE', tokenVersion: 1 });
+  const app = createApp({
+    connection: h.connection,
+    verifyBearerToken: async () => ({ ...authContext, sub: authContext.userId, tokenVersion: 1 }),
+  });
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/v1/schedules';
+  const list = (query = '') => fetch(base + query, { headers: { authorization: 'Bearer admin' } });
+  assert.equal((await fetch(base)).status, 401);
+  const second = await create();
+  const first = await create({ startAt: '2026-11-21T17:00:00Z', endAt: '2026-11-21T18:00:00Z' });
+  const range = '?from=2026-11-22&to=2026-11-23&limit=1';
+  const page = await (await list(range)).json();
+  assert.equal(page.data.total, 2);
+  assert.equal(page.data.items[0].id, first.schedule.id);
+  assert.equal(Object.hasOwn(page.data.items[0], '_id'), false);
+  const operation = spec.paths['/api/v1/schedules'].get;
+  assert.equal(operation.operationId, 'AP_020');
+  const validate = ajv.compile({ ...spec, ...operation.responses[200].content['application/json'].schema });
+  assert.ok(validate(page), JSON.stringify(validate.errors));
+  assert.equal((await (await list(range + '&page=2')).json()).data.items[0].id, second.schedule.id);
+  const empty = await (await list('?to=2026-11-22')).json();
+  assert.deepEqual(empty.data, { items: [], total: 0, page: 1, limit: 50 });
+  for (const query of ['?page=0', '?limit=101', '?from=2026-12-01&to=2026-12-01', '?to=2026-02-30']) {
+    assert.equal((await list(query)).status, 400);
+  }
+  await access.updateOne({ userId: authContext.userId }, { $set: { capabilities: ['RECEPTION'] } });
+  assert.equal((await list()).status, 403);
+});
+
 test('schedule HTTP writes validate the schema and replay the original intent', async (t) => {
   const { createApp } = require('../../services/appointment/src/app');
   const Ajv = require('ajv/dist/2020');
