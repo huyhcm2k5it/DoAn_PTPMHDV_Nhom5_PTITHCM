@@ -1,3 +1,4 @@
+import { PatientChat } from './PatientChat';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BrowserRouter,
@@ -655,6 +656,7 @@ function AppLayoutContent({
           </div>
         </main>
 
+        <PatientChat session={session} transport={transport} />
         <footer className="app-footer">
           <span>HQH Care © 2026 · Bảo mật thông tin người bệnh</span>
           {adminWorkspace && (
