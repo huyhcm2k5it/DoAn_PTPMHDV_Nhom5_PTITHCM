@@ -18,12 +18,29 @@ def fold(text: str) -> str:
     )
 
 
+def canonical(text: str) -> str:
+    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFC", text.casefold())))
+
+
+def eye_ambiguity(text: str) -> bool:
+    raw = canonical(text)
+    return bool(
+        re.search(r"\bmặt\b", raw)
+        or re.search(r"\b(?:da|khuon|rang ham|rua) mat\b", fold(raw))
+    )
+
+
 def dictionary(text: str) -> str | None:
-    matches = [
-        code
-        for code, name in NAMES.items()
-        if " " + fold(name) + " " in " " + fold(text) + " "
-    ]
+    words = " " + canonical(text) + " "
+    matches = []
+    for code, name in NAMES.items():
+        if name == "Mắt" and eye_ambiguity(text):
+            continue
+        if (
+            " " + canonical(name) + " " in words
+            or " " + fold(name) + " " in " " + fold(words) + " "
+        ):
+            matches.append(code)
     return matches[0] if len(matches) == 1 else None
 
 
@@ -34,6 +51,6 @@ def verified_department(code, departments):
         if d.status == "ACTIVE"
         and d.code == code
         and code in NAMES
-        and fold(d.name) == fold(NAMES[code])
+        and canonical(d.name) == canonical(NAMES[code])
     ]
     return found[0] if len(found) == 1 else None

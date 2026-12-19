@@ -5,7 +5,7 @@ import random
 from collections import defaultdict
 from pathlib import Path
 
-from app.nlu.departments import NAMES, fold
+from app.nlu.departments import NAMES, canonical, fold
 
 DEMO = [
     Path("data") / name
@@ -20,12 +20,15 @@ DEMO = [
 def prepare(paths):
     groups = defaultdict(list)
     seen = {}
+    sources = {}
     for path in paths:
         with path.open(encoding="utf-8-sig", newline="") as file:
             for row in csv.DictReader(file):
                 group, code, text = (
                     row[k].strip() for k in ("group_id", "department_code", "text")
                 )
+                if sources.setdefault(group, path) != path:
+                    raise ValueError("Group spans multiple input files")
                 key = fold(text)
                 if (
                     not group
@@ -39,7 +42,7 @@ def prepare(paths):
     for rows in groups.values():
         if (
             len(rows) != 4
-            or len({r[0].casefold() for r in rows}) != 4
+            or len({canonical(r[0]) for r in rows}) != 4
             or len({r[1] for r in rows}) != 1
         ):
             raise ValueError("Expected four variants with one department")
