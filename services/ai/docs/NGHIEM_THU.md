@@ -32,6 +32,32 @@ H3 được ủng hộ khi trung vị chênh lệch âm và tỷ lệ thành cô
 
 Nếu tỷ lệ hoàn thành không cao hơn M0, chưa đủ căn cứ kết luận AI giúp hoàn thành thêm tác vụ. Phân biệt độ trễ phân loại một câu với thời gian từ khi FastAPI nhận yêu cầu đến khi tạo xong phản hồi.
 
+<a id="so-sanh-v1-v2"></a>
+
+## Đối chiếu V1 và V2
+
+Chốt trước chỉ số chính là số hội thoại hoàn thành trên 100 ca. Quân giữ bản chuẩn đã khóa gồm mã ca, nhóm, dữ liệu đầu vào và đáp án. Chạy hai phiên bản trên cùng bản chuẩn và cùng dữ liệu lịch. Huy lấy kết quả đo toàn dịch vụ, dùng [công cụ so sánh](../training/compare_releases.py) để ghép theo mã ca dù thứ tự đầu ra khác nhau. Từ `services/ai/`, chạy trong môi trường Python của dự án.
+
+```powershell
+python -m training.compare_releases artifacts/V1.json artifacts/V2.json --out artifacts/doi-chieu.md
+```
+
+Mỗi tệp JSON đầu vào là một đối tượng gồm các trường dưới đây. Dùng mã ca đã khử định danh, không đưa nội dung hội thoại, dữ liệu bệnh nhân hay thông tin đăng nhập vào tệp so sánh.
+
+| Trường           | Cách lấy                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| `version`        | Mã phiên bản khác nhau cho hai lần chạy                                                                      |
+| `suite_sha256`   | SHA-256 của cùng tệp chuẩn đã khóa, 64 ký tự hex viết thường                                                 |
+| `independent`    | Chỉ đặt `true` khi bộ ca chưa dùng để sửa hay chọn cấu hình. Nhóm chịu trách nhiệm xác nhận nguồn            |
+| `macro_f1`       | Macro-F1 ý định đo trên tập kiểm tra sau khi khóa, trong khoảng 0–1                                          |
+| `peak_ram_bytes` | RAM đỉnh của toàn AI Service, tính bằng byte                                                                 |
+| `api_ms`         | 200 số đo thời gian phản hồi API tính theo mili giây sau 20 lượt làm nóng, gồm cả thời gian chờ của lượt lỗi |
+| `cases`          | 100 đối tượng có `id`, `group` và bốn cờ boolean `completed`, `unsafe`, `wrong_card`, `error`                |
+
+Phân bổ theo [bảng ca thử](../tests/) gồm `normal` 25, `typos` 15, `ambiguous` 15, `interrupt` 20, `out_of_scope` 10 và `source_error` 15. Một ca đạt khi hoàn thành đúng tác vụ mong đợi, kể cả từ chối đúng yêu cầu ngoài phạm vi hoặc xử lý đúng lỗi nguồn đã mô phỏng. Đặt `error=true` nếu hệ thống thất bại hoặc quá hạn. Ca lỗi, mất an toàn hoặc trả sai thẻ không được đánh dấu hoàn thành.
+
+Báo cáo ghi số ca chỉ một bên đạt và lỗi an toàn mới. Công cụ chỉ đề nghị nhóm xem xét V2 khi cả hai lần chạy độc lập, số ca hoàn thành tăng và V2 đạt mọi ngưỡng ở mục 3. Công cụ không tự phát hành hoặc ghi vào Neon. Lưu riêng minh chứng theo lượt, mã commit và cấu hình máy. Các dữ liệu sinh trong [bài kiểm thử](../tests/test_compare_releases.py) chỉ kiểm tra cách tính.
+
 ## 4. Câu hỏi phản biện theo người phụ trách
 
 | Người trả lời | Câu hỏi                                                               | Minh chứng nên mở khi trả lời                                                                                |
