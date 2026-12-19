@@ -2,11 +2,13 @@
 
 import asyncio
 import os
+import time
 from datetime import date
 from pathlib import Path
 from uuid import UUID, uuid4
 
 import httpx
+import psutil
 import pytest
 
 from app.api.chat import ChatService
@@ -96,5 +98,29 @@ def test_local_gateway(chat_db):
                     suggestion_id=picked["cards"][0]["suggestion_id"],
                 )
                 assert again["error"]["code"] == "STALE_SUGGESTION"
+
+                if os.getenv("AI_LOCAL_BENCHMARK") == "1":
+                    proc = psutil.Process()
+                    elapsed = []
+                    peak = 0
+                    for i in range(220):
+                        body = {
+                            "locale": "vi-VN",
+                            "text": f"Tìm lịch khám nội tổng quát ngày {day:%d/%m/%Y}",
+                            "context_version": 3 + i,
+                            "request_id": str(uuid4()),
+                        }
+                        started = time.perf_counter()
+                        result = await web.post(route, json=body)
+                        duration = time.perf_counter() - started
+                        assert result.status_code == 200, result.text
+                        assert result.json()["action"] == "PRESENT_OPTIONS", result.text
+                        if i >= 20:
+                            elapsed.append(duration)
+                        memory = proc.memory_info()
+                        peak = max(peak, getattr(memory, "peak_wset", memory.rss))
+                    print(
+                        f"Local ASGI p95={sorted(elapsed)[189]:.3f}s, RSS peak={peak / 1e6:.1f} MB, sample={len(elapsed)}"
+                    )
 
     asyncio.run(scenario())
