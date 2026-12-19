@@ -159,6 +159,11 @@ class Dialogue:
                 answer = UNAVAILABLE
             return respond(
                 answer,
+                state.slots.model_copy(
+                    update={"selection_index": state.cards.index(card) + 1}
+                )
+                if answer.action == Action.HANDOFF
+                else state.slots,
                 selection=selection
                 if answer.action == Action.ASK_CONFIRMATION
                 else None,
