@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from starlette.concurrency import run_in_threadpool
 
 from app.clients.catalog import CatalogClient, CatalogUnavailable
-from app.db.sessions import ChatError, Decision, Snapshot
+from app.db.sessions import ChatError, Context, Decision, Snapshot
 from app.dialogue.dst import FAQ, update_state
 from app.dialogue.resolution import resolve
 from app.dialogue.safety import sensitive
@@ -67,7 +67,13 @@ class Dialogue:
         intent = None
 
         def respond(
-            answer, slots=state.slots, *, invalidate=False, pending=None, selection=None
+            answer,
+            slots=state.slots,
+            *,
+            invalidate=False,
+            pending=None,
+            selection=None,
+            context=None,
         ):
             return Decision(
                 Reply(
@@ -85,6 +91,7 @@ class Dialogue:
                 invalidate,
                 pending,
                 selection,
+                context or Context(),
             )
 
         if sensitive(text):
@@ -134,7 +141,10 @@ class Dialogue:
                 "tu choi",
             }
         ):
-            return respond(Answer(Action.ASK_MISSING_SLOT, "Bạn muốn chọn khoa nào?"))
+            return respond(
+                Answer(Action.ASK_MISSING_SLOT, "Bạn muốn chọn khoa nào?"),
+                context=Context(rejected=state.pending_department, resume="service"),
+            )
         selection = turn.suggestion_id or (state.pending_suggestion if yes else None)
         accepting = state.pending_department and yes
         if selection:
@@ -180,6 +190,7 @@ class Dialogue:
                 Answer(Action.RETRIEVE_FAQ, answer) if answer else UNAVAILABLE,
                 pending=state.pending_department,
                 selection=state.pending_suggestion,
+                context=state.context,
             )
         patch = extract_slots(text, now=now, intent=intent)
         if intent == Intent.SELECT_OPTION:
@@ -263,7 +274,10 @@ class Dialogue:
                     )
                     if prior.ask_again:
                         return respond(CLARIFY)
-                    if resolved.proposal:
+                    if (
+                        resolved.proposal
+                        and resolved.proposal.id != state.context.rejected
+                    ):
                         proposed = resolved.proposal
                         return respond(
                             Answer(
@@ -272,6 +286,9 @@ class Dialogue:
                             ),
                             prior.slots,
                             pending=proposed.id,
+                            context=Context(
+                                phrase=resolved.phrase, resume="department"
+                            ),
                             invalidate=True,
                         )
                     return respond(
@@ -280,6 +297,11 @@ class Dialogue:
                             "Bạn chọn giúp mình dịch vụ hoặc khoa trong danh mục nhé.",
                         ),
                         prior.slots,
+                        context=Context(
+                            phrase=resolved.phrase,
+                            rejected=state.context.rejected,
+                            resume="service",
+                        ),
                         invalidate=True,
                     )
             update = update_state(state.slots, intent, patch)

@@ -85,5 +85,5 @@ def chat_db(isolated_db):
     config = Config("alembic.ini")
     with isolated_db.begin() as c:
         config.attributes["connection"] = c
-        command.upgrade(config, "001")
+        command.upgrade(config, "001a")
     return isolated_db

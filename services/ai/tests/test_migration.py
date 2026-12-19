@@ -29,3 +29,24 @@ def test_roundtrip_and_rollback(chat_db):
         )
     with chat_db.begin() as c:
         assert c.exec_driver_sql("SELECT count(*) FROM chat_sessions").scalar() == 0
+
+
+def test_existing_slots_survive_upgrade_downgrade(chat_db):
+    cfg = Config("alembic.ini")
+    with chat_db.begin() as c:
+        cfg.attributes["connection"] = c
+        command.downgrade(cfg, "001")
+        c.exec_driver_sql("""WITH new AS (INSERT INTO chat_sessions(session_id,owner_id,expires_at) VALUES(gen_random_uuid(),gen_random_uuid(),now()+interval '1 hour') RETURNING session_id)
+        INSERT INTO chat_session_slots(session_id,slots) SELECT session_id,'{"priority":"earliest"}' FROM new""")
+        command.upgrade(cfg, "001a")
+        assert (
+            c.exec_driver_sql(
+                "SELECT dialogue_context FROM chat_session_slots"
+            ).scalar_one()
+            == {}
+        )
+        command.downgrade(cfg, "001")
+        assert c.exec_driver_sql(
+            "SELECT slots FROM chat_session_slots"
+        ).scalar_one() == {"priority": "earliest"}
+        command.upgrade(cfg, "001a")

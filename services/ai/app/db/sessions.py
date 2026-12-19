@@ -1,8 +1,9 @@
 """Lock briefly to snapshot, release during inference, then check again before writing."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine, text
 
 from app.schemas import Action, Meta, Reply, Session, SlotCard, Slots, Turn
@@ -15,12 +16,22 @@ class ChatError(Exception):
         super().__init__(code)
 
 
+class Context(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    phrase: str | None = None
+    rejected: UUID | None = None
+    doctor: UUID | None = None
+    resume: str | None = None
+    paused: bool = False
+
+
 @dataclass(frozen=True)
 class Snapshot:
     slots: Slots
     cards: tuple[SlotCard, ...] = ()
     pending_department: UUID | None = None
     pending_suggestion: UUID | None = None
+    context: Context = field(default_factory=Context)
 
 
 @dataclass(frozen=True)
@@ -29,6 +40,7 @@ class Decision:
     invalidate: bool = False
     pending_department: UUID | None = None
     pending_suggestion: UUID | None = None
+    context: Context = field(default_factory=Context)
 
 
 class Sessions:
@@ -83,6 +95,7 @@ class Sessions:
             tuple(SlotCard.model_validate(card) for card in cards),
             row.pending_department,
             row.pending_suggestion,
+            Context.model_validate(row.dialogue_context),
         )
 
     def read(self, owner: UUID, sid: UUID, turn: Turn) -> Snapshot | Reply:
@@ -112,6 +125,7 @@ class Sessions:
                 "slots": reply.slots.model_dump_json(),
                 "dept": decision.pending_department,
                 "suggestion": decision.pending_suggestion,
+                "ctx": decision.context.model_dump_json(exclude_none=True),
             }
             c.execute(
                 text(
@@ -121,7 +135,7 @@ class Sessions:
             )
             c.execute(
                 text("""UPDATE chat_session_slots SET slots=CAST(:slots AS jsonb),
-                pending_department=:dept,pending_suggestion=:suggestion WHERE session_id=:sid"""),
+                dialogue_context=CAST(:ctx AS jsonb),pending_department=:dept,pending_suggestion=:suggestion WHERE session_id=:sid"""),
                 p,
             )
             c.execute(

@@ -103,3 +103,38 @@ def test_failed_write_rolls_back_and_expiry_never_renumbers(chat_db):
             "UPDATE chat_suggestions SET expires_at=now() WHERE position=1"
         )
     assert not db.read(user, sid, next_turn).cards
+
+
+def test_pending_round_trip_and_rejection(chat_db):
+    import asyncio
+
+    from app.dialogue.fsm import Dialogue
+    from app.dialogue.manager import run_turn
+    from app.nlu.specialty import Specialty
+    from training.eval_conversations import NOW, Source
+
+    db = Sessions(chat_db)
+    user = uuid4()
+    meta = Meta(correlationId="confirmed")
+    sid = db.create(user, meta).session_id
+    fsm = Dialogue(
+        lambda _: None,
+        "test",
+        lambda _: Source("ok"),
+        None,
+        None,
+        specialty=Specialty(frozenset(["đo mắt"])),
+        now=lambda: NOW,
+    )
+
+    def request(n, text):
+        return Turn(locale="vi-VN", context_version=n, request_id=uuid4(), text=text)
+
+    for n, text in enumerate(["đo mắt ngày mai", "Không", "đo mắt"]):
+        reply = asyncio.run(run_turn(db, fsm, user, sid, request(n, text), meta))
+        state = db.read(user, sid, request(n + 1, "check"))
+        assert reply.slots.date and not reply.slots.department_id
+        if not n:
+            assert state.pending_department and state.context.phrase == "đo mắt"
+        else:
+            assert state.context.rejected and not state.pending_department
