@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from app.clients.catalog import CatalogClient, CatalogUnavailable
 from app.db.sessions import ChatError, Context, Decision, Snapshot
 from app.dialogue.dst import FAQ, update_state
+from app.dialogue.interrupt import information
 from app.dialogue.requests import interpret, requested_doctors
 from app.dialogue.resolution import named, resolve
 from app.dialogue.safety import sensitive
@@ -154,7 +155,9 @@ class Dialogue:
         accepting = state.pending_department and yes
         doctor_accept = state.context.doctor if yes else None
         multiple = "bao nhieu" in words and ("con gio" in words or "tim lich" in words)
-        if selection or words in {"cai thu hai", "gio thu hai", "chon gio dau tien"}:
+        if (accepting or doctor_accept) and text.casefold().strip() != "dừng":
+            intent = Intent.FIND_SLOT
+        elif selection or words in {"cai thu hai", "gio thu hai", "chon gio dau tien"}:
             intent = Intent.SELECT_OPTION
         elif words == "thu hai" and state.cards:
             return respond(
@@ -184,7 +187,7 @@ class Dialogue:
                     "toi chi kham",
                     "thu hai",
                     "sau ",
-                    "tu 17",
+                    "tu ",
                     "doi sang sau",
                     "bo tran",
                     "bo gioi han",
@@ -228,11 +231,12 @@ class Dialogue:
                 invalidate=True,
             )
         if intent in FAQ:
-            answer = (
-                await self.faq(text, intent, state.slots, cid) if self.faq else None
-            )
+            try:
+                message, action = await information(self, state, text, intent, cid, now)
+            except (CatalogUnavailable, TimeoutError, ConnectionError):
+                message, action = UNAVAILABLE.message, UNAVAILABLE.action
             return respond(
-                Answer(Action.RETRIEVE_FAQ, answer) if answer else UNAVAILABLE,
+                Answer(action, message),
                 pending=state.pending_department,
                 selection=state.pending_suggestion,
                 context=state.context,
@@ -403,6 +407,7 @@ class Dialogue:
                 return respond(
                     Answer(Action.ASK_CLARIFICATION, question),
                     slots,
+                    context=Context(resume="date"),
                     invalidate=slots != state.slots,
                 )
             matches = [

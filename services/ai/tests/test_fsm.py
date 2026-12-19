@@ -175,3 +175,34 @@ def test_compound_preferences_and_reset():
         invoke(fsm, old, "Cân bằng giờ với phí").reply.action
         == Action.ASK_CLARIFICATION
     )
+
+
+def test_resume_choice_after_faq():
+    from training.eval_conversations import BASE, NOW, Source
+
+    src = Source("ok")
+    fsm = Dialogue(
+        lambda _: Intent.ASK_PROCEDURE,
+        "test",
+        lambda _: src,
+        None,
+        None,
+        faq=src.faq,
+        now=lambda: NOW,
+    )
+    result = invoke(
+        fsm,
+        Snapshot(Slots(), pending_department=BASE.department_id),
+        "Mang giấy tờ gì?",
+    )
+    assert (
+        result.pending_department == BASE.department_id
+        and "khoa Mắt" in result.reply.message
+    )
+    yes = invoke(
+        fsm, Snapshot(Slots(), pending_department=result.pending_department), "Đúng"
+    )
+    assert yes.reply.slots.department_id == BASE.department_id
+    fsm.predict = lambda _: Intent.ASK_PRICE
+    price = invoke(fsm, Snapshot(BASE), "Khám mắt giá bao nhiêu?")
+    assert "280.000" in price.reply.message and price.reply.slots == BASE

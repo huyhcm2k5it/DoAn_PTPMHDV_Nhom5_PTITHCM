@@ -138,3 +138,29 @@ def test_pending_round_trip_and_rejection(chat_db):
             assert state.pending_department and state.context.phrase == "đo mắt"
         else:
             assert state.context.rejected and not state.pending_department
+
+
+def test_late_answer_cannot_restore_state(chat_db):
+    db = Sessions(chat_db)
+    user = uuid4()
+    meta = Meta(correlationId="out-of-order")
+    sid = db.create(user, meta).session_id
+    old = Turn(text="FAQ", locale="vi-VN", request_id=uuid4(), context_version=0)
+    new = old.model_copy(update={"request_id": uuid4(), "text": "Reset"})
+    assert db.read(user, sid, old) == db.read(user, sid, new)
+    reply = Reply(
+        session_id=sid,
+        message_id=uuid4(),
+        context_version=1,
+        intent=None,
+        action=Action.CANCEL,
+        message="ok",
+        slots=Slots(),
+        cards=[],
+        model_version="test",
+        meta=meta,
+    )
+    db.save(user, sid, new, Decision(reply, invalidate=True))
+    with pytest.raises(ChatError, match="STALE_CONTEXT"):
+        db.save(user, sid, old, Decision(reply, pending_department=uuid4()))
+    assert db.read(user, sid, new) == reply
