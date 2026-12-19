@@ -2,12 +2,15 @@ from collections.abc import Callable
 
 from fastapi import FastAPI
 
-from .api import system
+from .api import chat, system
 from .settings import Settings
 
 
 def create_app(
-    settings: Settings | None = None, *, readiness: Callable[[], bool] | None = None
+    settings: Settings | None = None,
+    *,
+    chat_service: chat.ChatService | None = None,
+    readiness: Callable[[], bool] | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(
@@ -17,6 +20,7 @@ def create_app(
     )
     app.state.readiness = readiness
     app.include_router(system.router)
+    chat.install(app, chat_service)
     return app
 
 
