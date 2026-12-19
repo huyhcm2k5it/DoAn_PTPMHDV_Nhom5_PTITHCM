@@ -5,6 +5,16 @@ const { randomUUID } = require('node:crypto');
 const Ajv = require('ajv/dist/2020');
 const addFormats = require('ajv-formats');
 const { mongoHarness } = require('./test-harness');
+const patientOpenApi = require('../../contracts/http/patient.openapi.json');
+async function validateError(response, spec) {
+  const ajv = new Ajv({ strict: false, allErrors: true });
+  addFormats(ajv);
+  const validate = ajv.compile({ ...spec, $ref: '#/components/schemas/ErrorResponse' });
+  const body = await response.json();
+  assert.ok(validate(body), JSON.stringify(validate.errors));
+  assert.equal(body.meta.correlationId, response.headers.get('x-correlation-id'));
+  return body.error;
+}
 const appointmentOpenApi = require('../../contracts/http/appointment.openapi.json');
 const {
   handleBillingMessage,
@@ -95,7 +105,8 @@ test('Patient read APIs scope by verified identity and ignore X-User-Id', async 
     headers: { authorization: 'Bearer ownerB' },
   });
   assert.equal(crossOwner.status, 404);
-  assert.equal((await crossOwner.json()).error.code, 'NOT_FOUND');
+  assert.equal((await validateError(crossOwner, patientOpenApi)).code, 'NOT_FOUND');
+  await validateError(await fetch(base + '/invalid'), patientOpenApi);
   let staffPolicyCalls = 0;
   const scopedApp = createPatientApp({
     connection,
@@ -232,6 +243,8 @@ test('AP-004 returns only open available slots in the Vietnam business day', asy
       '&date=2026-02-30',
   );
   assert.equal(badDate.status, 400);
+  await validateError(badDate, appointmentOpenApi);
+  await validateError(await fetch(base + '/invalid'), appointmentOpenApi);
   const outOfRangeDate = await fetch(
     base +
       '/api/v1/slots/available?doctorId=' +

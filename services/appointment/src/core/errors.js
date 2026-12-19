@@ -14,14 +14,12 @@ function errorHandler(err, req, res, next) {
       message: status === 500 ? 'Đã xảy ra lỗi nội bộ.' : err.message,
     },
     meta: { correlationId: req.correlationId },
-    correlationId: req.correlationId,
   });
 }
 function notFound(req, res) {
   res.status(404).json({
     error: { code: 'NOT_FOUND', message: 'Không tìm thấy tài nguyên.' },
     meta: { correlationId: req.correlationId },
-    correlationId: req.correlationId,
   });
 }
 module.exports = { ApiError, errorHandler, notFound };
