@@ -371,7 +371,7 @@ Kiểm kê 86 operation HTTP giữ ID từ bản 3.0: 83 endpoint client/tác v�
 | PT-001 | GET | /api/v1/patients | Hồ sơ thuộc tài khoản · PATIENT |
 | PT-002 | GET | /api/v1/patients/search | Tìm hồ sơ theo định danh demo · STAFF[RECEPTION] |
 | PT-003 | POST | /api/v1/patients | Tạo hồ sơ bản thân/người thân · PATIENT/STAFF[RECEPTION] |
-| PT-004 | GET | /api/v1/patients/{patientId} | Chi tiết theo owner hoặc scope tiếp nhận/điều trị được xác minh · PATIENT/STAFF[RECEPTION]/DOCTOR; không cho mọi STAFF |
+| PT-004 | GET | /api/v1/patients/{patientId} | Chủ tài khoản và STAFF[RECEPTION] đọc hồ sơ đầy đủ. DOCTOR, STAFF[LAB_TECH], STAFF[LAB_REVIEW] và STAFF[PHARMACY] chỉ đọc id, fullName, birthDate, sex sau khi kiểm tra quyền hiện hành trên đúng hồ sơ qua Clinical, Diagnostic hoặc Pharmacy. Dược sĩ cần toa đã chốt và quyền truy cập người bệnh còn hiệu lực. Từ chối trả 403, lỗi xác minh trả 503. |
 | PT-005 | PATCH | /api/v1/patients/{patientId} | Sửa hồ sơ theo quyền · PATIENT/STAFF[RECEPTION] |
 
 ## Catalog gồm 6 API gốc

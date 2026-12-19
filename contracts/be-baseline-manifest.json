@@ -5,7 +5,7 @@
   "sources": [
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 01_HTTP_86.csv",
-      "sha256": "8d47970b4bbfe5b368a5de457746e854b920f89c5280e4c9cd7e8765e991aad7"
+      "sha256": "f4e62be5c424dcc8d75f5018dcfd3cbc85eebba0154c2a0d119959f56da3a283"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 02_ThamSo.csv",
@@ -13,7 +13,7 @@
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 03_PhanHoi.csv",
-      "sha256": "29649dfa99448e7226942a3e3fc4d0a3f2c37260b837f04c6040f9e0a968bc1b"
+      "sha256": "7c3d96d524b9261df0cfbaf2b515295672bc43f5da356dcc71f09d5eeea81594"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 04_Events_18.csv",
@@ -233,7 +233,7 @@
       "service": "patient",
       "method": "GET",
       "path": "/api/v1/patients/{patientId}",
-      "actor": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]; DOCTOR/LAB require verified patient-specific care access",
+      "actor": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]/STAFF[PHARMACY]; DOCTOR/LAB/PHARMACY require verified patient-specific care access",
       "success": "200",
       "errors": "400, 401, 403, 404, 503",
       "poll": "",

@@ -18,6 +18,13 @@ class BaselineTests(unittest.TestCase):
         self.assertEqual(set(manifest["decisions"]), {f"C{i:02}" for i in range(1, 11)})
         self.assertEqual(manifest["ownerApproval"], "PENDING_REVIEW")
 
+    def test_patient_read_policy_matches_openapi(self):
+        spec = json.loads((ROOT / "contracts/http/patient.openapi.json").read_text(encoding="utf-8"))
+        operation = spec["paths"]["/api/v1/patients/{patientId}"]["get"]
+        manifest = json.loads((ROOT / "contracts/be-baseline-manifest.json").read_text(encoding="utf-8"))
+        read = next(row for row in manifest["http"] if row["id"] == "PT-004")
+        self.assertEqual(read["actor"], operation["x-actor-policy"])
+
     def test_source_hashes_match(self):
         manifest = json.loads((ROOT / "contracts/be-baseline-manifest.json").read_text(encoding="utf-8"))
         for source in manifest["sources"]:

@@ -92,7 +92,7 @@ PT-002,401,Lỗi,UNAUTHENTICATED,UNAUTHENTICATED: Thiếu hoặc hết hạn th�
 PT-002,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có quyền trên tài nguyên.,ErrorResponse
 PT-002,429,Lỗi,RATE_LIMITED,RATE_LIMITED: Vượt giới hạn tần suất; client chờ trước khi gửi lại.,ErrorResponse
 PT-002,503,Lỗi,SERVICE_UNAVAILABLE,SERVICE_UNAVAILABLE: Dependency hoặc projection cần thiết chưa sẵn sàng; không xác nhận nghiệp vụ thành công.,ErrorResponse
-PT-004,200,Thành công,,Hoàn tất thao tác chi tiết theo owner hoặc scope tiếp nhận/điều trị được xác minh. Kết quả nằm trong data; meta.correlationId dùng để truy vết yêu cầu.,patient: Patient
+PT-004,200,Thành công,,"data.patient trả Patient cho chủ tài khoản hoặc lễ tân. Khi xác minh được phạm vi khám, xét nghiệm hoặc cấp phát, trả PatientSummary gồm id, fullName, birthDate, sex.",patient: Patient | PatientSummary
 PT-004,400,Lỗi,VALIDATION_ERROR,"VALIDATION_ERROR: Request sai kiểu, thiếu trường hoặc vi phạm ràng buộc đầu vào.",ErrorResponse
 PT-004,401,Lỗi,UNAUTHENTICATED,UNAUTHENTICATED: Thiếu hoặc hết hạn thông tin xác thực.,ErrorResponse
 PT-004,403,Lỗi,FORBIDDEN,FORBIDDEN: Actor thiếu capability hoặc không có quyền trên tài nguyên.,ErrorResponse
