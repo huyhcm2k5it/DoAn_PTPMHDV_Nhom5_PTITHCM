@@ -87,10 +87,27 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 - [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Chờ 001 và 002 trước khi áp dụng lên Neon.
 - [x] 22 · Đăng ký và khôi phục [phiên bản mô hình](app/ml/), kiểm tra quyền [API quản trị](app/api/). Chờ bộ xác thực Identity thật.
-- [ ] 23 · Đóng gói Docker, ghép Compose, Neon và kiểm tra đường đặt lịch thủ công khi AI lỗi.
+- [x] 23 · Đóng gói Docker, ghép [profile Compose](#docker-ai) và kiểm tra trang đặt lịch thủ công riêng. Còn chờ kiểm tra Neon sau migration và lối chuyển từ widget khi mất kết nối.
 - [ ] 24 · Cùng nhóm chạy 100 hội thoại, so sánh V1/V2, lưu kết quả và hoàn thiện báo cáo.
 
 **Bàn giao** — Đối chiếu [checklist bảo vệ](docs/NGHIEM_THU.md), tách kết quả kiểm thử hồi quy khỏi bằng chứng cải thiện trên bộ độc lập. Công bố cả ca chưa đạt.
+
+<a id="docker-ai"></a>
+
+## Chạy riêng AI bằng Docker Compose
+
+Từ gốc kho mã, dùng cấu hình riêng để thử container mà không cần biến môi trường của ba thành viên. Profile `ai` cũng được ghép vào [Compose chung](../../infra/compose/compose.yaml). Không dịch vụ nào phụ thuộc vào readiness của AI.
+
+```powershell
+docker compose -f infra/compose/compose.ai.yaml --profile ai up -d --build ai
+curl.exe -i http://127.0.0.1:8010/ai/health
+curl.exe -i http://127.0.0.1:8010/admin/models
+docker compose -f infra/compose/compose.ai.yaml --profile ai down
+```
+
+Trong lần thử chưa ghép, mong đợi `503 AI_NOT_READY` cho health và 401 cho yêu cầu quản trị thiếu token. Docker sẽ đánh dấu container chưa sẵn sàng. Kiểm tra chức năng tìm lịch trên Web ở `/patient/appointments/new`. Dừng riêng AI không làm dừng Web.
+
+Khi đã có bản phát hành của nhóm, thêm `--env-file services/ai/.env` sau `docker compose`. Dùng `DATABASE_URL` của `ai_db` cho ứng dụng và các mã [luật, FAQ, encoder](app/ml/) khớp với gói đã chọn. Compose chỉ gắn thư mục `services/ai/artifacts/releases` để đọc. Không truyền `DATABASE_URL_UNPOOLED` cho tiến trình Web hoặc FastAPI. Biến này dành cho Alembic ngoài container. Không tự chạy migration khi khởi động.
 
 <a id="chay-fastapi"></a>
 

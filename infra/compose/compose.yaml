@@ -1,6 +1,10 @@
 # Shared application stack. Infrastructure URLs come from the three owner env files.
 name: umc-care-local
 services:
+  ai:
+    extends:
+      file: compose.ai.yaml
+      service: ai
   patient:
     build:
       context: ../../services/patient
