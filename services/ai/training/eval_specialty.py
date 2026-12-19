@@ -7,7 +7,7 @@ from training.train_specialty import ROOT, options, predict
 
 
 def report(rows, model=None, encode=None, version=None):
-    texts, truth, _ = zip(*rows, strict=True)
+    texts, truth, groups = zip(*rows, strict=True)
     labels = sorted(NAMES)
 
     def measure(pred):
@@ -22,6 +22,14 @@ def report(rows, model=None, encode=None, version=None):
                 truth, pred, labels=[*labels, "?"]
             ).tolist(),
             "ask_rate": pred.count("?") / len(rows),
+            "wrong_groups": len(
+                {
+                    g
+                    for g, x, y in zip(groups, truth, pred, strict=True)
+                    if x != y and y != "?"
+                }
+            ),
+            "test_groups": len(set(groups)),
             "wrong": sum(x != y and y != "?" for x, y in zip(truth, pred, strict=True)),
         }
 

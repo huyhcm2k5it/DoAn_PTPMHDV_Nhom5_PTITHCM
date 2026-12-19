@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -22,17 +23,50 @@ def vectors(encode, texts):
     return x
 
 
-def predict(model, encode, texts, version):
-    if version != model["encoder"] or model["labels"] != sorted(NAMES):
-        raise ValueError("Incompatible encoder or department list")
-    scores = vectors(encode, texts) @ np.asarray(model["weights"]).T + model["bias"]
-    order = np.sort(scores, axis=1)
-    return [
-        model["labels"][idx] if gap > model["margin"] else "?"
-        for idx, gap in zip(
-            scores.argmax(axis=1), order[:, -1] - order[:, -2], strict=True
+@dataclass(frozen=True)
+class Prediction:
+    code: str | None
+    score: float
+    gap: float
+    ask_again: bool
+
+
+def decisions(scores, labels, minimum, margin):
+    if (
+        not np.isfinite(scores).all()
+        or not np.isfinite([minimum, margin]).all()
+        or margin < 0
+    ):
+        raise ValueError("Invalid specialty scores or thresholds")
+    ranked = np.sort(scores, axis=1)
+    result = []
+    for i, row in enumerate(ranked):
+        top = float(row[-1])
+        gap = top - float(row[-2])
+        ask = top < minimum or gap < margin or gap == 0
+        result.append(
+            Prediction(
+                None if ask else labels[int(np.argmax(scores[i]))], top, gap, ask
+            )
         )
-    ]
+    return result
+
+
+def classify(model, encode, texts, version):
+    if (
+        version != model.get("encoder")
+        or model.get("labels") != sorted(NAMES)
+        or "minimum" not in model
+    ):
+        raise ValueError("Incompatible specialty model, retrain with this encoder")
+    scores = vectors(encode, texts) @ np.asarray(model["weights"]).T + model["bias"]
+    if scores.shape != (len(texts), len(NAMES)):
+        raise ValueError("Invalid weights")
+    return decisions(scores, model["labels"], model["minimum"], model["margin"])
+
+
+def predict(model, encode, texts, version):
+    return [p.code or "?" for p in classify(model, encode, texts, version)]
 
 
 def fit(train, validation, encode, version):
@@ -49,11 +83,24 @@ def fit(train, validation, encode, version):
     x, y, _ = zip(*validation, strict=True)
     features = vectors(encode, list(x))
 
-    def score(margin):
-        pred = predict({**model, "margin": margin}, lambda _: features, x, version)
-        return f1_score(y, pred, labels=sorted(NAMES), average="macro", zero_division=0)
+    scores = clf.decision_function(features)
 
-    model["margin"] = max([0.05, 0.1, 0.2, 0.3, 0.5, 0.75], key=score)
+    def quality(pair):
+        pred = [p.code or "?" for p in decisions(scores, model["labels"], *pair)]
+        correct = sum(a == b for a, b in zip(y, pred, strict=True))
+        errors = sum(a != b and b != "?" for a, b in zip(y, pred, strict=True))
+        return (
+            correct,
+            -errors,
+            f1_score(y, pred, labels=sorted(NAMES), average="macro", zero_division=0),
+        )
+
+    pairs = [
+        (minimum, gap)
+        for minimum in (-1.0, -0.5, -0.25, 0.0, 0.25, 0.5)
+        for gap in (0.05, 0.1, 0.2, 0.3, 0.5, 0.75)
+    ]
+    model["minimum"], model["margin"] = max(pairs, key=quality)
     return model
 
 
