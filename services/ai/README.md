@@ -88,9 +88,18 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 - [x] 21 · Viết [migration 003](alembic/versions/) cho 5 bảng và thử nâng cấp, hoàn tác độc lập. Chờ 001 và 002 trước khi áp dụng lên Neon.
 - [x] 22 · Đăng ký và khôi phục [phiên bản mô hình](app/ml/), kiểm tra quyền [API quản trị](app/api/). Chờ bộ xác thực Identity thật.
 - [x] 23 · Đóng gói Docker, ghép [profile Compose](#docker-ai) và kiểm tra trang đặt lịch thủ công riêng. Còn chờ kiểm tra Neon sau migration và lối chuyển từ widget khi mất kết nối.
-- [ ] 24 · Cùng nhóm chạy 100 hội thoại, so sánh V1/V2, lưu kết quả và hoàn thiện báo cáo.
+- [ ] 24 · Đã chuẩn bị [công cụ so sánh V1/V2](docs/NGHIEM_THU.md#so-sanh-v1-v2). Còn chờ nhóm chạy 100 hội thoại độc lập, đối chiếu số liệu và hoàn thiện báo cáo.
 
 **Bàn giao** — Đối chiếu [checklist bảo vệ](docs/NGHIEM_THU.md), tách kết quả kiểm thử hồi quy khỏi bằng chứng cải thiện trên bộ độc lập. Công bố cả ca chưa đạt.
+
+| Việc cần ghép tiếp                                                                             | Người phụ trách |
+| ---------------------------------------------------------------------------------------------- | --------------- |
+| Xác nhận mã revision 001 và 002, cấu hình Alembic và kết nối phiên                             | Quân và Hưng    |
+| Cấp đầu vào cho M3, xác minh quyền quản trị và khôi phục phiên bản FAQ                         | Hưng            |
+| Ghép FSM, tìm lịch, xếp hạng và ghi đáp án 100 hội thoại                                       | Quân            |
+| Chạy đủ M0–M3 trên dữ liệu đã duyệt, đo API và RAM, khóa lựa chọn, thử phát hành rồi khôi phục | Huy và nhóm     |
+
+Chưa áp dụng migration vào Neon, phát hành mô hình thực tế hoặc công bố kết quả nghiệm thu. Giữ nguyên đường đặt lịch thủ công cho đến khi xác minh được cả luồng tích hợp.
 
 <a id="docker-ai"></a>
 
