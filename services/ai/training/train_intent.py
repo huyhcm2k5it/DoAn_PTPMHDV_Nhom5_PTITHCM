@@ -10,13 +10,15 @@ import sklearn
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.pipeline import Pipeline
+from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.svm import LinearSVC
 
 from .prepare import LABELS, digest, normalize, output_dir
 from .rules import predict_rule
 from .split import development_data
 
-NO_MATCH = "NO_MATCH"
+# This is an offline abstention, distinct from the API action NO_MATCH (no slots).
+ABSTAIN = "ABSTAIN"
 
 
 def word_features() -> TfidfVectorizer:
@@ -30,6 +32,17 @@ def build_model(name: str) -> Pipeline:
         return Pipeline(
             [("features", word_features()), ("classifier", MultinomialNB(alpha=1.0))]
         )
+    if name == "M2":
+        characters = TfidfVectorizer(
+            analyzer="char_wb", ngram_range=(3, 5), preprocessor=normalize
+        )
+        features = FeatureUnion([("word", word_features()), ("char", characters)])
+        return Pipeline(
+            [
+                ("features", features),
+                ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
+            ]
+        )
     raise ValueError(f"Unknown intent model {name}")
 
 
@@ -37,7 +50,7 @@ def validation_scores(rows, predictions) -> dict:
     expected = [row["intent"] for row in rows]
     return {
         "correct": sum(y == p for y, p in zip(expected, predictions, strict=True)),
-        "unmatched": predictions.count(NO_MATCH),
+        "unmatched": predictions.count(ABSTAIN),
         "accuracy": accuracy_score(expected, predictions),
         "macro_f1": f1_score(
             expected, predictions, labels=LABELS, average="macro", zero_division=0
@@ -51,9 +64,9 @@ def train(folder: Path, *, demo: bool) -> dict:
     labels = [row["intent"] for row in learning]
     queries = [row["text"] for row in validation]
     # Abstentions stay in the denominator, but are not a ninth target class.
-    predictions = {"M0": [predict_rule(q) or NO_MATCH for q in queries]}
+    predictions = {"M0": [predict_rule(q) or ABSTAIN for q in queries]}
     artifacts = {}
-    for name in ("M1",):
+    for name in ("M1", "M2"):
         pipeline = build_model(name)
         pipeline.fit(texts, labels)
         predictions[name] = pipeline.predict(queries).tolist()

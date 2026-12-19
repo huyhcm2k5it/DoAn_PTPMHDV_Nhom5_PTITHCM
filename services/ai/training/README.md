@@ -1,5 +1,40 @@
 # Huấn luyện và đánh giá ngoại tuyến
 
+## Chạy lại PR 2 trên CPU
+
+Từ `services/ai/`, dùng Python 3.13 trong [môi trường ảo](../README.md#chay-fastapi). Nếu đã tạo môi trường từ PR 1, cài lại các thư viện dev để có scikit-learn. Chưa cần tải MiniLM hay kết nối Neon.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m training.prepare --demo
+.\.venv\Scripts\python.exe -m training.split --demo
+.\.venv\Scripts\python.exe -m training.train_intent --demo
+```
+
+Ở chế độ nhóm, thay bước gộp bằng `python -m training.prepare --inputs huy.csv quan.csv hung.csv` trong môi trường đã kích hoạt, sau đó bỏ `--demo` khỏi hai lệnh còn lại. Xem [quy tắc dữ liệu](../data/). Mỗi lần chạy ghi vào `artifacts/demo/` hoặc `artifacts/team/` và thay thế kết quả trước trong cùng chế độ. Lưu riêng các phiên bản cần đối chiếu.
+
+- `split.json` ghi mã mẫu và dấu kiểm tra dữ liệu. Bước huấn luyện kiểm tra SHA-256 của dữ liệu đầu vào, tập học và tập hiệu chỉnh. Không dùng `test.csv` để chấm hay chọn mô hình trong PR 2.
+- `M1.joblib` và `M2.joblib` lưu cả bộ biến đổi và bộ phân loại. M0 là luật cố định. Các tệp sinh ra chỉ lưu cục bộ. Dùng lại mô hình do nhóm tự tạo từ nguồn tin cậy.
+- `validation.json` ghi phiên bản, mã dữ liệu, điểm và dự đoán theo mã câu trên tập hiệu chỉnh. Khi đổi dữ liệu, cần chạy lại cả ba bước.
+
+### Kết quả chạy thử trên dữ liệu mô phỏng
+
+Toàn bộ 960 câu đều do AI soạn để thử quy trình. Trong đó 320 câu là bản nháp cho Huy và 640 câu là dữ liệu bổ sung tạm thời. Chưa dùng các bản nháp này làm kết quả nghiệm thu. Lần chạy dùng Python 3.13.2, scikit-learn 1.8.0, seed 42, 672 câu học và 144 câu hiệu chỉnh. SHA-256 của CSV sau chuẩn hóa bắt đầu bằng `a31a9c20b868`.
+
+| Cấu hình                                                      | Đúng / 144 | Accuracy | Macro-F1 |
+| ------------------------------------------------------------- | ---------: | -------: | -------: |
+| M0 · Luật từ khóa                                             |         69 |   47,92% |   0,5528 |
+| M1 · TF-IDF từ 1–2, MultinomialNB với α = 1                   |        116 |   80,56% |   0,8080 |
+| M2 · TF-IDF từ 1–2 và ký tự 3–5 trong từ, LinearSVC với C = 1 |        118 |   81,94% |   0,8181 |
+
+M0 không khớp luật 48 lần, tính cả 48 vào số câu sai. M2 đúng riêng 8 câu, M1 đúng riêng 6 câu. Chênh lệch ròng chỉ 2 câu. M2 còn nhầm 3 yêu cầu sửa điều kiện thành hỏi giá và 3 câu tìm lịch thành hỏi dịch vụ. M1 và M2 khác cả đặc trưng lẫn thuật toán. Cần phép thử [tách ảnh hưởng của ký tự](../docs/NGHIEM_THU.md) trước khi quy chênh lệch cho n-gram ký tự. Chưa chọn mô hình triển khai.
+
+### Việc còn lại trước khi đánh giá chính thức
+
+- [ ] Nhóm rà soát nhãn, nguồn, trùng họ và thay dữ liệu mô phỏng bằng các phần đóng góp thật.
+- [ ] Chạy lại cách chia đã thống nhất, lưu phiên bản bộ dữ liệu nhóm và so sánh với M3 ở giai đoạn 3.
+- [ ] Hiệu chỉnh cấu hình, khóa lựa chọn rồi mới đo kết quả kiểm tra độc lập.
+
 ## Huy · Nhận diện ý định (SVM 1)
 
 M0 là bộ luật đối chứng. M1–M3 là ba cấu hình thử nghiệm của cùng bài toán 8 ý định. **M2 và SVM 2 là hai khái niệm khác nhau.** SVM 2 của Quân dự đoán khoa trên bộ dữ liệu riêng.
