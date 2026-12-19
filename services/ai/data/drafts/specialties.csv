@@ -1,0 +1,53 @@
+group_id,department_code,text
+HD-S01,DEMO-DEP-05,Khám mắt
+HD-S01,DEMO-DEP-05,khám chuyên khoa mắt
+HD-S01,DEMO-DEP-05,khám nhãn khoa
+HD-S01,DEMO-DEP-05,kham mat
+HD-S02,DEMO-DEP-05,Đo thị lực
+HD-S02,DEMO-DEP-05,kiểm tra thị lực
+HD-S02,DEMO-DEP-05,đo sức nhìn
+HD-S02,DEMO-DEP-05,do thi luc
+HD-S03,DEMO-DEP-05,Khám mắt định kỳ
+HD-S03,DEMO-DEP-05,kiểm tra mắt định kì
+HD-S03,DEMO-DEP-05,khám mắt thường niên
+HD-S03,DEMO-DEP-05,kham mat dinh ky
+HD-S04,DEMO-DEP-05,Khám khúc xạ
+HD-S04,DEMO-DEP-05,đo tật khúc xạ
+HD-S04,DEMO-DEP-05,kiểm tra khúc xạ mắt
+HD-S04,DEMO-DEP-05,kham khuc xa
+HD-S05,DEMO-DEP-04,Khám tai mũi họng
+HD-S05,DEMO-DEP-04,khám TMH
+HD-S05,DEMO-DEP-04,kham tai mui hong
+HD-S05,DEMO-DEP-04,khám chuyên khoa tai mũi họng
+HD-S06,DEMO-DEP-04,Nội soi tai mũi họng
+HD-S06,DEMO-DEP-04,soi TMH
+HD-S06,DEMO-DEP-04,noi soi tai mui hong
+HD-S06,DEMO-DEP-04,dịch vụ soi tai mũi họng
+HD-S07,DEMO-DEP-04,Kiểm tra thính lực
+HD-S07,DEMO-DEP-04,đo thính lực
+HD-S07,DEMO-DEP-04,đo sức nghe
+HD-S07,DEMO-DEP-04,kiem tra thinh luc
+HD-S08,DEMO-DEP-06,Khám da liễu
+HD-S08,DEMO-DEP-06,khám chuyên khoa da
+HD-S08,DEMO-DEP-06,kham da lieu
+HD-S08,DEMO-DEP-06,dịch vụ khám da
+HD-S09,DEMO-DEP-06,Soi da
+HD-S09,DEMO-DEP-06,kiểm tra da bằng máy soi
+HD-S09,DEMO-DEP-06,soi da liễu
+HD-S09,DEMO-DEP-06,dịch vụ soi da
+HD-S10,DEMO-DEP-06,Tái khám da liễu
+HD-S10,DEMO-DEP-06,khám lại bên da liễu
+HD-S10,DEMO-DEP-06,tai kham da lieu
+HD-S10,DEMO-DEP-06,kiểm tra lại ở khoa da
+HD-S11,DEMO-DEP-07,Khám tim mạch
+HD-S11,DEMO-DEP-07,khám chuyên khoa tim
+HD-S11,DEMO-DEP-07,kham tim mach
+HD-S11,DEMO-DEP-07,dịch vụ khám tim
+HD-S12,DEMO-DEP-07,Siêu âm tim
+HD-S12,DEMO-DEP-07,siêu âm tim mạch
+HD-S12,DEMO-DEP-07,sieu am tim
+HD-S12,DEMO-DEP-07,dịch vụ siêu âm tim
+HD-S13,DEMO-DEP-07,Đo điện tim
+HD-S13,DEMO-DEP-07,ghi điện tâm đồ
+HD-S13,DEMO-DEP-07,đo ECG
+HD-S13,DEMO-DEP-07,do dien tim

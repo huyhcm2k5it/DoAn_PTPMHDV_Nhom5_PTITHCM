@@ -51,12 +51,14 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 2 · Tuần 2 · Dataset và mô hình đối chứng
 
-- [ ] 06 · Chốt hướng dẫn gán nhãn, chuẩn bị phần dữ liệu Huy theo [bảng phân bổ](data/).
-- [ ] 07 · Gộp 960 câu ý định, chuẩn hóa, kiểm tra nhãn và loại mẫu trùng.
-- [ ] 08 · Tách theo họ câu, lưu mã chia tập để chạy lại. Mục tiêu 672 / 144 / 144.
-- [ ] 09 · Xây M0 bằng bộ luật từ khóa, ghi riêng trường hợp không khớp.
-- [ ] 10 · Huấn luyện M1 với TF-IDF từ và MultinomialNB.
-- [ ] 11 · Huấn luyện M2 với TF-IDF từ, ký tự và LinearSVC.
+**Trạng thái dữ liệu** — [Chạy thử M0–M2](training/) bằng 320 câu nháp cho Huy và 640 câu bổ sung do AI soạn. Các mục dưới đây theo dõi mã và lần chạy mô phỏng. Nhóm vẫn cần [rà soát chéo và gộp phần đóng góp thật](data/) trước khi báo cáo điểm.
+
+- [x] 06 · Chốt hướng dẫn gán nhãn, chuẩn bị phần dữ liệu Huy theo [bảng phân bổ](data/).
+- [x] 07 · Gộp và kiểm tra 960 câu ý định ở chế độ mô phỏng. Bộ chính thức chờ đủ dữ liệu của nhóm đã rà soát.
+- [x] 08 · Tách theo họ câu, lưu mã chia tập để chạy lại. Mục tiêu 672 / 144 / 144.
+- [x] 09 · Xây M0 bằng bộ luật từ khóa, ghi riêng trường hợp không khớp.
+- [x] 10 · Huấn luyện M1 với TF-IDF từ và MultinomialNB.
+- [x] 11 · Huấn luyện M2 với TF-IDF từ, ký tự và LinearSVC.
 
 **Bàn giao** — Chứng minh các họ câu không giao nhau, chỉ học TF-IDF trên tập huấn luyện và lưu kết quả hiệu chỉnh. Giữ kín tập kiểm tra.
 
@@ -109,8 +111,8 @@ Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.
 Từ `services/ai/`, chạy các lệnh tương ứng với [workflow AI](../../.github/workflows/ai-contracts.yml).
 
 ```powershell
-.\.venv\Scripts\python.exe -m ruff check app tests mock_api.py
-.\.venv\Scripts\python.exe -m ruff format --check app tests mock_api.py
+.\.venv\Scripts\python.exe -m ruff check app training tests mock_api.py
+.\.venv\Scripts\python.exe -m ruff format --check app training tests mock_api.py
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 

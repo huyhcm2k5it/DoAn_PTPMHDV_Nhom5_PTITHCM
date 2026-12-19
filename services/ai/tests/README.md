@@ -1,5 +1,7 @@
 # Kiểm thử AI Service
 
+Chạy `python -m pytest tests -q` từ `services/ai/` trong môi trường đã cài `requirements-dev.txt`. Các bài `test_prepare.py`, `test_split.py`, `test_rules.py` và `test_training.py` kiểm tra [quy trình ngoại tuyến](../training/) bằng dữ liệu mô phỏng. Chúng kiểm tra việc chia tách, nạp lại mô hình và khả năng chạy khi không có tệp kiểm tra. Điểm trên dữ liệu mô phỏng không phải tiêu chí qua CI.
+
 ## Trách nhiệm
 
 - **Huy** kiểm tra 8 ý định, trích điều kiện, cập nhật DST, lọc lịch, giá thiếu và phân trang Catalog.

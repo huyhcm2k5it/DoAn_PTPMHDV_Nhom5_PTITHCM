@@ -1,0 +1,321 @@
+id,text,intent,group_id,source
+HD-FIND_SLOT-01-1,Khám mắt thứ sáu còn giờ nào?,FIND_SLOT,HD-FIND_SLOT-01,ai_draft_huy
+HD-FIND_SLOT-01-2,Thứ 6 này khoa mắt còn nhận khung nào vậy?,FIND_SLOT,HD-FIND_SLOT-01,ai_draft_huy
+HD-FIND_SLOT-02-1,Tôi muốn tìm lịch cho con vào sáng mai,FIND_SLOT,HD-FIND_SLOT-02,ai_draft_huy
+HD-FIND_SLOT-02-2,Mai còn suất khám nhi buổi sáng ko ạ,FIND_SLOT,HD-FIND_SLOT-02,ai_draft_huy
+HD-FIND_SLOT-03-1,Cho mình xem giờ khám sau 17h,FIND_SLOT,HD-FIND_SLOT-03,ai_draft_huy
+HD-FIND_SLOT-03-2,tan làm 5h rồi thì còn giờ trống nào,FIND_SLOT,HD-FIND_SLOT-03,ai_draft_huy
+HD-FIND_SLOT-04-1,Có bác sĩ tim mạch nào rảnh trưa nay không?,FIND_SLOT,HD-FIND_SLOT-04,ai_draft_huy
+HD-FIND_SLOT-04-2,Trưa nay bên tim mạch còn bác sĩ nào trống?,FIND_SLOT,HD-FIND_SLOT-04,ai_draft_huy
+HD-FIND_SLOT-05-1,Tìm giúp một buổi khám dưới 300 nghìn,FIND_SLOT,HD-FIND_SLOT-05,ai_draft_huy
+HD-FIND_SLOT-05-2,Lọc cho em lịch nào chưa tới 300k với,FIND_SLOT,HD-FIND_SLOT-05,ai_draft_huy
+HD-FIND_SLOT-06-1,Hôm nay còn chỗ để khám da liễu chứ?,FIND_SLOT,HD-FIND_SLOT-06,ai_draft_huy
+HD-FIND_SLOT-06-2,hom nay da lieu con cho k,FIND_SLOT,HD-FIND_SLOT-06,ai_draft_huy
+HD-FIND_SLOT-07-1,Xem cho mẹ tôi lịch gần nhất,FIND_SLOT,HD-FIND_SLOT-07,ai_draft_huy
+HD-FIND_SLOT-07-2,"Mẹ mình muốn đi sớm, có suất nào gần đây?",FIND_SLOT,HD-FIND_SLOT-07,ai_draft_huy
+HD-FIND_SLOT-08-1,Mình muốn đăng ký khám tai mũi họng,FIND_SLOT,HD-FIND_SLOT-08,ai_draft_huy
+HD-FIND_SLOT-08-2,Đặt lịch tai mui hong giúp tui với,FIND_SLOT,HD-FIND_SLOT-08,ai_draft_huy
+HD-FIND_SLOT-09-1,Ngày 12 tháng 9 còn buổi nào trống?,FIND_SLOT,HD-FIND_SLOT-09,ai_draft_huy
+HD-FIND_SLOT-09-2,12/9 còn khung giờ khám nào không vậy,FIND_SLOT,HD-FIND_SLOT-09,ai_draft_huy
+HD-FIND_SLOT-10-1,Lịch của bác sĩ An tuần sau thế nào?,FIND_SLOT,HD-FIND_SLOT-10,ai_draft_huy
+HD-FIND_SLOT-10-2,Tuần tới bác An có ca khám nào trống,FIND_SLOT,HD-FIND_SLOT-10,ai_draft_huy
+HD-FIND_SLOT-11-1,Khám cuối tuần được giờ nào vậy bạn?,FIND_SLOT,HD-FIND_SLOT-11,ai_draft_huy
+HD-FIND_SLOT-11-2,Cuoi tuan co suat nao de kham ko,FIND_SLOT,HD-FIND_SLOT-11,ai_draft_huy
+HD-FIND_SLOT-12-1,Cho tôi xem lịch chiều thứ tư bên khoa nội,FIND_SLOT,HD-FIND_SLOT-12,ai_draft_huy
+HD-FIND_SLOT-12-2,Khoa nội chiều t4 có giờ nào để đặt,FIND_SLOT,HD-FIND_SLOT-12,ai_draft_huy
+HD-FIND_SLOT-13-1,Tôi cần một cuộc hẹn trước tám giờ,FIND_SLOT,HD-FIND_SLOT-13,ai_draft_huy
+HD-FIND_SLOT-13-2,Có hẹn khám nào trước 8h ko,FIND_SLOT,HD-FIND_SLOT-13,ai_draft_huy
+HD-FIND_SLOT-14-1,"Mình đi được lúc 10h15 mai, có chỗ chứ?",FIND_SLOT,HD-FIND_SLOT-14,ai_draft_huy
+HD-FIND_SLOT-14-2,10 giờ 15 ngày mai còn nhận thêm người không,FIND_SLOT,HD-FIND_SLOT-14,ai_draft_huy
+HD-FIND_SLOT-15-1,Tìm khung giờ rẻ nhất vào ngày kia,FIND_SLOT,HD-FIND_SLOT-15,ai_draft_huy
+HD-FIND_SLOT-15-2,Mốt có lịch nào phí thấp nhất vậy?,FIND_SLOT,HD-FIND_SLOT-15,ai_draft_huy
+HD-FIND_SLOT-16-1,Cho tôi danh sách lịch trống trong hôm nay,FIND_SLOT,HD-FIND_SLOT-16,ai_draft_huy
+HD-FIND_SLOT-16-2,Gửi mình các suất còn lại trong ngày đi,FIND_SLOT,HD-FIND_SLOT-16,ai_draft_huy
+HD-FIND_SLOT-17-1,Xếp cho em lịch khám theo yêu cầu buổi tối,FIND_SLOT,HD-FIND_SLOT-17,ai_draft_huy
+HD-FIND_SLOT-17-2,Em tan ca tối muốn hẹn khám theo yêu cầu,FIND_SLOT,HD-FIND_SLOT-17,ai_draft_huy
+HD-FIND_SLOT-18-1,Sau thứ hai còn ngày nào khám được?,FIND_SLOT,HD-FIND_SLOT-18,ai_draft_huy
+HD-FIND_SLOT-18-2,Cho xin mấy lịch còn sau thứ 2,FIND_SLOT,HD-FIND_SLOT-18,ai_draft_huy
+HD-FIND_SLOT-19-1,Khi nào tôi có thể đến khám tiêu hóa?,FIND_SLOT,HD-FIND_SLOT-19,ai_draft_huy
+HD-FIND_SLOT-19-2,Bữa nào bên tiêu hóa còn lịch cho mình ạ,FIND_SLOT,HD-FIND_SLOT-19,ai_draft_huy
+HD-FIND_SLOT-20-1,Tìm hẹn cho bố ở cơ sở gần nhà,FIND_SLOT,HD-FIND_SLOT-20,ai_draft_huy
+HD-FIND_SLOT-20-2,Ba mình cần lịch ở chi nhánh gần nhất,FIND_SLOT,HD-FIND_SLOT-20,ai_draft_huy
+HD-ASK_PRICE-01-1,Khám mắt mất bao nhiêu tiền?,ASK_PRICE,HD-ASK_PRICE-01,ai_draft_huy
+HD-ASK_PRICE-01-2,Kham mat het nhieu tien vay,ASK_PRICE,HD-ASK_PRICE-01,ai_draft_huy
+HD-ASK_PRICE-02-1,Bên mình cho xem bảng giá khám với,ASK_PRICE,HD-ASK_PRICE-02,ai_draft_huy
+HD-ASK_PRICE-02-2,Xin bảng phí các dịch vụ được không,ASK_PRICE,HD-ASK_PRICE-02,ai_draft_huy
+HD-ASK_PRICE-03-1,Khám nhi có quá 200 nghìn không?,ASK_PRICE,HD-ASK_PRICE-03,ai_draft_huy
+HD-ASK_PRICE-03-2,Tiền khám cho bé hơn 200k không ạ,ASK_PRICE,HD-ASK_PRICE-03,ai_draft_huy
+HD-ASK_PRICE-04-1,Cho hỏi giá một lần khám ngoài giờ,ASK_PRICE,HD-ASK_PRICE-04,ai_draft_huy
+HD-ASK_PRICE-04-2,Ngoài giờ thì bao tiền một lượt?,ASK_PRICE,HD-ASK_PRICE-04,ai_draft_huy
+HD-ASK_PRICE-05-1,Tái khám có tốn phí không bạn?,ASK_PRICE,HD-ASK_PRICE-05,ai_draft_huy
+HD-ASK_PRICE-05-2,Tui đi khám lại có bị thu tiền ko,ASK_PRICE,HD-ASK_PRICE-05,ai_draft_huy
+HD-ASK_PRICE-06-1,Chi phí gặp bác sĩ chuyên khoa là bao nhiêu?,ASK_PRICE,HD-ASK_PRICE-06,ai_draft_huy
+HD-ASK_PRICE-06-2,Gặp bác sĩ chuyên khoa tầm bn tiền vậy,ASK_PRICE,HD-ASK_PRICE-06,ai_draft_huy
+HD-ASK_PRICE-07-1,Khám thứ bảy có tính thêm tiền không?,ASK_PRICE,HD-ASK_PRICE-07,ai_draft_huy
+HD-ASK_PRICE-07-2,Thứ 7 phụ thu mấy đồng ạ,ASK_PRICE,HD-ASK_PRICE-07,ai_draft_huy
+HD-ASK_PRICE-08-1,Dịch vụ này có giá niêm yết chưa?,ASK_PRICE,HD-ASK_PRICE-08,ai_draft_huy
+HD-ASK_PRICE-08-2,Đã công bố mức phí dịch vụ này chưa vậy,ASK_PRICE,HD-ASK_PRICE-08,ai_draft_huy
+HD-ASK_PRICE-09-1,Đặt lịch qua mạng có mất phí đặt chỗ không?,ASK_PRICE,HD-ASK_PRICE-09,ai_draft_huy
+HD-ASK_PRICE-09-2,Đặt online có tốn thêm phí giữ lịch ko,ASK_PRICE,HD-ASK_PRICE-09,ai_draft_huy
+HD-ASK_PRICE-10-1,Tôi nên chuẩn bị bao nhiêu tiền để khám da?,ASK_PRICE,HD-ASK_PRICE-10,ai_draft_huy
+HD-ASK_PRICE-10-2,Đi da liễu đem tầm bao nhiêu là đủ,ASK_PRICE,HD-ASK_PRICE-10,ai_draft_huy
+HD-ASK_PRICE-11-1,Khám theo yêu cầu đắt hơn khám thường bao nhiêu?,ASK_PRICE,HD-ASK_PRICE-11,ai_draft_huy
+HD-ASK_PRICE-11-2,Giá khám thường và theo yêu cầu chênh nhau mấy tiền,ASK_PRICE,HD-ASK_PRICE-11,ai_draft_huy
+HD-ASK_PRICE-12-1,Cho hỏi mức thu ở khoa tim mạch,ASK_PRICE,HD-ASK_PRICE-12,ai_draft_huy
+HD-ASK_PRICE-12-2,Khoa tim mạch thu bao nhiêu một lượt,ASK_PRICE,HD-ASK_PRICE-12,ai_draft_huy
+HD-ASK_PRICE-13-1,Khung giờ đầu phí bao nhiêu vậy?,ASK_PRICE,HD-ASK_PRICE-13,ai_draft_huy
+HD-ASK_PRICE-13-2,Lịch đầu tiên tốn bao tiền,ASK_PRICE,HD-ASK_PRICE-13,ai_draft_huy
+HD-ASK_PRICE-14-1,Số tiền hiện trên thẻ là giá cuối chưa?,ASK_PRICE,HD-ASK_PRICE-14,ai_draft_huy
+HD-ASK_PRICE-14-2,Phí trên thẻ đã là tổng tiền phải trả chưa,ASK_PRICE,HD-ASK_PRICE-14,ai_draft_huy
+HD-ASK_PRICE-15-1,Ngày mai giá có đổi không?,ASK_PRICE,HD-ASK_PRICE-15,ai_draft_huy
+HD-ASK_PRICE-15-2,Mức phí mai có khác hôm nay ko,ASK_PRICE,HD-ASK_PRICE-15,ai_draft_huy
+HD-ASK_PRICE-16-1,Phí khám đã gồm tiền xét nghiệm chưa?,ASK_PRICE,HD-ASK_PRICE-16,ai_draft_huy
+HD-ASK_PRICE-16-2,Xét nghiệm có tính chung với tiền khám không,ASK_PRICE,HD-ASK_PRICE-16,ai_draft_huy
+HD-ASK_PRICE-17-1,Có phải trả tiền tư vấn riêng không?,ASK_PRICE,HD-ASK_PRICE-17,ai_draft_huy
+HD-ASK_PRICE-17-2,Tiền tư vấn được tính riêng hả,ASK_PRICE,HD-ASK_PRICE-17,ai_draft_huy
+HD-ASK_PRICE-18-1,Một lần khám tổng quát khoảng mấy trăm?,ASK_PRICE,HD-ASK_PRICE-18,ai_draft_huy
+HD-ASK_PRICE-18-2,Khám tổng quát phí tầm bao nhiêu,ASK_PRICE,HD-ASK_PRICE-18,ai_draft_huy
+HD-ASK_PRICE-19-1,Tôi muốn hỏi đơn giá khám tai mũi họng,ASK_PRICE,HD-ASK_PRICE-19,ai_draft_huy
+HD-ASK_PRICE-19-2,Báo giá khám tai mui hong giúp em,ASK_PRICE,HD-ASK_PRICE-19,ai_draft_huy
+HD-ASK_PRICE-20-1,Suất 18h có rẻ hơn suất 17h không?,ASK_PRICE,HD-ASK_PRICE-20,ai_draft_huy
+HD-ASK_PRICE-20-2,Hai giờ khám 17h với 18h cái nào ít tiền hơn,ASK_PRICE,HD-ASK_PRICE-20,ai_draft_huy
+HD-ASK_SERVICE-01-1,Bên mình có khám mắt không ạ?,ASK_SERVICE,HD-ASK_SERVICE-01,ai_draft_huy
+HD-ASK_SERVICE-01-2,Ở đây có dịch vụ nhãn khoa ko,ASK_SERVICE,HD-ASK_SERVICE-01,ai_draft_huy
+HD-ASK_SERVICE-02-1,Có nhận khám cho em bé không?,ASK_SERVICE,HD-ASK_SERVICE-02,ai_draft_huy
+HD-ASK_SERVICE-02-2,Chỗ mình có khám nhi chứ,ASK_SERVICE,HD-ASK_SERVICE-02,ai_draft_huy
+HD-ASK_SERVICE-03-1,Tôi muốn xem danh sách chuyên khoa,ASK_SERVICE,HD-ASK_SERVICE-03,ai_draft_huy
+HD-ASK_SERVICE-03-2,Cho mình biết đang có những khoa nào,ASK_SERVICE,HD-ASK_SERVICE-03,ai_draft_huy
+HD-ASK_SERVICE-04-1,Khoa nội cung cấp dịch vụ gì?,ASK_SERVICE,HD-ASK_SERVICE-04,ai_draft_huy
+HD-ASK_SERVICE-04-2,Bên nội có các loại khám nào,ASK_SERVICE,HD-ASK_SERVICE-04,ai_draft_huy
+HD-ASK_SERVICE-05-1,Có gói kiểm tra sức khỏe tổng quát không?,ASK_SERVICE,HD-ASK_SERVICE-05,ai_draft_huy
+HD-ASK_SERVICE-05-2,Cho hỏi có khám tổng quát theo gói ko,ASK_SERVICE,HD-ASK_SERVICE-05,ai_draft_huy
+HD-ASK_SERVICE-06-1,Ở đây khám được tai mũi họng chứ?,ASK_SERVICE,HD-ASK_SERVICE-06,ai_draft_huy
+HD-ASK_SERVICE-06-2,Có chuyên khoa tai mui hong không bạn,ASK_SERVICE,HD-ASK_SERVICE-06,ai_draft_huy
+HD-ASK_SERVICE-07-1,Cơ sở này có khoa tim mạch chưa?,ASK_SERVICE,HD-ASK_SERVICE-07,ai_draft_huy
+HD-ASK_SERVICE-07-2,Tim mạch có được khám ở chi nhánh này ko,ASK_SERVICE,HD-ASK_SERVICE-07,ai_draft_huy
+HD-ASK_SERVICE-08-1,Khám theo yêu cầu có những loại nào?,ASK_SERVICE,HD-ASK_SERVICE-08,ai_draft_huy
+HD-ASK_SERVICE-08-2,Cho mình xem các dịch vụ theo yêu cầu,ASK_SERVICE,HD-ASK_SERVICE-08,ai_draft_huy
+HD-ASK_SERVICE-09-1,Bệnh viện có hỗ trợ khám từ xa không?,ASK_SERVICE,HD-ASK_SERVICE-09,ai_draft_huy
+HD-ASK_SERVICE-09-2,Bên bạn có tư vấn trực tuyến ko,ASK_SERVICE,HD-ASK_SERVICE-09,ai_draft_huy
+HD-ASK_SERVICE-10-1,Có dịch vụ đo thị lực không nhỉ?,ASK_SERVICE,HD-ASK_SERVICE-10,ai_draft_huy
+HD-ASK_SERVICE-10-2,Cho hỏi chỗ này có kiểm tra thị lực chứ,ASK_SERVICE,HD-ASK_SERVICE-10,ai_draft_huy
+HD-ASK_SERVICE-11-1,Tôi cần thông tin về khoa da liễu,ASK_SERVICE,HD-ASK_SERVICE-11,ai_draft_huy
+HD-ASK_SERVICE-11-2,Cho mình xem giới thiệu dịch vụ da liễu,ASK_SERVICE,HD-ASK_SERVICE-11,ai_draft_huy
+HD-ASK_SERVICE-12-1,Người lớn tuổi có gói khám riêng không?,ASK_SERVICE,HD-ASK_SERVICE-12,ai_draft_huy
+HD-ASK_SERVICE-12-2,Ở đây có khám lão khoa không ạ,ASK_SERVICE,HD-ASK_SERVICE-12,ai_draft_huy
+HD-ASK_SERVICE-13-1,Có nhận khám cơ xương khớp không?,ASK_SERVICE,HD-ASK_SERVICE-13,ai_draft_huy
+HD-ASK_SERVICE-13-2,Co khoa xuong khop k,ASK_SERVICE,HD-ASK_SERVICE-13,ai_draft_huy
+HD-ASK_SERVICE-14-1,Khám thường khác khám theo yêu cầu chỗ nào?,ASK_SERVICE,HD-ASK_SERVICE-14,ai_draft_huy
+HD-ASK_SERVICE-14-2,Hai hình thức khám thường và dịch vụ khác nhau sao,ASK_SERVICE,HD-ASK_SERVICE-14,ai_draft_huy
+HD-ASK_SERVICE-15-1,Ở khoa nhi có những bác sĩ nào?,ASK_SERVICE,HD-ASK_SERVICE-15,ai_draft_huy
+HD-ASK_SERVICE-15-2,Xem danh sách bác sĩ bên nhi giúp tôi,ASK_SERVICE,HD-ASK_SERVICE-15,ai_draft_huy
+HD-ASK_SERVICE-16-1,Bác sĩ An phụ trách chuyên khoa nào?,ASK_SERVICE,HD-ASK_SERVICE-16,ai_draft_huy
+HD-ASK_SERVICE-16-2,Bác An khám chuyên ngành gì thế,ASK_SERVICE,HD-ASK_SERVICE-16,ai_draft_huy
+HD-ASK_SERVICE-17-1,Cho em xem dịch vụ đang mở đăng ký,ASK_SERVICE,HD-ASK_SERVICE-17,ai_draft_huy
+HD-ASK_SERVICE-17-2,Hiện giờ có các dịch vụ nào được phép đặt,ASK_SERVICE,HD-ASK_SERVICE-17,ai_draft_huy
+HD-ASK_SERVICE-18-1,Bên mình có làm xét nghiệm máu không?,ASK_SERVICE,HD-ASK_SERVICE-18,ai_draft_huy
+HD-ASK_SERVICE-18-2,Có dịch vụ xét nghiệm máu tại đây chứ,ASK_SERVICE,HD-ASK_SERVICE-18,ai_draft_huy
+HD-ASK_SERVICE-19-1,Tôi muốn tìm hiểu gói khám định kỳ,ASK_SERVICE,HD-ASK_SERVICE-19,ai_draft_huy
+HD-ASK_SERVICE-19-2,Cho xin thông tin dịch vụ khám định kì,ASK_SERVICE,HD-ASK_SERVICE-19,ai_draft_huy
+HD-ASK_SERVICE-20-1,Chỗ bạn có khoa hô hấp không vậy?,ASK_SERVICE,HD-ASK_SERVICE-20,ai_draft_huy
+HD-ASK_SERVICE-20-2,Có tiếp nhận khám hô hấp ko ạ,ASK_SERVICE,HD-ASK_SERVICE-20,ai_draft_huy
+HD-ASK_LOCATION-01-1,Khoa mắt ở tầng mấy vậy?,ASK_LOCATION,HD-ASK_LOCATION-01,ai_draft_huy
+HD-ASK_LOCATION-01-2,Lên lầu nào để tới khoa mắt ạ,ASK_LOCATION,HD-ASK_LOCATION-01,ai_draft_huy
+HD-ASK_LOCATION-02-1,Địa chỉ cơ sở chính là gì?,ASK_LOCATION,HD-ASK_LOCATION-02,ai_draft_huy
+HD-ASK_LOCATION-02-2,Cho xin địa chỉ bệnh viện chính,ASK_LOCATION,HD-ASK_LOCATION-02,ai_draft_huy
+HD-ASK_LOCATION-03-1,Quầy tiếp nhận nằm chỗ nào?,ASK_LOCATION,HD-ASK_LOCATION-03,ai_draft_huy
+HD-ASK_LOCATION-03-2,Chỉ mình tới bàn đón tiếp với,ASK_LOCATION,HD-ASK_LOCATION-03,ai_draft_huy
+HD-ASK_LOCATION-04-1,Tới khám nhi thì vào cổng nào?,ASK_LOCATION,HD-ASK_LOCATION-04,ai_draft_huy
+HD-ASK_LOCATION-04-2,Khám cho bé đi lối vào nào bạn,ASK_LOCATION,HD-ASK_LOCATION-04,ai_draft_huy
+HD-ASK_LOCATION-05-1,Gửi xe máy ở đâu?,ASK_LOCATION,HD-ASK_LOCATION-05,ai_draft_huy
+HD-ASK_LOCATION-05-2,Bãi xe hai bánh nằm phía nào vậy,ASK_LOCATION,HD-ASK_LOCATION-05,ai_draft_huy
+HD-ASK_LOCATION-06-1,Cho tôi đường đến phòng xét nghiệm,ASK_LOCATION,HD-ASK_LOCATION-06,ai_draft_huy
+HD-ASK_LOCATION-06-2,Chỉ lối tới khu lấy mẫu giúp tui,ASK_LOCATION,HD-ASK_LOCATION-06,ai_draft_huy
+HD-ASK_LOCATION-07-1,Khoa tim mạch thuộc tòa nhà nào?,ASK_LOCATION,HD-ASK_LOCATION-07,ai_draft_huy
+HD-ASK_LOCATION-07-2,Tim mach o toa nao a,ASK_LOCATION,HD-ASK_LOCATION-07,ai_draft_huy
+HD-ASK_LOCATION-08-1,Phòng bác sĩ An số mấy?,ASK_LOCATION,HD-ASK_LOCATION-08,ai_draft_huy
+HD-ASK_LOCATION-08-2,Bác An khám ở phòng nào,ASK_LOCATION,HD-ASK_LOCATION-08,ai_draft_huy
+HD-ASK_LOCATION-09-1,Nhà thuốc nằm ở khu nào?,ASK_LOCATION,HD-ASK_LOCATION-09,ai_draft_huy
+HD-ASK_LOCATION-09-2,Đi đâu để tới quầy thuốc,ASK_LOCATION,HD-ASK_LOCATION-09,ai_draft_huy
+HD-ASK_LOCATION-10-1,Khu thu phí ở đâu thế?,ASK_LOCATION,HD-ASK_LOCATION-10,ai_draft_huy
+HD-ASK_LOCATION-10-2,Quầy thu ngân ở hướng nào,ASK_LOCATION,HD-ASK_LOCATION-10,ai_draft_huy
+HD-ASK_LOCATION-11-1,Bên mình có chi nhánh ở quận nào?,ASK_LOCATION,HD-ASK_LOCATION-11,ai_draft_huy
+HD-ASK_LOCATION-11-2,Cho mình xem địa chỉ từng cơ sở,ASK_LOCATION,HD-ASK_LOCATION-11,ai_draft_huy
+HD-ASK_LOCATION-12-1,Từ sảnh chính đến da liễu đi như thế nào?,ASK_LOCATION,HD-ASK_LOCATION-12,ai_draft_huy
+HD-ASK_LOCATION-12-2,Chỉ đường từ cửa chính qua khoa da,ASK_LOCATION,HD-ASK_LOCATION-12,ai_draft_huy
+HD-ASK_LOCATION-13-1,Chỗ chờ khám tai mũi họng nằm đâu?,ASK_LOCATION,HD-ASK_LOCATION-13,ai_draft_huy
+HD-ASK_LOCATION-13-2,Tới đâu ngồi chờ bên tai mũi họng vậy,ASK_LOCATION,HD-ASK_LOCATION-13,ai_draft_huy
+HD-ASK_LOCATION-14-1,Cơ sở trên thẻ đầu tiên ở đâu?,ASK_LOCATION,HD-ASK_LOCATION-14,ai_draft_huy
+HD-ASK_LOCATION-14-2,Lịch số 1 là khám bên chi nhánh nào,ASK_LOCATION,HD-ASK_LOCATION-14,ai_draft_huy
+HD-ASK_LOCATION-15-1,Cho tôi xin vị trí trên bản đồ,ASK_LOCATION,HD-ASK_LOCATION-15,ai_draft_huy
+HD-ASK_LOCATION-15-2,Gửi định vị bệnh viện được không,ASK_LOCATION,HD-ASK_LOCATION-15,ai_draft_huy
+HD-ASK_LOCATION-16-1,Thang máy lên khu khám ở phía nào?,ASK_LOCATION,HD-ASK_LOCATION-16,ai_draft_huy
+HD-ASK_LOCATION-16-2,Muốn lên khu khám thì tìm thang máy ở đâu,ASK_LOCATION,HD-ASK_LOCATION-16,ai_draft_huy
+HD-ASK_LOCATION-17-1,Đến đâu để lấy số thứ tự?,ASK_LOCATION,HD-ASK_LOCATION-17,ai_draft_huy
+HD-ASK_LOCATION-17-2,Máy bấm số nằm chỗ nào ạ,ASK_LOCATION,HD-ASK_LOCATION-17,ai_draft_huy
+HD-ASK_LOCATION-18-1,Nhận kết quả xét nghiệm ở phòng nào?,ASK_LOCATION,HD-ASK_LOCATION-18,ai_draft_huy
+HD-ASK_LOCATION-18-2,Mình cần tới quầy nào để lấy kết quả,ASK_LOCATION,HD-ASK_LOCATION-18,ai_draft_huy
+HD-ASK_LOCATION-19-1,Khu khám ngoại trú có ở tầng trệt không?,ASK_LOCATION,HD-ASK_LOCATION-19,ai_draft_huy
+HD-ASK_LOCATION-19-2,Ngoại trú có nằm dưới lầu một ko,ASK_LOCATION,HD-ASK_LOCATION-19,ai_draft_huy
+HD-ASK_LOCATION-20-1,Lối đi dành cho xe lăn ở vị trí nào?,ASK_LOCATION,HD-ASK_LOCATION-20,ai_draft_huy
+HD-ASK_LOCATION-20-2,Xe lăn đi vào bệnh viện hướng nào,ASK_LOCATION,HD-ASK_LOCATION-20,ai_draft_huy
+HD-ASK_PROCEDURE-01-1,Lúc đi khám cần mang giấy tờ gì?,ASK_PROCEDURE,HD-ASK_PROCEDURE-01,ai_draft_huy
+HD-ASK_PROCEDURE-01-2,Toi di kham can dem gi theo,ASK_PROCEDURE,HD-ASK_PROCEDURE-01,ai_draft_huy
+HD-ASK_PROCEDURE-02-1,Đăng ký đặt lịch online như thế nào?,ASK_PROCEDURE,HD-ASK_PROCEDURE-02,ai_draft_huy
+HD-ASK_PROCEDURE-02-2,Hướng dẫn mình cách đặt lịch trên web,ASK_PROCEDURE,HD-ASK_PROCEDURE-02,ai_draft_huy
+HD-ASK_PROCEDURE-03-1,Cần tới trước giờ hẹn bao lâu?,ASK_PROCEDURE,HD-ASK_PROCEDURE-03,ai_draft_huy
+HD-ASK_PROCEDURE-03-2,Phải có mặt sớm mấy phút vậy,ASK_PROCEDURE,HD-ASK_PROCEDURE-03,ai_draft_huy
+HD-ASK_PROCEDURE-04-1,Lỡ quên thẻ căn cước thì làm sao?,ASK_PROCEDURE,HD-ASK_PROCEDURE-04,ai_draft_huy
+HD-ASK_PROCEDURE-04-2,Không đem căn cước có làm thủ tục được không,ASK_PROCEDURE,HD-ASK_PROCEDURE-04,ai_draft_huy
+HD-ASK_PROCEDURE-05-1,Tôi muốn đặt hộ cho mẹ thì làm thế nào?,ASK_PROCEDURE,HD-ASK_PROCEDURE-05,ai_draft_huy
+HD-ASK_PROCEDURE-05-2,Chỉ giúp cách đăng ký khám thay người thân,ASK_PROCEDURE,HD-ASK_PROCEDURE-05,ai_draft_huy
+HD-ASK_PROCEDURE-06-1,Muốn tạo hồ sơ cho bé cần thông tin gì?,ASK_PROCEDURE,HD-ASK_PROCEDURE-06,ai_draft_huy
+HD-ASK_PROCEDURE-06-2,Thêm hồ sơ con trên web làm sao,ASK_PROCEDURE,HD-ASK_PROCEDURE-06,ai_draft_huy
+HD-ASK_PROCEDURE-07-1,Có phải in phiếu hẹn ra giấy không?,ASK_PROCEDURE,HD-ASK_PROCEDURE-07,ai_draft_huy
+HD-ASK_PROCEDURE-07-2,Đưa phiếu khám trên điện thoại được ko,ASK_PROCEDURE,HD-ASK_PROCEDURE-07,ai_draft_huy
+HD-ASK_PROCEDURE-08-1,Mình thanh toán bằng cách nào?,ASK_PROCEDURE,HD-ASK_PROCEDURE-08,ai_draft_huy
+HD-ASK_PROCEDURE-08-2,Có thể trả tiền qua những hình thức nào,ASK_PROCEDURE,HD-ASK_PROCEDURE-08,ai_draft_huy
+HD-ASK_PROCEDURE-09-1,Nếu trễ giờ hẹn thì xử lý thế nào?,ASK_PROCEDURE,HD-ASK_PROCEDURE-09,ai_draft_huy
+HD-ASK_PROCEDURE-09-2,Tới muộn cần làm gì vậy bạn,ASK_PROCEDURE,HD-ASK_PROCEDURE-09,ai_draft_huy
+HD-ASK_PROCEDURE-10-1,Thủ tục đổi một lịch đã đặt ra sao?,ASK_PROCEDURE,HD-ASK_PROCEDURE-10,ai_draft_huy
+HD-ASK_PROCEDURE-10-2,Làm sao để dời cuộc hẹn đã xác nhận,ASK_PROCEDURE,HD-ASK_PROCEDURE-10,ai_draft_huy
+HD-ASK_PROCEDURE-11-1,Cách hủy lịch khám đã thanh toán là gì?,ASK_PROCEDURE,HD-ASK_PROCEDURE-11,ai_draft_huy
+HD-ASK_PROCEDURE-11-2,Chỉ tôi quy trình hủy hẹn sau khi trả tiền,ASK_PROCEDURE,HD-ASK_PROCEDURE-11,ai_draft_huy
+HD-ASK_PROCEDURE-12-1,Tôi phải làm sao để được hoàn phí?,ASK_PROCEDURE,HD-ASK_PROCEDURE-12,ai_draft_huy
+HD-ASK_PROCEDURE-12-2,Cho hỏi quy trình hoàn tiền khám,ASK_PROCEDURE,HD-ASK_PROCEDURE-12,ai_draft_huy
+HD-ASK_PROCEDURE-13-1,Có cần mang theo thẻ bảo hiểm không?,ASK_PROCEDURE,HD-ASK_PROCEDURE-13,ai_draft_huy
+HD-ASK_PROCEDURE-13-2,Đi khám có phải đem bảo hiểm y tế ko,ASK_PROCEDURE,HD-ASK_PROCEDURE-13,ai_draft_huy
+HD-ASK_PROCEDURE-14-1,Sau khi đặt chỗ thành công thì làm gì tiếp?,ASK_PROCEDURE,HD-ASK_PROCEDURE-14,ai_draft_huy
+HD-ASK_PROCEDURE-14-2,Đặt lịch xong còn bước nào nữa,ASK_PROCEDURE,HD-ASK_PROCEDURE-14,ai_draft_huy
+HD-ASK_PROCEDURE-15-1,Lần đầu đến viện làm thủ tục ra sao?,ASK_PROCEDURE,HD-ASK_PROCEDURE-15,ai_draft_huy
+HD-ASK_PROCEDURE-15-2,Người mới tới khám cần đăng ký thế nào,ASK_PROCEDURE,HD-ASK_PROCEDURE-15,ai_draft_huy
+HD-ASK_PROCEDURE-16-1,Xem lại mã đặt lịch bằng cách nào?,ASK_PROCEDURE,HD-ASK_PROCEDURE-16,ai_draft_huy
+HD-ASK_PROCEDURE-16-2,Tìm mã cuộc hẹn trên app làm sao,ASK_PROCEDURE,HD-ASK_PROCEDURE-16,ai_draft_huy
+HD-ASK_PROCEDURE-17-1,Mất giấy hẹn thì có cần xin lại không?,ASK_PROCEDURE,HD-ASK_PROCEDURE-17,ai_draft_huy
+HD-ASK_PROCEDURE-17-2,Em làm thất lạc phiếu khám giờ làm sao,ASK_PROCEDURE,HD-ASK_PROCEDURE-17,ai_draft_huy
+HD-ASK_PROCEDURE-18-1,Có bắt buộc đăng nhập để đặt lịch không?,ASK_PROCEDURE,HD-ASK_PROCEDURE-18,ai_draft_huy
+HD-ASK_PROCEDURE-18-2,Chưa có tài khoản đặt khám được chứ,ASK_PROCEDURE,HD-ASK_PROCEDURE-18,ai_draft_huy
+HD-ASK_PROCEDURE-19-1,Đến bệnh viện rồi thì xác nhận có mặt thế nào?,ASK_PROCEDURE,HD-ASK_PROCEDURE-19,ai_draft_huy
+HD-ASK_PROCEDURE-19-2,Hướng dẫn em check in khi tới nơi,ASK_PROCEDURE,HD-ASK_PROCEDURE-19,ai_draft_huy
+HD-ASK_PROCEDURE-20-1,Hướng dẫn mình xem lại kết quả xét nghiệm,ASK_PROCEDURE,HD-ASK_PROCEDURE-20,ai_draft_huy
+HD-ASK_PROCEDURE-20-2,Làm sao tra cứu kết quả trên web,ASK_PROCEDURE,HD-ASK_PROCEDURE-20,ai_draft_huy
+HD-UPDATE_REQUEST-01-1,Bỏ giới hạn phí đi,UPDATE_REQUEST,HD-UPDATE_REQUEST-01,ai_draft_huy
+HD-UPDATE_REQUEST-01-2,Mình không cần giới hạn giá nữa,UPDATE_REQUEST,HD-UPDATE_REQUEST-01,ai_draft_huy
+HD-UPDATE_REQUEST-02-1,Đổi sang sáng thứ ba giúp tôi,UPDATE_REQUEST,HD-UPDATE_REQUEST-02,ai_draft_huy
+HD-UPDATE_REQUEST-02-2,Chuyển qua sáng t3 nha,UPDATE_REQUEST,HD-UPDATE_REQUEST-02,ai_draft_huy
+HD-UPDATE_REQUEST-03-1,Muốn rẻ nhất thì sắp lại giúp tôi,UPDATE_REQUEST,HD-UPDATE_REQUEST-03,ai_draft_huy
+HD-UPDATE_REQUEST-03-2,Ưu tiên chi phí thấp trước đi,UPDATE_REQUEST,HD-UPDATE_REQUEST-03,ai_draft_huy
+HD-UPDATE_REQUEST-04-1,Thôi cho tôi xem giờ sớm nhất trước,UPDATE_REQUEST,HD-UPDATE_REQUEST-04,ai_draft_huy
+HD-UPDATE_REQUEST-04-2,Xếp lịch sớm lên đầu nhé,UPDATE_REQUEST,HD-UPDATE_REQUEST-04,ai_draft_huy
+HD-UPDATE_REQUEST-05-1,Tìm lại nhưng không cần đúng bác sĩ An,UPDATE_REQUEST,HD-UPDATE_REQUEST-05,ai_draft_huy
+HD-UPDATE_REQUEST-05-2,"Gỡ yêu cầu bác An đi, ai cũng được",UPDATE_REQUEST,HD-UPDATE_REQUEST-05,ai_draft_huy
+HD-UPDATE_REQUEST-06-1,Chỉ lấy lịch sau 17 giờ thôi,UPDATE_REQUEST,HD-UPDATE_REQUEST-06,ai_draft_huy
+HD-UPDATE_REQUEST-06-2,Thêm điều kiện sau 5h chiều nha,UPDATE_REQUEST,HD-UPDATE_REQUEST-06,ai_draft_huy
+HD-UPDATE_REQUEST-07-1,Giảm mức trần xuống 250 nghìn,UPDATE_REQUEST,HD-UPDATE_REQUEST-07,ai_draft_huy
+HD-UPDATE_REQUEST-07-2,Hạ ngân sách còn 250k,UPDATE_REQUEST,HD-UPDATE_REQUEST-07,ai_draft_huy
+HD-UPDATE_REQUEST-08-1,Tăng lên tối đa 400k cũng được,UPDATE_REQUEST,HD-UPDATE_REQUEST-08,ai_draft_huy
+HD-UPDATE_REQUEST-08-2,Nới tiền khám lên 400 nghìn nhé,UPDATE_REQUEST,HD-UPDATE_REQUEST-08,ai_draft_huy
+HD-UPDATE_REQUEST-09-1,"Giữ giờ cũ, chuyển ngày sang mai",UPDATE_REQUEST,HD-UPDATE_REQUEST-09,ai_draft_huy
+HD-UPDATE_REQUEST-09-2,"Mai nha, vẫn giờ như trước",UPDATE_REQUEST,HD-UPDATE_REQUEST-09,ai_draft_huy
+HD-UPDATE_REQUEST-10-1,Tôi muốn đổi từ khám nội qua khám mắt,UPDATE_REQUEST,HD-UPDATE_REQUEST-10,ai_draft_huy
+HD-UPDATE_REQUEST-10-2,Thay khoa nội bằng khoa mắt giùm em,UPDATE_REQUEST,HD-UPDATE_REQUEST-10,ai_draft_huy
+HD-UPDATE_REQUEST-11-1,"Bỏ buổi chiều, tôi đi được buổi sáng",UPDATE_REQUEST,HD-UPDATE_REQUEST-11,ai_draft_huy
+HD-UPDATE_REQUEST-11-2,Sửa lại thành sáng thay vì chiều,UPDATE_REQUEST,HD-UPDATE_REQUEST-11,ai_draft_huy
+HD-UPDATE_REQUEST-12-1,"Không chọn cơ sở này nữa, xem bên kia",UPDATE_REQUEST,HD-UPDATE_REQUEST-12,ai_draft_huy
+HD-UPDATE_REQUEST-12-2,Đổi chi nhánh khác dùm mình,UPDATE_REQUEST,HD-UPDATE_REQUEST-12,ai_draft_huy
+HD-UPDATE_REQUEST-13-1,Lọc thêm các lịch còn chỗ trước trưa,UPDATE_REQUEST,HD-UPDATE_REQUEST-13,ai_draft_huy
+HD-UPDATE_REQUEST-13-2,Chỉ giữ giờ trước 12h nhé,UPDATE_REQUEST,HD-UPDATE_REQUEST-13,ai_draft_huy
+HD-UPDATE_REQUEST-14-1,"Bác sĩ nào cũng được, giữ nguyên các mục kia",UPDATE_REQUEST,HD-UPDATE_REQUEST-14,ai_draft_huy
+HD-UPDATE_REQUEST-14-2,Xóa riêng điều kiện về bác sĩ thôi,UPDATE_REQUEST,HD-UPDATE_REQUEST-14,ai_draft_huy
+HD-UPDATE_REQUEST-15-1,Bỏ yêu cầu về giờ nhé,UPDATE_REQUEST,HD-UPDATE_REQUEST-15,ai_draft_huy
+HD-UPDATE_REQUEST-15-2,"Giờ nào cũng được, giữ ngày và khoa",UPDATE_REQUEST,HD-UPDATE_REQUEST-15,ai_draft_huy
+HD-UPDATE_REQUEST-16-1,Đổi qua khám thường đi,UPDATE_REQUEST,HD-UPDATE_REQUEST-16,ai_draft_huy
+HD-UPDATE_REQUEST-16-2,Chuyển dịch vụ sang loại thông thường,UPDATE_REQUEST,HD-UPDATE_REQUEST-16,ai_draft_huy
+HD-UPDATE_REQUEST-17-1,Còn phương án nào muộn hơn không?,UPDATE_REQUEST,HD-UPDATE_REQUEST-17,ai_draft_huy
+HD-UPDATE_REQUEST-17-2,Cho em mấy giờ trễ hơn chút,UPDATE_REQUEST,HD-UPDATE_REQUEST-17,ai_draft_huy
+HD-UPDATE_REQUEST-18-1,Để ngân sách tối đa 300 nghìn kể cả đúng giá đó,UPDATE_REQUEST,HD-UPDATE_REQUEST-18,ai_draft_huy
+HD-UPDATE_REQUEST-18-2,Lọc phí không quá 300k giúp mình,UPDATE_REQUEST,HD-UPDATE_REQUEST-18,ai_draft_huy
+HD-UPDATE_REQUEST-19-1,Thêm cả ngày chủ nhật vào lựa chọn,UPDATE_REQUEST,HD-UPDATE_REQUEST-19,ai_draft_huy
+HD-UPDATE_REQUEST-19-2,Mở rộng qua chủ nhật nữa nha,UPDATE_REQUEST,HD-UPDATE_REQUEST-19,ai_draft_huy
+HD-UPDATE_REQUEST-20-1,Giữ khoa này nhưng qua tuần sau nhé,UPDATE_REQUEST,HD-UPDATE_REQUEST-20,ai_draft_huy
+HD-UPDATE_REQUEST-20-2,Đổi mỗi tuần khám sang tuần tới thôi,UPDATE_REQUEST,HD-UPDATE_REQUEST-20,ai_draft_huy
+HD-SELECT_OPTION-01-1,Tôi chọn lịch thứ hai,SELECT_OPTION,HD-SELECT_OPTION-01,ai_draft_huy
+HD-SELECT_OPTION-01-2,Lấy cho mình phương án số 2,SELECT_OPTION,HD-SELECT_OPTION-01,ai_draft_huy
+HD-SELECT_OPTION-02-1,Chốt giờ đầu tiên nha,SELECT_OPTION,HD-SELECT_OPTION-02,ai_draft_huy
+HD-SELECT_OPTION-02-2,Em lấy khung đầu ạ,SELECT_OPTION,HD-SELECT_OPTION-02,ai_draft_huy
+HD-SELECT_OPTION-03-1,Cho tôi phương án cuối cùng,SELECT_OPTION,HD-SELECT_OPTION-03,ai_draft_huy
+HD-SELECT_OPTION-03-2,Lấy lịch cuối danh sách đi,SELECT_OPTION,HD-SELECT_OPTION-03,ai_draft_huy
+HD-SELECT_OPTION-04-1,Tôi thích thẻ ở giữa,SELECT_OPTION,HD-SELECT_OPTION-04,ai_draft_huy
+HD-SELECT_OPTION-04-2,Chọn cái nằm chính giữa giúp mình,SELECT_OPTION,HD-SELECT_OPTION-04,ai_draft_huy
+HD-SELECT_OPTION-05-1,Tôi lấy suất 17 giờ 30 vừa hiện,SELECT_OPTION,HD-SELECT_OPTION-05,ai_draft_huy
+HD-SELECT_OPTION-05-2,Chốt cho em lịch 17h30 đó,SELECT_OPTION,HD-SELECT_OPTION-05,ai_draft_huy
+HD-SELECT_OPTION-06-1,"Đúng rồi, giờ này được",SELECT_OPTION,HD-SELECT_OPTION-06,ai_draft_huy
+HD-SELECT_OPTION-06-2,Tôi đồng ý chọn giờ đang xem,SELECT_OPTION,HD-SELECT_OPTION-06,ai_draft_huy
+HD-SELECT_OPTION-07-1,Mình chọn lịch của bác sĩ An trong danh sách,SELECT_OPTION,HD-SELECT_OPTION-07,ai_draft_huy
+HD-SELECT_OPTION-07-2,Lấy cái có bác An vừa đề xuất,SELECT_OPTION,HD-SELECT_OPTION-07,ai_draft_huy
+HD-SELECT_OPTION-08-1,Chọn thẻ số ba đi,SELECT_OPTION,HD-SELECT_OPTION-08,ai_draft_huy
+HD-SELECT_OPTION-08-2,Cho tui cái thứ 3,SELECT_OPTION,HD-SELECT_OPTION-08,ai_draft_huy
+HD-SELECT_OPTION-09-1,Tiếp tục với giờ đã chọn,SELECT_OPTION,HD-SELECT_OPTION-09,ai_draft_huy
+HD-SELECT_OPTION-09-2,Sang bước tiếp với lịch này nhé,SELECT_OPTION,HD-SELECT_OPTION-09,ai_draft_huy
+HD-SELECT_OPTION-10-1,Tôi chọn lịch rẻ nhất trong ba cái trên,SELECT_OPTION,HD-SELECT_OPTION-10,ai_draft_huy
+HD-SELECT_OPTION-10-2,Lấy luôn phương án ít tiền nhất trong số vừa gửi,SELECT_OPTION,HD-SELECT_OPTION-10,ai_draft_huy
+HD-SELECT_OPTION-11-1,Cái trên cùng hợp với tôi,SELECT_OPTION,HD-SELECT_OPTION-11,ai_draft_huy
+HD-SELECT_OPTION-11-2,Mình lấy thẻ ở trên cùng,SELECT_OPTION,HD-SELECT_OPTION-11,ai_draft_huy
+HD-SELECT_OPTION-12-1,Bấm giúp em lịch lúc tám giờ,SELECT_OPTION,HD-SELECT_OPTION-12,ai_draft_huy
+HD-SELECT_OPTION-12-2,Em chốt cái 8h vừa rồi,SELECT_OPTION,HD-SELECT_OPTION-12,ai_draft_huy
+HD-SELECT_OPTION-13-1,Đặt theo gợi ý bạn vừa nêu,SELECT_OPTION,HD-SELECT_OPTION-13,ai_draft_huy
+HD-SELECT_OPTION-13-2,Mình chọn phương án vừa được giới thiệu,SELECT_OPTION,HD-SELECT_OPTION-13,ai_draft_huy
+HD-SELECT_OPTION-14-1,Lấy lựa chọn B nhé,SELECT_OPTION,HD-SELECT_OPTION-14,ai_draft_huy
+HD-SELECT_OPTION-14-2,Toi chon phuong an B,SELECT_OPTION,HD-SELECT_OPTION-14,ai_draft_huy
+HD-SELECT_OPTION-15-1,"Suất này ổn rồi, tiếp tục",SELECT_OPTION,HD-SELECT_OPTION-15,ai_draft_huy
+HD-SELECT_OPTION-15-2,"Được đó, đi tiếp với khung này",SELECT_OPTION,HD-SELECT_OPTION-15,ai_draft_huy
+HD-SELECT_OPTION-16-1,Mình nhận giờ khám sớm nhất trong danh sách này,SELECT_OPTION,HD-SELECT_OPTION-16,ai_draft_huy
+HD-SELECT_OPTION-16-2,Chọn luôn suất sớm nhất vừa hiện,SELECT_OPTION,HD-SELECT_OPTION-16,ai_draft_huy
+HD-SELECT_OPTION-17-1,Chọn ca chiều trong hai lịch đó,SELECT_OPTION,HD-SELECT_OPTION-17,ai_draft_huy
+HD-SELECT_OPTION-17-2,Trong hai cái mình lấy buổi chiều,SELECT_OPTION,HD-SELECT_OPTION-17,ai_draft_huy
+HD-SELECT_OPTION-18-1,"Lịch lúc nãy ấy, mình lấy nó",SELECT_OPTION,HD-SELECT_OPTION-18,ai_draft_huy
+HD-SELECT_OPTION-18-2,Quay về chọn thẻ vừa xem,SELECT_OPTION,HD-SELECT_OPTION-18,ai_draft_huy
+HD-SELECT_OPTION-19-1,Tôi chọn lịch ở cơ sở chính vừa gợi ý,SELECT_OPTION,HD-SELECT_OPTION-19,ai_draft_huy
+HD-SELECT_OPTION-19-2,Em lấy cái bên chi nhánh chính trên thẻ,SELECT_OPTION,HD-SELECT_OPTION-19,ai_draft_huy
+HD-SELECT_OPTION-20-1,Chốt phương án 1 cho tôi nha,SELECT_OPTION,HD-SELECT_OPTION-20,ai_draft_huy
+HD-SELECT_OPTION-20-2,Chon so mot di ban,SELECT_OPTION,HD-SELECT_OPTION-20,ai_draft_huy
+HD-STOP_OR_RESET-01-1,Dừng tìm lịch giúp tôi,STOP_OR_RESET,HD-STOP_OR_RESET-01,ai_draft_huy
+HD-STOP_OR_RESET-01-2,Thôi đừng tìm giờ khám nữa,STOP_OR_RESET,HD-STOP_OR_RESET-01,ai_draft_huy
+HD-STOP_OR_RESET-02-1,Tìm lại từ đầu đi,STOP_OR_RESET,HD-STOP_OR_RESET-02,ai_draft_huy
+HD-STOP_OR_RESET-02-2,Bắt đầu tìm lại từ bước đầu tiên,STOP_OR_RESET,HD-STOP_OR_RESET-02,ai_draft_huy
+HD-STOP_OR_RESET-03-1,Xóa hết các điều kiện đang chọn,STOP_OR_RESET,HD-STOP_OR_RESET-03,ai_draft_huy
+HD-STOP_OR_RESET-03-2,Bỏ toàn bộ bộ lọc hiện tại,STOP_OR_RESET,HD-STOP_OR_RESET-03,ai_draft_huy
+HD-STOP_OR_RESET-04-1,Mình muốn kết thúc cuộc trò chuyện,STOP_OR_RESET,HD-STOP_OR_RESET-04,ai_draft_huy
+HD-STOP_OR_RESET-04-2,Kết thúc chat nhé,STOP_OR_RESET,HD-STOP_OR_RESET-04,ai_draft_huy
+HD-STOP_OR_RESET-05-1,Tôi không cần tìm lịch nữa đâu,STOP_OR_RESET,HD-STOP_OR_RESET-05,ai_draft_huy
+HD-STOP_OR_RESET-05-2,Giờ mình hết nhu cầu tìm giờ khám rồi,STOP_OR_RESET,HD-STOP_OR_RESET-05,ai_draft_huy
+HD-STOP_OR_RESET-06-1,Cho em làm lại từ đầu,STOP_OR_RESET,HD-STOP_OR_RESET-06,ai_draft_huy
+HD-STOP_OR_RESET-06-2,Mình muốn bắt đầu lại,STOP_OR_RESET,HD-STOP_OR_RESET-06,ai_draft_huy
+HD-STOP_OR_RESET-07-1,Quên hết những gì vừa nhập đi,STOP_OR_RESET,HD-STOP_OR_RESET-07,ai_draft_huy
+HD-STOP_OR_RESET-07-2,Xóa sạch yêu cầu em mới gửi,STOP_OR_RESET,HD-STOP_OR_RESET-07,ai_draft_huy
+HD-STOP_OR_RESET-08-1,"Thôi, để hôm khác tôi tìm",STOP_OR_RESET,HD-STOP_OR_RESET-08,ai_draft_huy
+HD-STOP_OR_RESET-08-2,Để bữa khác xem lịch vậy,STOP_OR_RESET,HD-STOP_OR_RESET-08,ai_draft_huy
+HD-STOP_OR_RESET-09-1,Hủy lượt tìm kiếm này,STOP_OR_RESET,HD-STOP_OR_RESET-09,ai_draft_huy
+HD-STOP_OR_RESET-09-2,Bỏ lần tra lịch đang làm đi,STOP_OR_RESET,HD-STOP_OR_RESET-09,ai_draft_huy
+HD-STOP_OR_RESET-10-1,Mình tự xem lịch trên web nhé,STOP_OR_RESET,HD-STOP_OR_RESET-10,ai_draft_huy
+HD-STOP_OR_RESET-10-2,"Tôi sẽ tự tìm bằng bộ lọc, dừng chat đi",STOP_OR_RESET,HD-STOP_OR_RESET-10,ai_draft_huy
+HD-STOP_OR_RESET-11-1,Tạo một lượt tìm mới hoàn toàn,STOP_OR_RESET,HD-STOP_OR_RESET-11,ai_draft_huy
+HD-STOP_OR_RESET-11-2,Mở phiên tìm kiếm mới cho tui,STOP_OR_RESET,HD-STOP_OR_RESET-11,ai_draft_huy
+HD-STOP_OR_RESET-12-1,Không xem thêm lựa chọn nào nữa,STOP_OR_RESET,HD-STOP_OR_RESET-12,ai_draft_huy
+HD-STOP_OR_RESET-12-2,Ngưng đề xuất lịch đi,STOP_OR_RESET,HD-STOP_OR_RESET-12,ai_draft_huy
+HD-STOP_OR_RESET-13-1,Cho tôi thoát khỏi trợ lý,STOP_OR_RESET,HD-STOP_OR_RESET-13,ai_draft_huy
+HD-STOP_OR_RESET-13-2,Thoat khoi chat giup minh,STOP_OR_RESET,HD-STOP_OR_RESET-13,ai_draft_huy
+HD-STOP_OR_RESET-14-1,Đặt lại trạng thái tìm kiếm,STOP_OR_RESET,HD-STOP_OR_RESET-14,ai_draft_huy
+HD-STOP_OR_RESET-14-2,Reset các thông tin tìm lịch nha,STOP_OR_RESET,HD-STOP_OR_RESET-14,ai_draft_huy
+HD-STOP_OR_RESET-15-1,Dừng lại ở đây được rồi,STOP_OR_RESET,HD-STOP_OR_RESET-15,ai_draft_huy
+HD-STOP_OR_RESET-15-2,Tới đây thôi bạn ơi,STOP_OR_RESET,HD-STOP_OR_RESET-15,ai_draft_huy
+HD-STOP_OR_RESET-16-1,"Cảm ơn, tôi không cần hỗ trợ thêm",STOP_OR_RESET,HD-STOP_OR_RESET-16,ai_draft_huy
+HD-STOP_OR_RESET-16-2,Không cần tư vấn nữa nhé,STOP_OR_RESET,HD-STOP_OR_RESET-16,ai_draft_huy
+HD-STOP_OR_RESET-17-1,Tắt cửa sổ hội thoại đi,STOP_OR_RESET,HD-STOP_OR_RESET-17,ai_draft_huy
+HD-STOP_OR_RESET-17-2,Đóng khung chat cho em,STOP_OR_RESET,HD-STOP_OR_RESET-17,ai_draft_huy
+HD-STOP_OR_RESET-18-1,Làm mới toàn bộ yêu cầu giúp tôi,STOP_OR_RESET,HD-STOP_OR_RESET-18,ai_draft_huy
+HD-STOP_OR_RESET-18-2,Cho trở về mặc định hết đi,STOP_OR_RESET,HD-STOP_OR_RESET-18,ai_draft_huy
+HD-STOP_OR_RESET-19-1,"Tôi đổi ý, không tìm nữa",STOP_OR_RESET,HD-STOP_OR_RESET-19,ai_draft_huy
+HD-STOP_OR_RESET-19-2,Tui thôi không xem lịch nữa,STOP_OR_RESET,HD-STOP_OR_RESET-19,ai_draft_huy
+HD-STOP_OR_RESET-20-1,"Bỏ tất cả, để tôi nhập yêu cầu mới",STOP_OR_RESET,HD-STOP_OR_RESET-20,ai_draft_huy
+HD-STOP_OR_RESET-20-2,Xóa hết để mình chọn lại từ đầu,STOP_OR_RESET,HD-STOP_OR_RESET-20,ai_draft_huy
