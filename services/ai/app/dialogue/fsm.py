@@ -171,10 +171,19 @@ class Dialogue:
         try:
             catalog = self.catalog(cid)
             departments = await catalog.departments()
-            direct = [d for d in departments if fold(d.name) == fold(text)]
-            if len(direct) == 1:
+            direct = mentions(text, departments)
+            if len(direct) > 1:
+                return respond(CLARIFY)
+            if len(direct) == 1 and "specialty" not in patch.clear:
                 patch = SlotPatch(
-                    Slots(specialty=direct[0].name, department_id=direct[0].id)
+                    patch.values.model_copy(
+                        update={
+                            "specialty": direct[0].name,
+                            "department_id": direct[0].id,
+                        }
+                    ),
+                    patch.clear,
+                    patch.clarify - {"request"},
                 )
             elif accepting:
                 dept = confirm(text, state.pending_department, departments)
