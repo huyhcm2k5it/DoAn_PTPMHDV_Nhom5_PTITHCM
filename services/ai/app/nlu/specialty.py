@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.clients.catalog import Department
-from app.nlu.departments import fold, verified_department
+from app.nlu.departments import dictionary, fold, verified_department
 from app.schemas import Slots
 
 
@@ -18,15 +18,19 @@ class Specialty:
         self, text: str, slots: Slots, departments: Iterable[Department]
     ) -> Department | None:
         if (
-            not self.classifier
-            or slots.department_id
+            slots.department_id
             or slots.specialty
             or text.strip().casefold() not in self.phrases
         ):
             return None
+        code = dictionary(text)
+        if code:
+            return verified_department(code, departments)
+        if not self.classifier:
+            return None
         try:
             return verified_department(self.classifier(text), departments)
-        except (ValueError, RuntimeError, ImportError, OSError):
+        except (ValueError, RuntimeError, ImportError, OSError, KeyError, TypeError):
             return None
 
     @classmethod
