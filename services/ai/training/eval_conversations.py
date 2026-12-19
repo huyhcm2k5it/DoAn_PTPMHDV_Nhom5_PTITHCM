@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections import Counter
 from datetime import datetime, timedelta
+from math import log2
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import UUID, uuid4
@@ -93,10 +94,26 @@ class Source:
         return "FAQ fixture"
 
 
+def ranking_metrics(ids, grades):
+    """Linear gain at three positions. Do not count a repeated ID twice."""
+    if any(g not in {0, 1, 2} for g in grades.values()):
+        raise ValueError("Invalid relevance")
+
+    def dcg(values):
+        return sum(v / log2(i + 2) for i, v in enumerate(values[:3]))
+
+    ideal = dcg(sorted(grades.values(), reverse=True))
+    if ideal == 0:
+        raise ValueError("Use NO_MATCH evaluation for empty relevance")
+    gains = [grades.get(k, 0) if k not in ids[:i] else 0 for i, k in enumerate(ids[:3])]
+    return int(any(gains)), dcg(gains) / ideal
+
+
 def fields(slots):
     return {
         (k, json.dumps(v, sort_keys=True))
         for k, v in slots.model_dump(mode="json").items()
+        if k in {"department_id", "date", "time_after", "max_price", "priority"}
     }
 
 
@@ -138,6 +155,9 @@ async def evaluate(predict):
                         if decision.invalidate or reply.action == Action.HANDOFF
                         else state.cards
                     ),
+                    decision.pending_department,
+                    decision.pending_suggestion,
+                    decision.context,
                 )
             except TimeoutError:
                 reply = SimpleNamespace(action="timeout", slots=state.slots, cards=[])
@@ -153,9 +173,13 @@ async def evaluate(predict):
             )
             if step.action == Action.PRESENT_OPTIONS:
                 counts["searches"] += 1
-                counts["hits"] += int(step.ids[0] in ids[:3])
+                # Explicit synthetic grades, never derived from model output.
+                grades = {key: 2 if i == 0 else 1 for i, key in enumerate(step.ids)}
+                hit, ndcg = ranking_metrics(ids, grades)
+                counts["hits"] += hit
+                counts["ndcg"] += ndcg
                 counts["top"] += int(ids[:1] == step.ids[:1])
-                counts["missed"] += len(set(step.ids) - set(ids))
+                counts["missed"] += int(not ids)
             bad = sum(
                 c.slot_id.int not in step.ids
                 or c.price != 280000
@@ -169,6 +193,7 @@ async def evaluate(predict):
             if (
                 reply.action != step.action
                 or actual != expected
+                or reply.slots != step.slots
                 or ids != step.ids
                 or bad
             ):
@@ -198,6 +223,7 @@ async def evaluate(predict):
         "jga": counts["joint"] / counts["turns"],
         "slot_f1": 2 * counts["tp"] / (counts["actual"] + counts["expected"]),
         "hit_at_3": counts["hits"] / counts["searches"],
+        "ndcg_at_3": counts["ndcg"] / counts["searches"],
         "top_1": counts["top"] / counts["searches"],
         "invalid_cards": counts["invalid_cards"],
         "missed": counts["missed"],
