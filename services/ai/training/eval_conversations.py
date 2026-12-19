@@ -39,14 +39,19 @@ class Source:
 
     async def doctors(self, dept):
         return [
-            Doctor(id=UUID(int=6), departmentId=dept, displayName="A", status="ACTIVE")
+            Doctor(
+                id=UUID(int=6),
+                departmentId=dept or BASE.department_id,
+                displayName="A",
+                status="ACTIVE",
+            )
         ]
 
     async def services(self, dept, at):
         return [
             MedicalService(
                 id=BASE.service_id,
-                departmentId=dept,
+                departmentId=dept or BASE.department_id,
                 name="Khám mắt",
                 code="EYE",
                 status="ACTIVE",

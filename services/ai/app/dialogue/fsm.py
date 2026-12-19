@@ -10,9 +10,11 @@ from starlette.concurrency import run_in_threadpool
 from app.clients.catalog import CatalogClient, CatalogUnavailable
 from app.db.sessions import ChatError, Decision, Snapshot
 from app.dialogue.dst import FAQ, update_state
+from app.dialogue.resolution import resolve
 from app.dialogue.safety import sensitive
 from app.dialogue.scope import ambiguous, outside
 from app.nlu.departments import fold
+from app.nlu.service_phrase import service_phrases, wants_search
 from app.nlu.slots import SlotPatch, extract_slots
 from app.nlu.specialty import Specialty, confirm
 from app.schemas import Action, Intent, Meta, Reply, SlotCard, Slots, Turn
@@ -123,20 +125,39 @@ class Dialogue:
             "vang",
             "ok",
         }
-        if state.pending_department and fold(text) in {
-            "khong",
-            "khong phai",
-            "tu choi",
-        }:
+        if state.pending_department and (
+            fold(text).startswith("khong ")
+            or fold(text)
+            in {
+                "khong",
+                "khong phai",
+                "tu choi",
+            }
+        ):
             return respond(Answer(Action.ASK_MISSING_SLOT, "Bạn muốn chọn khoa nào?"))
         selection = turn.suggestion_id or (state.pending_suggestion if yes else None)
         accepting = state.pending_department and yes
         if selection:
             intent = Intent.SELECT_OPTION
-        elif accepting or (
-            self.specialty.classifier
-            and not state.slots.department_id
-            and text.strip().casefold() in self.specialty.phrases
+        elif (
+            accepting
+            or (
+                wants_search(text)
+                and "chon lich" not in fold(text)
+                and not fold(text).startswith(("dung", "ngung", "huy", "khong", "cach"))
+            )
+            or service_phrases(text, self.specialty.phrases)
+            and not any(
+                q in fold(text)
+                for q in (
+                    "bao nhieu",
+                    "gia ",
+                    "o dau",
+                    "co dich vu",
+                    "khong",
+                    "dung tim",
+                )
+            )
         ):
             intent = Intent.FIND_SLOT
         else:
@@ -190,21 +211,7 @@ class Dialogue:
         try:
             catalog = self.catalog(cid)
             departments = await catalog.departments()
-            direct = mentions(text, departments)
-            if len(direct) > 1:
-                return respond(CLARIFY)
-            if len(direct) == 1 and "specialty" not in patch.clear:
-                patch = SlotPatch(
-                    patch.values.model_copy(
-                        update={
-                            "specialty": direct[0].name,
-                            "department_id": direct[0].id,
-                        }
-                    ),
-                    patch.clear,
-                    patch.clarify - {"request"},
-                )
-            elif accepting:
+            if accepting:
                 dept = confirm(text, state.pending_department, departments)
                 if not dept:
                     return respond(CLARIFY)
@@ -215,17 +222,65 @@ class Dialogue:
                     patch.clear | {"department_id", "service_id", "doctor_id"},
                     patch.clarify,
                 )
-            elif not patch.values.specialty:
-                proposed = await run_in_threadpool(
-                    self.specialty.suggest, text, state.slots, departments
+            elif (
+                intent == Intent.FIND_SLOT
+                or patch.values.specialty
+                or patch.clarify == {"request"}
+            ):
+                resolved = await resolve(
+                    text, state.slots, catalog, departments, self.specialty, now
                 )
-                if proposed:
+                if resolved.question:
+                    return respond(Answer(Action.ASK_CLARIFICATION, resolved.question))
+                if resolved.department:
+                    changes = {
+                        "specialty": resolved.department.name,
+                        "department_id": resolved.department.id,
+                    }
+                    if resolved.service:
+                        changes["service_id"] = resolved.service.id
+                    if patch.clear.intersection(changes):
+                        return respond(CLARIFY)
+                    patch = SlotPatch(
+                        patch.values.model_copy(update=changes),
+                        patch.clear,
+                        patch.clarify - {"request"},
+                    )
+                elif resolved.phrase:
+                    independent = patch.values.model_dump(
+                        exclude={
+                            "specialty",
+                            "department_id",
+                            "service_id",
+                            "doctor_id",
+                        }
+                    )
+                    independent_patch = SlotPatch(
+                        Slots(**independent), patch.clear, patch.clarify - {"request"}
+                    )
+                    prior = update_state(
+                        state.slots, Intent.FIND_SLOT, independent_patch
+                    )
+                    if prior.ask_again:
+                        return respond(CLARIFY)
+                    if resolved.proposal:
+                        proposed = resolved.proposal
+                        return respond(
+                            Answer(
+                                Action.ASK_CLARIFICATION,
+                                f"Bạn muốn xem dịch vụ của khoa {proposed.name} phải không?",
+                            ),
+                            prior.slots,
+                            pending=proposed.id,
+                            invalidate=True,
+                        )
                     return respond(
                         Answer(
-                            Action.ASK_CLARIFICATION,
-                            f"Bạn muốn chọn khoa {proposed.name} phải không?",
+                            Action.ASK_MISSING_SLOT,
+                            "Bạn chọn giúp mình dịch vụ hoặc khoa trong danh mục nhé.",
                         ),
-                        pending=proposed.id,
+                        prior.slots,
+                        invalidate=True,
                     )
             update = update_state(state.slots, intent, patch)
             if update.ask_again and not (
@@ -244,7 +299,7 @@ class Dialogue:
             ]
             if not matches:
                 return respond(
-                    Answer(Action.ASK_MISSING_SLOT, "Bạn muốn khám chuyên khoa nào?"),
+                    Answer(Action.ASK_MISSING_SLOT, "Bạn muốn khám dịch vụ nào?"),
                     slots,
                     invalidate=update.invalidate_cards,
                 )

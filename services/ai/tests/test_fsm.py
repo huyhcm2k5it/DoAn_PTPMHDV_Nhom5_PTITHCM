@@ -92,3 +92,42 @@ def test_explain_card_without_handoff():
     result = invoke(fsm, Snapshot(BASE, options.cards), "Vì sao chọn thẻ thứ hai?")
     assert result.reply.action == Action.RESPOND
     assert options.cards[1].reason in result.reply.message
+
+
+def test_unknown_service_asks_before_assignment_and_keeps_filters():
+    from app.nlu.specialty import Specialty
+    from training.eval_conversations import NOW, Source
+
+    src = Source("ok")
+    fsm = Dialogue(
+        lambda _: Intent.ASK_SERVICE,
+        "stub",
+        lambda _: src,
+        None,
+        None,
+        specialty=Specialty(frozenset(["đo mắt"])),
+        now=lambda: NOW,
+    )
+    first = invoke(
+        fsm, Snapshot(Slots()), "Tôi muốn đặt dịch vụ đo mắt ngày mai sau 17h dưới 300k"
+    )
+    slots = first.reply.slots
+    assert first.pending_department and not slots.department_id
+    assert (
+        slots.time_after.value == "17:00"
+        and slots.max_price.value == 300000
+        and slots.date
+    )
+    rejected = invoke(
+        fsm,
+        Snapshot(slots, pending_department=first.pending_department),
+        "Không, cho tôi chọn lại",
+    )
+    assert rejected.reply.slots == slots and not rejected.pending_department
+    safety = invoke(
+        fsm, Snapshot(Slots()), "Tôi thấy khó chịu ở mắt, nên khám khoa nào?"
+    )
+    assert (
+        safety.reply.action == Action.SAFETY_REDIRECT
+        and not safety.reply.slots.department_id
+    )
