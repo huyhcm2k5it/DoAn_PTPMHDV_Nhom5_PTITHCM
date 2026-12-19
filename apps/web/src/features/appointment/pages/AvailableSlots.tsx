@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import type {
   CatalogApi,
   Department,
@@ -45,6 +50,8 @@ export function AvailableSlots({
 }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const ai = useLocation().state?.ai as
+    { price: number; startAt: string; slotId: string } | undefined;
   const step = Math.min(3, Math.max(1, Number(params.get('step')) || 1));
   const departmentId = params.get('departmentId') ?? '';
   const serviceId = params.get('serviceId') ?? '';
@@ -75,25 +82,54 @@ export function AvailableSlots({
   );
   const holdLock = useRef(false);
   function choose(values: Record<string, string>, clear: string[] = []) {
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      clear.forEach((key) => next.delete(key));
-      Object.entries(values).forEach(([key, value]) =>
-        value ? next.set(key, value) : next.delete(key),
-      );
-      return next;
-    });
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        clear.forEach((key) => next.delete(key));
+        Object.entries(values).forEach(([key, value]) =>
+          value ? next.set(key, value) : next.delete(key),
+        );
+        return next;
+      },
+      {
+        state:
+          ai && !clear.includes('slotId') && !values.slotId ? { ai } : null,
+      },
+    );
     setHoldError(undefined);
   }
   useEffect(() => {
     const c = new AbortController();
+    async function doctorList() {
+      const page = await catalog.doctors(departmentId, doctorPage, c.signal);
+      if (
+        !selectedSlotId ||
+        !doctorId ||
+        page.items.some((x) => x.id === doctorId)
+      )
+        return page;
+      // Keep the selected doctor visible even when their page is not open.
+      for (
+        let n = 1;
+        n <= Math.ceil(page.total / 20) && !c.signal.aborted;
+        n++
+      ) {
+        if (n === doctorPage) continue;
+        const next = await catalog.doctors(departmentId, n, c.signal);
+        const match = next.items.find(
+          (x) => x.id === doctorId && x.departmentId === departmentId,
+        );
+        if (match) return { ...page, items: [match, ...page.items] };
+      }
+      return page;
+    }
     setCatalogError(undefined);
     setServices(undefined);
     setDoctors(undefined);
     Promise.all([
       catalog.departments(c.signal),
       catalog.services(departmentId, c.signal),
-      catalog.doctors(departmentId, doctorPage, c.signal),
+      doctorList(),
     ]).then(
       ([ds, ss, dd]) => {
         if (c.signal.aborted) return;
@@ -107,7 +143,7 @@ export function AvailableSlots({
       },
     );
     return () => c.abort();
-  }, [catalog, departmentId, doctorPage, revision]);
+  }, [catalog, departmentId, doctorPage, revision, doctorId, selectedSlotId]);
   useEffect(() => {
     if (assistedPatient) {
       setProfiles([assistedPatient]);
@@ -150,12 +186,31 @@ export function AvailableSlots({
   }, []);
   const slots =
     slotState?.key === slotKey
-      ? slotState.items?.filter((item) => Date.parse(item.startAt) > clock)
+      ? slotState.items?.filter(
+          (item) =>
+            Date.parse(item.startAt) > clock &&
+            item.remainingCapacity > 0 &&
+            item.doctorId === doctorId &&
+            item.serviceId === serviceId &&
+            new Intl.DateTimeFormat('sv-SE', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+            }).format(new Date(item.startAt)) === date,
+        )
       : undefined;
-  const slot = slots?.find((x) => x.slotId === selectedSlotId);
+  const selected = slots?.find((x) => x.slotId === selectedSlotId);
   const profile = profiles?.find((x) => x.id === patientId);
   const service = services?.find((x) => x.id === serviceId);
   const doctor = doctors?.find((x) => x.id === doctorId);
+  const validCatalog =
+    doctor?.departmentId === departmentId &&
+    service?.departmentId === departmentId &&
+    departments?.some((x) => x.id === departmentId);
+  const changed =
+    ai &&
+    (ai.slotId !== selectedSlotId ||
+      ai.price !== service?.price?.amountVnd ||
+      Date.parse(ai.startAt) !== Date.parse(selected?.startAt ?? ''));
+  const slot = validCatalog && !changed ? selected : undefined;
   async function continueBooking() {
     if (!slot || !profile || !service || holding || holdLock.current) return;
     if (Date.parse(slot.startAt) <= Date.now()) {
@@ -304,6 +359,13 @@ export function AvailableSlots({
               {!services.length && <EmptyState title="Chưa có dịch vụ khám" />}
             </section>
           )}
+          {selectedSlotId && slots && !slot && step >= 2 && (
+            <p role="alert">
+              {selected && validCatalog && changed
+                ? 'Giá hoặc giờ khám đã thay đổi. Vui lòng xem lại và chọn lại khung giờ.'
+                : 'Lịch đã chọn không còn khả dụng. Vui lòng chọn lại bác sĩ hoặc giờ khám.'}
+            </p>
+          )}
           {step === 2 && (
             <>
               <button
@@ -408,11 +470,9 @@ export function AvailableSlots({
                               <button
                                 key={x.slotId}
                                 className={
-                                  selectedSlotId === x.slotId
-                                    ? 'is-selected'
-                                    : ''
+                                  slot?.slotId === x.slotId ? 'is-selected' : ''
                                 }
-                                aria-pressed={selectedSlotId === x.slotId}
+                                aria-pressed={slot?.slotId === x.slotId}
                                 onClick={() => choose({ slotId: x.slotId })}
                               >
                                 {time(x.startAt)}
