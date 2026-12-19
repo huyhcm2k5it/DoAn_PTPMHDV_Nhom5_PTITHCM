@@ -628,3 +628,114 @@
   background: none;
   color: #006c9c;
 }
+
+.appointment-card[aria-current='true'] {
+  border-color: var(--primary);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.appointment-code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.appointment-code .ticket-code {
+  padding: 0;
+}
+.appointment-code details {
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.appointment-code summary {
+  cursor: pointer;
+}
+.appointment-code code {
+  user-select: all;
+}
+.appointment-ticket,
+.schedule-columns aside {
+  scroll-margin-block: 84px 20px;
+}
+.schedule-list {
+  container-type: inline-size;
+}
+.schedule-list .room-label {
+  display: none;
+}
+.schedule-list tr[aria-current='true'] {
+  background: #edf7fd;
+}
+.schedule-time-error {
+  color: #af3024;
+  font-size: 14px;
+  margin: 0;
+}
+@container (min-width: 640px) {
+  .schedule-list table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .schedule-list :is(th, td) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .schedule-list thead th:nth-child(4) {
+    width: 108px;
+  }
+  .schedule-list thead th:last-child {
+    width: 90px;
+  }
+}
+@container (max-width: 639.98px) {
+  .schedule-list table,
+  .schedule-list tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .schedule-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .schedule-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .schedule-list tbody tr > :is(td, th) {
+    display: block;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .schedule-list tbody th,
+  .schedule-list tbody td:nth-child(2),
+  .schedule-list tbody td:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .schedule-list .room-label {
+    display: inline;
+  }
+  .schedule-list tbody td:last-child {
+    justify-self: end;
+  }
+}
+@media (max-width: 400px) {
+  .appointments-layout .appointment-card-actions {
+    grid-template-columns: 1fr;
+  }
+}

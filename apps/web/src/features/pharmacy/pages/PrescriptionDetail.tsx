@@ -6,18 +6,18 @@ import { useMedicationPolling } from '../hooks/useMedicationPolling';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import { Loading } from '../../../shared/ui/Loading';
 import '../pharmacy.css';
-import type { PatientProfile } from '../../patient/types';
+import type { PatientApi, PatientProfile } from '../../patient/types';
 import { formatBirthDate, sexLabel } from '../../patient/display';
 export function PrescriptionDetail({
   api,
   prescriptionId,
   onChanged,
-  patient,
+  patientApi,
 }: {
   api: PharmacyApi;
   prescriptionId: string;
   onChanged?: (data: Detail) => void;
-  patient?: PatientProfile;
+  patientApi?: Pick<PatientApi, 'getById'>;
 }) {
   const { data, error, reload } = useMedicationPolling(api, prescriptionId);
   useEffect(() => {
@@ -25,7 +25,62 @@ export function PrescriptionDetail({
   }, [data, onChanged]);
   const [busy, setBusy] = useState(false),
     [actionError, setActionError] = useState<unknown>();
+  const patientId = data?.prescription?.patientId;
+  const hold = data?.holds?.[0];
+  const ready =
+    hold?.status === 'COMMITTED' && data?.latestHoldState === 'COMMITTED';
+  // A list entry is not proof of current access to the selected prescription.
+  const [attempt, retry] = useState(0);
+  const scope = JSON.stringify([
+    prescriptionId,
+    data?.revision,
+    patientId,
+    ready,
+    hold?.id,
+    hold?.version,
+    attempt,
+  ]);
+  const [verification, setVerification] = useState<{
+    scope: string;
+    api: typeof patientApi;
+    patient?: PatientProfile;
+  }>();
+  const current =
+    verification?.scope === scope && verification.api === patientApi
+      ? verification
+      : undefined;
+  const patient = current?.patient;
   const [confirming, setConfirming] = useState(false);
+  useEffect(() => {
+    setConfirming(false);
+    setVerification(undefined);
+    if (!patientId || !patientApi) return;
+    const controller = new AbortController();
+    function finish(profile?: PatientProfile) {
+      if (controller.signal.aborted) return;
+      const valid =
+        profile &&
+        profile.id === patientId &&
+        profile.fullName?.trim() &&
+        profile.birthDate?.trim();
+      setVerification({
+        scope,
+        api: patientApi,
+        patient: valid ? profile : undefined,
+      });
+    }
+    patientApi
+      .getById(patientId, controller.signal)
+      .then(finish, () => finish());
+    return () => controller.abort();
+  }, [scope, patientApi, patientId]);
+  const canDispense =
+    ready &&
+    !!patient &&
+    data.prescriptionId === prescriptionId &&
+    hold.prescriptionId === prescriptionId &&
+    hold.revision === data.revision;
+
   const intention = useRef<{ signature: string; key: string } | undefined>(
     undefined,
   );
@@ -43,7 +98,6 @@ export function PrescriptionDetail({
   const remaining = Math.max(0, Math.ceil((expiry - now) / 1000));
   if (error) return <ErrorPanel error={error} onRetry={reload} />;
   if (!data) return <Loading label="Đang tải chi tiết toa thuốc" />;
-  const hold = data.holds?.[0];
   const matchedStock = (code: string) =>
     data.stock?.find((item) => item.medicineCode === code);
   const shortage =
@@ -52,7 +106,12 @@ export function PrescriptionDetail({
       return !stock || stock.available < item.quantity;
     }) ?? [];
   async function act(action: 'hold' | 'release' | 'reconcile' | 'dispense') {
-    if (busy || !data) return;
+    if (
+      busy ||
+      !data ||
+      (action === 'dispense' && (!canDispense || !confirming))
+    )
+      return;
     const signature = JSON.stringify([
       prescriptionId,
       action,
@@ -102,7 +161,7 @@ export function PrescriptionDetail({
                   : 'Kiểm tra khả dụng và giữ thuốc'}
           </h1>
           <p className="pharmacy-id">{prescriptionId}</p>
-          {patient && patient.id === data.prescription?.patientId && (
+          {patient && (
             <p>
               <strong>{patient.fullName}</strong> · {sexLabel(patient.sex)} ·{' '}
               {formatBirthDate(patient.birthDate)}
@@ -202,6 +261,25 @@ export function PrescriptionDetail({
               máy chủ xác nhận.
             </p>
           )}
+          {ready &&
+            !canDispense &&
+            (patientApi && patientId && !current ? (
+              <p role="status">Đang đối chiếu hồ sơ người bệnh…</p>
+            ) : (
+              <div className="state-card" role="alert">
+                <p>
+                  Chưa xác minh được hồ sơ người bệnh. Vui lòng kiểm tra lại
+                  trước khi bàn giao thuốc.
+                </p>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => retry((value) => value + 1)}
+                >
+                  Thử lại hồ sơ
+                </button>
+              </div>
+            ))}
           <div className="pharmacy-actions" aria-busy={busy}>
             {['NOT_HELD', 'RELEASED', 'EXPIRED'].includes(
               data.latestHoldState,
@@ -241,20 +319,19 @@ export function PrescriptionDetail({
                 Quay lại
               </button>
             )}
-            {hold?.status === 'COMMITTED' &&
-              data.latestHoldState === 'COMMITTED' && (
-                <button
-                  className="button button-primary"
-                  disabled={busy}
-                  onClick={() =>
-                    confirming ? void act('dispense') : setConfirming(true)
-                  }
-                >
-                  {confirming
-                    ? 'Xác nhận đã bàn giao thuốc'
-                    : 'Kiểm tra trước khi cấp phát'}
-                </button>
-              )}
+            {ready && (
+              <button
+                className="button button-primary"
+                disabled={busy || !canDispense}
+                onClick={() =>
+                  confirming ? void act('dispense') : setConfirming(true)
+                }
+              >
+                {confirming
+                  ? 'Xác nhận đã bàn giao thuốc'
+                  : 'Kiểm tra trước khi cấp phát'}
+              </button>
+            )}
             <button
               className="button button-secondary"
               disabled={busy}

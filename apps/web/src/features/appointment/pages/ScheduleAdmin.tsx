@@ -22,12 +22,10 @@ const initial: ScheduleInput = {
   capacityPerSlot: 1,
   slotMinutes: 30,
 };
-const local = (v: string) => {
+const vietnamDateTime = (v: string) => {
   if (!v) return '';
   const d = new Date(v);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
+  return new Date(d.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16);
 };
 export function ScheduleAdmin({
   api,
@@ -36,6 +34,8 @@ export function ScheduleAdmin({
   api: AppointmentApi;
   catalog: CatalogApi;
 }) {
+  const editor = useRef<HTMLElement>(null);
+  const [timeError, setTimeError] = useState('');
   const [form, setForm] = useState<ScheduleInput>(initial);
   const [selected, setSelected] = useState<Schedule>();
   const [schedules, setSchedules] = useState<Schedule[]>();
@@ -123,6 +123,7 @@ export function ScheduleAdmin({
   }, [catalog, revision]);
   function set<K extends keyof ScheduleInput>(key: K, value: ScheduleInput[K]) {
     setForm((x) => ({ ...x, [key]: value }));
+    if (key === 'startAt' || key === 'endAt') setTimeError('');
     setNotice('');
   }
   async function submit(e: React.FormEvent) {
@@ -130,12 +131,13 @@ export function ScheduleAdmin({
     if (lock.current) return;
     setError(undefined);
     setNotice('');
+    setTimeError('');
     if (Date.parse(form.endAt) <= Date.parse(form.startAt)) {
-      setError(new Error('Giờ kết thúc phải sau giờ bắt đầu.'));
+      setTimeError('Giờ kết thúc phải sau giờ bắt đầu.');
       return;
     }
-    if (!selected && Date.parse(form.startAt) <= Date.now()) {
-      setError(new Error('Chọn một ca khám trong tương lai.'));
+    if (Date.parse(form.startAt) <= Date.now()) {
+      setTimeError('Chọn một ca khám trong tương lai.');
       return;
     }
     lock.current = true;
@@ -222,9 +224,11 @@ export function ScheduleAdmin({
           ) : (
             <>
               <p className="field-hint">
+                {filter &&
+                  'Ngày ' + filter.split('-').reverse().join('/') + ' · '}
                 {total} ca khớp bộ lọc · {schedules.length} ca trên trang này
               </p>
-              <div className="pharmacy-table-wrap">
+              <div className="pharmacy-table-wrap schedule-list">
                 <table>
                   <thead>
                     <tr>
@@ -237,7 +241,10 @@ export function ScheduleAdmin({
                   </thead>
                   <tbody>
                     {schedules.map((x) => (
-                      <tr key={x.id}>
+                      <tr
+                        key={x.id}
+                        aria-current={selected?.id === x.id || undefined}
+                      >
                         <th>
                           {name(x.doctorId)}
                           <small>
@@ -250,6 +257,7 @@ export function ScheduleAdmin({
                           <small>Đến {formatAppointmentTime(x.endAt)}</small>
                         </td>
                         <td>
+                          <span className="room-label">Phòng </span>
                           {x.room ?? '—'}
                           <small>
                             {x.capacityPerSlot} người / {x.slotMinutes} phút
@@ -271,7 +279,12 @@ export function ScheduleAdmin({
                               busy || Date.parse(x.startAt) <= Date.now()
                             }
                             onClick={() => {
+                              setTimeError('');
                               setSelected(x);
+                              editor.current?.focus({ preventScroll: true });
+                              editor.current?.scrollIntoView?.({
+                                block: 'nearest',
+                              });
                               setForm(x);
                               setDepartmentId(
                                 doctors.find((d) => d.id === x.doctorId)
@@ -316,7 +329,12 @@ export function ScheduleAdmin({
             </>
           )}
         </section>
-        <aside className="state-card">
+        <aside
+          className="state-card"
+          ref={editor}
+          tabIndex={-1}
+          aria-label="Biểu mẫu ca khám"
+        >
           <h2>{selected ? 'Sửa ca khám' : 'Tạo ca khám'}</h2>
           <p className="field-hint">
             {selected
@@ -411,18 +429,35 @@ export function ScheduleAdmin({
                   <input
                     required
                     type="datetime-local"
-                    value={local(form[key])}
+                    aria-describedby="schedule-time-hint"
+                    aria-invalid={!!timeError}
+                    value={vietnamDateTime(form[key])}
                     onChange={(e) =>
                       set(
                         key,
                         e.target.value
-                          ? new Date(e.target.value).toISOString()
+                          ? new Date(e.target.value + '+07:00').toISOString()
                           : '',
                       )
                     }
                   />
                 </label>
               ))}
+              <p id="schedule-time-hint" className="field-hint">
+                Giờ Việt Nam (UTC+7)
+                {form.startAt && form.endAt && (
+                  <>
+                    <br />
+                    {formatAppointmentTime(form.startAt)} –{' '}
+                    {formatAppointmentTime(form.endAt)}
+                  </>
+                )}
+              </p>
+              {timeError && (
+                <p className="schedule-time-error" role="alert">
+                  {timeError}
+                </p>
+              )}
               <div className="form-two-columns">
                 <label>
                   Sức chứa / slot
@@ -456,6 +491,7 @@ export function ScheduleAdmin({
                   className="button button-secondary"
                   type="button"
                   onClick={() => {
+                    setTimeError('');
                     setSelected(undefined);
                     setForm(initial);
                     setError(undefined);

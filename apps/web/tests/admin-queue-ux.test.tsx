@@ -23,6 +23,50 @@ import { ScheduleAdmin } from '../src/features/appointment/pages/ScheduleAdmin';
 import { createAppointmentApi } from '../src/features/appointment/api';
 import type { AppointmentApi } from '../src/features/appointment/types';
 afterEach(cleanup);
+it('edits in Vietnam time and reports invalid ranges next to the fields', async () => {
+  const item = {
+    id: 's',
+    version: 1,
+    doctorId: 'd',
+    serviceId: 'v',
+    room: 'A',
+    startAt: '2099-01-01T17:00:00Z',
+    endAt: '2099-01-01T18:00:00Z',
+    slotMinutes: 15,
+    capacityPerSlot: 2,
+  };
+  const updateSchedule = vi.fn().mockResolvedValue({ ...item, version: 2 });
+  const api = {
+    listSchedules: vi.fn().mockResolvedValue({ items: [item], total: 1 }),
+    updateSchedule,
+  } as unknown as AppointmentApi;
+  const catalog = {
+    departments: async () => [],
+    services: async () => [{ id: 'v', name: 'Khám' }],
+    doctors: async () => ({
+      items: [{ id: 'd', displayName: 'BS A' }],
+      total: 1,
+    }),
+  } as unknown as CatalogApi;
+  render(<ScheduleAdmin api={api} catalog={catalog} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Sửa' }));
+  const start = screen.getByLabelText('Bắt đầu') as HTMLInputElement;
+  expect(start.value).toBe('2099-01-02T00:00');
+  expect(screen.getByText(/Giờ Việt Nam/)).toBeTruthy();
+  fireEvent.change(start, { target: { value: '2099-01-02T01:30' } });
+  fireEvent.submit(start.form!);
+  expect(screen.getByRole('alert').textContent).toContain('Giờ kết thúc');
+  expect(updateSchedule).not.toHaveBeenCalled();
+  fireEvent.change(start, { target: { value: '2099-01-02T00:15' } });
+  fireEvent.submit(start.form!);
+  await waitFor(() =>
+    expect(updateSchedule).toHaveBeenCalledWith(
+      's',
+      expect.objectContaining({ startAt: '2099-01-01T17:15:00.000Z' }),
+      expect.any(String),
+    ),
+  );
+});
 it('filters all schedule pages on the server using Vietnamese day bounds', async () => {
   const listSchedules = vi.fn().mockResolvedValue({ items: [], total: 0 });
   render(
@@ -52,6 +96,27 @@ it('filters all schedule pages on the server using Vietnamese day bounds', async
       expect.any(AbortSignal),
     ),
   );
+});
+it('requests the documented lease actions for schedule changes', async () => {
+  const lease = vi.fn().mockResolvedValue('lease');
+  const api = createAppointmentApi(
+    vi.fn(async () => Response.json({ data: { schedule: { id: 's' } } })),
+    lease,
+  );
+  await api.createSchedule!(
+    {
+      doctorId: 'd',
+      serviceId: 's',
+      room: 'A',
+      startAt: '2026-11-22T01:00:00Z',
+      endAt: '2026-11-22T02:00:00Z',
+      capacityPerSlot: 2,
+      slotMinutes: 10,
+    },
+    'one',
+  );
+  await api.updateSchedule!('s', { room: 'B', expectedVersion: 1 }, 'two');
+  expect(lease.mock.calls).toEqual([['AP-005'], ['AP-006']]);
 });
 it('serializes numeric schedule pagination without dropping date filters', async () => {
   const transport = vi
@@ -114,6 +179,67 @@ function queue(api: PharmacyApi, route = '/staff/pharmacy') {
     </MemoryRouter>,
   );
 }
+it('loads only visible patients once per page and cancels outstanding reads on navigation', async () => {
+  const items = Array.from({ length: 20 }, (_, i) => ({
+    ...prescription,
+    id: String(i),
+    prescriptionId: String(i),
+    patientId: i < 2 ? 'same' : String(i),
+  }));
+  const api = pharmacy({
+    queue: vi
+      .fn()
+      .mockResolvedValueOnce({ items, total: 21 })
+      .mockResolvedValueOnce({ items: [prescription], total: 21 }),
+  });
+  let reveal!: (nodes: Element[]) => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: unknown[]) => void) {
+        reveal = (nodes) =>
+          callback(nodes.map((target) => ({ target, isIntersecting: true })));
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  try {
+    const getById = vi.fn().mockImplementation((id) =>
+      id === 'same'
+        ? Promise.resolve({
+            id,
+            fullName: 'Tên trùng hồ sơ',
+            birthDate: '2000-01-01',
+          })
+        : new Promise(() => {}),
+    );
+    render(
+      <MemoryRouter>
+        <PrescriptionQueue api={api} patientApi={{ list: vi.fn(), getById }} />
+      </MemoryRouter>,
+    );
+    await screen.findByText('1–20 / 21');
+    expect(getById).not.toHaveBeenCalled();
+    const cards = Array.from(document.querySelectorAll('.prescription-option'));
+    expect(cards).toHaveLength(20);
+    reveal(cards.slice(0, 3));
+    await waitFor(() =>
+      expect(screen.getAllByText('Tên trùng hồ sơ')).toHaveLength(2),
+    );
+    expect(getById).toHaveBeenCalledTimes(2);
+    reveal(cards);
+    expect(getById).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Trang toa sau' }));
+    await screen.findByText('21–21 / 21');
+    expect(getById.mock.calls[1][1].aborted).toBe(true);
+    expect(disconnect).toHaveBeenCalled();
+    expect(screen.queryByText('Tên trùng hồ sơ')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 it('loads one server page at a time, keeps the selected prescription across queue pagination, and restores page from URL', async () => {
   const api = pharmacy({
     detail: vi.fn().mockResolvedValue({

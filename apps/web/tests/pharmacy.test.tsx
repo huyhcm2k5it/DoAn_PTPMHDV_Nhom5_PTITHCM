@@ -150,12 +150,105 @@ describe('pharmacy UI and transport', () => {
     ).toBeNull();
     expect(screen.getByText(/chờ xác nhận thanh toán/i)).toBeTruthy();
   });
-  it('dispense submits the version actually returned by server', async () => {
-    const detail = {
-      ...held,
-      latestHoldState: 'COMMITTED',
-      holds: [{ ...held.holds![0], status: 'COMMITTED' as const, version: 7 }],
+  const detail = {
+    ...held,
+    latestHoldState: 'COMMITTED',
+    holds: [{ ...held.holds![0], status: 'COMMITTED' as const, version: 7 }],
+  };
+  const patient = {
+    id: 'patient',
+    fullName: 'Lê Minh',
+    birthDate: '1990-08-07',
+    relation: 'SELF' as const,
+  };
+  const checkLabel = 'Kiểm tra trước khi cấp phát';
+  it.each([403, 503, 'wrong id', 'missing name', 'missing birth date'])(
+    'blocks dispense if patient verification fails (%s) and allows a verified retry',
+    async (failure) => {
+      const client = api({ detail: vi.fn().mockResolvedValue(detail) });
+      const getById = vi.fn().mockResolvedValue(patient);
+      if (typeof failure === 'number')
+        getById.mockRejectedValueOnce({ status: failure });
+      else
+        getById.mockResolvedValueOnce({
+          ...patient,
+          ...(failure === 'wrong id'
+            ? { id: 'other' }
+            : failure === 'missing name'
+              ? { fullName: ' ' }
+              : { birthDate: '' }),
+        });
+      render(
+        <MemoryRouter>
+          <PrescriptionDetail
+            api={client}
+            prescriptionId="rx"
+            patientApi={{ getById }}
+          />
+        </MemoryRouter>,
+      );
+      const check = await screen.findByRole('button', { name: checkLabel });
+      expect(check.hasAttribute('disabled')).toBe(true);
+      fireEvent.click(check);
+      expect(client.dispense).not.toHaveBeenCalled();
+      expect((await screen.findByRole('alert')).textContent).toContain('hồ sơ');
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại hồ sơ' }));
+      await screen.findByText(patient.fullName);
+      expect(check.hasAttribute('disabled')).toBe(false);
+      expect(client.dispense).not.toHaveBeenCalled();
+    },
+  );
+  it('ignores late profile responses and resets confirmation on prescription changes', async () => {
+    const client = api({
+      detail: vi.fn().mockImplementation(async (id) => ({
+        ...detail,
+        prescriptionId: id,
+        prescription: { ...held.prescription, id, patientId: id },
+        holds: [{ ...detail.holds[0], prescriptionId: id }],
+      })),
+    });
+    let finish!: (value: typeof patient) => void;
+    const patientApi = {
+      getById: vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              finish = resolve;
+            }),
+        )
+        .mockImplementation(async (id: string) => ({
+          ...patient,
+          id,
+          fullName: 'Tên ' + id,
+        })),
     };
+    const view = (id: string) => (
+      <MemoryRouter>
+        <PrescriptionDetail
+          api={client}
+          prescriptionId={id}
+          patientApi={patientApi}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view('a'));
+    await waitFor(() => expect(patientApi.getById).toHaveBeenCalledTimes(1));
+    expect(
+      screen.getByRole('button', { name: checkLabel }).hasAttribute('disabled'),
+    ).toBe(true);
+    rerender(view('b'));
+    await screen.findByText('Tên b');
+    finish({ ...patient, id: 'a' });
+    fireEvent.click(screen.getByRole('button', { name: checkLabel }));
+    await screen.findByText('Xác nhận đã bàn giao thuốc');
+    expect(screen.queryByText(patient.fullName)).toBeNull();
+    rerender(view('c'));
+    await screen.findByText('Tên c');
+    expect(screen.queryByText('Xác nhận đã bàn giao thuốc')).toBeNull();
+    expect(client.dispense).not.toHaveBeenCalled();
+  });
+  it('dispense submits the version actually returned by server', async () => {
     const client = api({
       detail: vi.fn().mockResolvedValue(detail),
       dispense: vi.fn().mockResolvedValue({
@@ -166,18 +259,26 @@ describe('pharmacy UI and transport', () => {
     });
     render(
       <MemoryRouter>
-        <PrescriptionDetail api={client} prescriptionId="rx" />
+        <PrescriptionDetail
+          api={client}
+          prescriptionId="rx"
+          patientApi={{ getById: vi.fn().mockResolvedValue(patient) }}
+        />
       </MemoryRouter>,
     );
+    await screen.findByText(patient.fullName);
     fireEvent.click(
       await screen.findByRole('button', {
         name: 'Kiểm tra trước khi cấp phát',
       }),
     );
     expect(client.dispense).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Xác nhận đã bàn giao thuốc' }),
-    );
+    const confirm = screen.getByRole('button', {
+      name: 'Xác nhận đã bàn giao thuốc',
+    });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(client.dispense).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(client.dispense).toHaveBeenCalledWith(
         'hold',

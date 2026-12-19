@@ -8,6 +8,7 @@ import type {
 import {
   appointmentLabels,
   formatAppointmentTime,
+  shortAppointmentId,
 } from '../../appointment/display';
 import type { PatientApi } from '../types';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
@@ -100,7 +101,9 @@ export function PatientHome({
         ) : upcoming ? (
           <>
             <div className="section-heading">
-              <p className="field-hint">Mã lịch: {upcoming.appointmentId}</p>
+              <p className="field-hint">
+                Mã lịch: {shortAppointmentId(upcoming.appointmentId)}
+              </p>
               <span className="status-pill">
                 {appointmentLabels[upcoming.state]}
               </span>

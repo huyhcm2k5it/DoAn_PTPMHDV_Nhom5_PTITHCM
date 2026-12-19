@@ -1,19 +1,19 @@
 {
-  "version": "v5.2-be-20261108",
+  "version": "v5.2-be-20261220",
   "ownerApproval": "PENDING_REVIEW",
   "approvalNote": "Implementation authorized by user; human producer/consumer review still required before shared merge.",
   "sources": [
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 01_HTTP_86.csv",
-      "sha256": "43e16aeb7ba0e60938189b098b3d840ae7cf14876da85097ef11adf99416c6f7"
+      "sha256": "f4e62be5c424dcc8d75f5018dcfd3cbc85eebba0154c2a0d119959f56da3a283"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 02_ThamSo.csv",
-      "sha256": "8ae0d55a8e44642ffacd3227b32c2d35b43e40d25323cb89b1bb844a88d5eabc"
+      "sha256": "affae7acffe9e282b1f6cedc2246483aa898c6a35120555a02c265354683dbfe"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 03_PhanHoi.csv",
-      "sha256": "85bd562777068c29c1e0e67b9f44ad448b86efc4781a393e033eb489994bcb03"
+      "sha256": "7c3d96d524b9261df0cfbaf2b515295672bc43f5da356dcc71f09d5eeea81594"
     },
     {
       "path": "docs/HQH_Care_API_86_9_Service_v5_2 - 04_Events_18.csv",
@@ -233,7 +233,7 @@
       "service": "patient",
       "method": "GET",
       "path": "/api/v1/patients/{patientId}",
-      "actor": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]; DOCTOR/LAB require verified patient-specific care access",
+      "actor": "PATIENT/STAFF[RECEPTION]/DOCTOR/STAFF[LAB_TECH]/STAFF[LAB_REVIEW]/STAFF[PHARMACY]; DOCTOR/LAB/PHARMACY require verified patient-specific care access",
       "success": "200",
       "errors": "400, 401, 403, 404, 503",
       "poll": "",
@@ -453,6 +453,17 @@
       "service": "appointment",
       "method": "GET",
       "path": "/api/v1/admin/appointments/summary",
+      "actor": "STAFF[ADMIN]",
+      "success": "200",
+      "errors": "400, 401, 403, 503",
+      "poll": "",
+      "profile": "normal"
+    },
+    {
+      "id": "AP-020",
+      "service": "appointment",
+      "method": "GET",
+      "path": "/api/v1/schedules",
       "actor": "STAFF[ADMIN]",
       "success": "200",
       "errors": "400, 401, 403, 503",
@@ -995,6 +1006,17 @@
       "actor": "STAFF[ADMIN]",
       "success": "200",
       "errors": "400, 401, 403, 503",
+      "poll": "",
+      "profile": "normal"
+    },
+    {
+      "id": "CA-008",
+      "service": "catalog",
+      "method": "GET",
+      "path": "/api/v1/catalog/me",
+      "actor": "DOCTOR",
+      "success": "200",
+      "errors": "401, 403, 503",
       "poll": "",
       "profile": "normal"
     }

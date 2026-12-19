@@ -43,3 +43,7 @@ export const chargeSyncLabels: Record<string, string> = {
   FAILED: 'Chưa đồng bộ được khoản thu',
   UNKNOWN: 'Đang kiểm tra đồng bộ',
 };
+
+export function shortAppointmentId(id: string) {
+  return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id) ? '#' + id.slice(0, 8) : id;
+}

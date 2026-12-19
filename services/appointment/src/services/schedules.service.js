@@ -505,8 +505,8 @@ async function listSchedules({
   if (Object.keys(range).length) query.startAt = range;
   const Schedule = getScheduleModel(connection);
   const [items, total] = await Promise.all([
-    Schedule.find(query)
-      .sort({ startAt: 1 })
+    Schedule.find(query, { _id: 0 })
+      .sort({ startAt: 1, id: 1 })
       .skip((parsedPage - 1) * parsedLimit)
       .limit(parsedLimit)
       .lean(),

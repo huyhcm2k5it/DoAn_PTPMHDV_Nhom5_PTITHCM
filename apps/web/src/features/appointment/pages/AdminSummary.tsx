@@ -45,20 +45,40 @@ export function AdminSummary({
   const [prices, setPrices] = useState<MedicalService[]>();
   const [errors, setErrors] = useState<Record<string, unknown>>({});
   const validDate = isReportDay(date);
+  const weekStart = validDate
+    ? addDays(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7))
+    : undefined;
+  const [revenueError, setRevenueError] = useState<unknown>();
+  // BI-010 follows the selected date. The AP-019 chart stays valid for the week
+  // until the user refreshes, changes week or changes session.
+  useEffect(() => {
+    const c = new AbortController();
+    const { signal } = c;
+    setRevenue(undefined);
+    setRevenueError(undefined);
+    if (!validDate) return;
+    createBillingApi(transport)
+      .getReportSummary({ from: date, to: addDays(date, 1) }, signal)
+      .then((data) => {
+        if (!signal.aborted) setRevenue(data);
+      })
+      .catch((error) => {
+        if (!signal.aborted) setRevenueError(error);
+      });
+    return () => c.abort();
+  }, [transport, date, validDate, revision]);
   useEffect(() => {
     const c = new AbortController();
     const { signal } = c;
     setWeek(undefined);
-    setRevenue(undefined);
     setPrices(undefined);
     setErrors({});
-    if (!validDate) return () => c.abort();
+    if (!weekStart) return;
     const fail = (key: string) => (error: unknown) => {
       if (!signal.aborted) setErrors((x) => ({ ...x, [key]: error }));
     };
-    const offset = (new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7;
     const days = Array.from({ length: 7 }, (_, i) => ({
-      day: addDays(date, i - offset),
+      day: addDays(weekStart, i),
     })).filter(({ day }) => isReportDay(day));
     setWeek(days);
     if (api.getAdminSummary) {
@@ -77,12 +97,6 @@ export function AdminSummary({
         );
       }
     } else fail('appointments')(new Error('Chưa có nguồn tổng hợp lịch khám.'));
-    createBillingApi(transport)
-      .getReportSummary({ from: date, to: addDays(date, 1) }, signal)
-      .then((data) => {
-        if (!signal.aborted) setRevenue(data);
-      })
-      .catch(fail('revenue'));
     catalog
       .services('', signal)
       .then((x) => {
@@ -105,13 +119,13 @@ export function AdminSummary({
       })
       .catch(fail('catalog'));
     return () => c.abort();
-  }, [api, catalog, transport, date, validDate, revision]);
+  }, [api, catalog, weekStart, revision]);
   const selectedDay = week?.find((x) => x.day === date);
   const selected = selectedDay?.data;
   const max = Math.max(1, ...(week ?? []).map((x) => x.data?.completed ?? 0));
   const loading =
     validDate &&
-    ((!revenue && !errors.revenue) ||
+    ((!revenue && !revenueError) ||
       (!prices && !errors.catalog) ||
       (!errors.appointments &&
         (!week || week.some((x) => !x.data && !x.error))));
@@ -165,8 +179,8 @@ export function AdminSummary({
             {selectedDay?.error != null && (
               <ErrorPanel error={selectedDay.error} onRetry={retry} />
             )}
-            {errors.revenue != null && (
-              <ErrorPanel error={errors.revenue} onRetry={retry} />
+            {revenueError != null && (
+              <ErrorPanel error={revenueError} onRetry={retry} />
             )}
             <div className="overview-cards">
               {[
@@ -244,7 +258,7 @@ export function AdminSummary({
                   <h2>Viện phí trong ngày</h2>
                   <Link to="/staff/admin/reports">Xem báo cáo theo kỳ →</Link>
                 </div>
-                {!revenue && !errors.revenue && (
+                {!revenue && !revenueError && (
                   <Loading label="Đang tải viện phí trong ngày" />
                 )}
                 <dl className="detail-grid">

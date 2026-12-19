@@ -239,3 +239,56 @@ it('pays only the exact appointment charge and waits for Appointment confirmatio
   ).toBeNull();
   await act(async () => finish({ appointmentId: 'apt', state: 'CONFIRMED' }));
 });
+
+it('reuses AP-019 within the selected week, fetches daily revenue, and refreshes explicitly', async () => {
+  const getAdminSummary = vi.fn(async (day: string, _signal?: AbortSignal) => ({
+    booked: Number(day.slice(8)),
+    cancelled: 0,
+    checkedIn: 1,
+    completed: 1,
+    asOf: '2026-12-03T00:00:00Z',
+    syncStatus: 'UNKNOWN',
+  }));
+  const services = vi.fn().mockResolvedValue([]);
+  const billing = vi.fn(async (_url: string, _init?: RequestInit) =>
+    Response.json({
+      data: { receivedVnd: 5000, refundedVnd: 0, asOf: '2026-12-03T00:00:00Z' },
+    }),
+  );
+  render(
+    <MemoryRouter initialEntries={['/staff/summary?date=2026-11-30']}>
+      <AdminSummary
+        api={{ getAdminSummary } as unknown as AppointmentApi}
+        transport={billing}
+        catalog={{ services } as unknown as CatalogApi}
+      />
+    </MemoryRouter>,
+  );
+  const select = (value: string) =>
+    fireEvent.change(screen.getByLabelText('Ngày báo cáo'), {
+      target: { value },
+    });
+  await screen.findByText('Lịch được đặt');
+  expect(getAdminSummary).toHaveBeenCalledTimes(7);
+  const firstSignal = getAdminSummary.mock.calls[0][1];
+  select('2026-12-03');
+  await waitFor(() =>
+    expect(billing).toHaveBeenLastCalledWith(
+      '/api/v1/admin/reports/summary?from=2026-12-03&to=2026-12-04',
+      expect.anything(),
+    ),
+  );
+  expect(getAdminSummary).toHaveBeenCalledTimes(7);
+  expect(firstSignal?.aborted).toBe(false);
+  expect(services).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByText('Lịch được đặt').parentElement?.textContent,
+  ).toContain('3');
+  select('2026-12-07');
+  await waitFor(() => expect(getAdminSummary).toHaveBeenCalledTimes(14));
+  expect(firstSignal?.aborted).toBe(true);
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Tải lại tổng quan' }),
+  );
+  await waitFor(() => expect(getAdminSummary).toHaveBeenCalledTimes(21));
+});
