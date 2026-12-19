@@ -89,14 +89,7 @@ export function PrescriptionQueue({
     selectedDetail?.prescriptionId === prescriptionId
       ? selectedDetail
       : undefined;
-  const patientIds = [
-    ...new Set(
-      [
-        ...(items ?? []).map((x) => x.patientId),
-        visibleDetail?.prescription?.patientId,
-      ].filter((x): x is string => Boolean(x)),
-    ),
-  ]
+  const patientIds = [...new Set((items ?? []).map((item) => item.patientId))]
     .sort()
     .join(',');
   useEffect(() => {
@@ -347,11 +340,7 @@ export function PrescriptionQueue({
               <PrescriptionDetail
                 key={prescriptionId}
                 api={api}
-                patient={
-                  visibleDetail?.prescription
-                    ? patients[visibleDetail.prescription.patientId]
-                    : undefined
-                }
+                patientApi={patientApi}
                 onChanged={onChanged}
                 prescriptionId={prescriptionId}
               />
