@@ -179,6 +179,67 @@ function queue(api: PharmacyApi, route = '/staff/pharmacy') {
     </MemoryRouter>,
   );
 }
+it('loads only visible patients once per page and cancels outstanding reads on navigation', async () => {
+  const items = Array.from({ length: 20 }, (_, i) => ({
+    ...prescription,
+    id: String(i),
+    prescriptionId: String(i),
+    patientId: i < 2 ? 'same' : String(i),
+  }));
+  const api = pharmacy({
+    queue: vi
+      .fn()
+      .mockResolvedValueOnce({ items, total: 21 })
+      .mockResolvedValueOnce({ items: [prescription], total: 21 }),
+  });
+  let reveal!: (nodes: Element[]) => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: unknown[]) => void) {
+        reveal = (nodes) =>
+          callback(nodes.map((target) => ({ target, isIntersecting: true })));
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  try {
+    const getById = vi.fn().mockImplementation((id) =>
+      id === 'same'
+        ? Promise.resolve({
+            id,
+            fullName: 'Tên trùng hồ sơ',
+            birthDate: '2000-01-01',
+          })
+        : new Promise(() => {}),
+    );
+    render(
+      <MemoryRouter>
+        <PrescriptionQueue api={api} patientApi={{ list: vi.fn(), getById }} />
+      </MemoryRouter>,
+    );
+    await screen.findByText('1–20 / 21');
+    expect(getById).not.toHaveBeenCalled();
+    const cards = Array.from(document.querySelectorAll('.prescription-option'));
+    expect(cards).toHaveLength(20);
+    reveal(cards.slice(0, 3));
+    await waitFor(() =>
+      expect(screen.getAllByText('Tên trùng hồ sơ')).toHaveLength(2),
+    );
+    expect(getById).toHaveBeenCalledTimes(2);
+    reveal(cards);
+    expect(getById).toHaveBeenCalledTimes(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Trang toa sau' }));
+    await screen.findByText('21–21 / 21');
+    expect(getById.mock.calls[1][1].aborted).toBe(true);
+    expect(disconnect).toHaveBeenCalled();
+    expect(screen.queryByText('Tên trùng hồ sơ')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 it('loads one server page at a time, keeps the selected prescription across queue pagination, and restores page from URL', async () => {
   const api = pharmacy({
     detail: vi.fn().mockResolvedValue({

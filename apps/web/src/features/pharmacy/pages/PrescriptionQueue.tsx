@@ -14,7 +14,8 @@ import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import { Loading } from '../../../shared/ui/Loading';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { PrescriptionDetail } from './PrescriptionDetail';
-import type { PatientApi, PatientProfile } from '../../patient/types';
+import { useQueuePatients } from '../hooks/useQueuePatients';
+import type { PatientApi } from '../../patient/types';
 import { formatBirthDate, sexLabel } from '../../patient/display';
 import '../pharmacy.css';
 import '../queue-workspace.css';
@@ -40,7 +41,6 @@ export function PrescriptionQueue({
   const [lookup, setLookup] = useState('');
   const [lookupError, setLookupError] = useState('');
   const [selectedDetail, setSelectedDetail] = useState<Detail>();
-  const [patients, setPatients] = useState<Record<string, PatientProfile>>({});
   const [generation, setGeneration] = useState(0);
   const [items, setItems] = useState<Prescription[]>();
   const [total, setTotal] = useState(0);
@@ -89,30 +89,7 @@ export function PrescriptionQueue({
     selectedDetail?.prescriptionId === prescriptionId
       ? selectedDetail
       : undefined;
-  const patientIds = [...new Set((items ?? []).map((item) => item.patientId))]
-    .sort()
-    .join(',');
-  useEffect(() => {
-    if (!patientApi || !patientIds) return;
-    const controller = new AbortController();
-    Promise.all(
-      patientIds.split(',').map(async (id) => {
-        try {
-          return [id, await patientApi.getById(id, controller.signal)] as const;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((rows) => {
-      if (!controller.signal.aborted)
-        setPatients(
-          Object.fromEntries(
-            rows.filter((x): x is NonNullable<typeof x> => x !== null),
-          ),
-        );
-    });
-    return () => controller.abort();
-  }, [patientApi, patientIds]);
+  const { list, patients } = useQueuePatients(items, patientApi);
   function changePage(nextPage: number) {
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -210,6 +187,7 @@ export function PrescriptionQueue({
             </button>
           </div>
           <div
+            ref={list}
             className="rx-queue-list"
             tabIndex={0}
             aria-label="Danh sách toa chờ cấp"
@@ -227,11 +205,12 @@ export function PrescriptionQueue({
             ) : (
               items.map((rx) => {
                 const id = rx.prescriptionId ?? rx.id;
-                const patient = patients[rx.patientId];
+                const patient = patients.get(rx.patientId);
                 return (
                   <Link
                     key={id}
                     aria-current={prescriptionId === id ? 'page' : undefined}
+                    data-patient-id={rx.patientId}
                     className="prescription-option"
                     to={
                       '/staff/pharmacy/prescriptions/' +
@@ -247,12 +226,16 @@ export function PrescriptionQueue({
                       {patient?.fullName ??
                         'Hồ sơ #' + rx.patientId.slice(0, 8).toUpperCase()}
                     </strong>
-                    {patient && (
-                      <span>
-                        {sexLabel(patient.sex)} ·{' '}
-                        {formatBirthDate(patient.birthDate)}
-                      </span>
-                    )}
+                    <span>
+                      {patient ? (
+                        <>
+                          {sexLabel(patient.sex)} ·{' '}
+                          {formatBirthDate(patient.birthDate)}
+                        </>
+                      ) : (
+                        'Chưa có thông tin đối chiếu'
+                      )}
+                    </span>
                     <span>
                       {rx.itemsSnapshot.length} loại thuốc · Phiên bản{' '}
                       {rx.revision}
