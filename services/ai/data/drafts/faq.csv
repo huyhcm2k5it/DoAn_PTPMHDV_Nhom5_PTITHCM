@@ -1,0 +1,17 @@
+id,source,question,draft_answer,query_1,query_2,status
+HD-F01,README.md,Ai có thể dùng trợ lý?,Bệnh nhân đã đăng nhập trên Web HQH Care có thể dùng trợ lý.,Tôi có phải đăng nhập mới chat được không?,Tài khoản nào có cửa sổ trợ lý?,needs_review
+HD-F02,README.md,Trợ lý hỗ trợ việc gì?,Bạn có thể hỏi thông tin dịch vụ và tìm lịch khám bằng tiếng Việt.,Chat ở đây làm được những gì?,Có thể nhờ trợ lý tra lịch khám không?,needs_review
+HD-F03,README.md,Trợ lý có chẩn đoán bệnh không?,Trợ lý không chẩn đoán hoặc kê đơn. Hãy liên hệ nhân viên y tế khi cần tư vấn chuyên môn.,Chat này có kê đơn cho mình được không?,Có thể hỏi trợ lý để xác định bệnh không?,needs_review
+HD-F04,README.md,Một lượt có tối đa bao nhiêu gợi ý?,Mỗi lần trợ lý đưa ra tối đa ba thẻ lịch phù hợp.,Sao tôi chỉ thấy ba khung giờ?,Chat hiển thị được mấy lịch cùng lúc?,needs_review
+HD-F05,README.md,Có thể bỏ riêng điều kiện giá không?,Bạn có thể nhắn “Bỏ giới hạn phí” để giữ các điều kiện khác.,Muốn giữ ngày nhưng bỏ trần tiền làm sao?,Tắt bộ lọc phí bằng câu gì?,needs_review
+HD-F06,README.md,Khi trợ lý dừng hoạt động thì đặt lịch thế nào?,Bạn vẫn có thể dùng bộ lọc tìm lịch thủ công trên Web.,Chat lỗi thì tìm giờ khám bằng đường nào?,Không dùng được trợ lý có đặt khám được không?,needs_review
+HD-F07,README.md,Trợ lý có tự hủy lịch đã đặt không?,"Trợ lý không tự tạo, đổi hay hủy lịch đã đặt.",Nhắn dừng tìm kiếm có mất cuộc hẹn đã xác nhận không?,Chat có quyền hủy cuộc hẹn của tôi không?,needs_review
+HD-F08,app/reco/README.md,Có thể sắp xếp lịch theo tiêu chí nào?,Bạn có thể ưu tiên giờ sớm nhất hoặc phí thấp nhất.,Muốn xem giá thấp trước làm thế nào?,Hệ thống có xếp giờ sớm lên đầu được không?,needs_review
+HD-F09,app/reco/README.md,Giá thay đổi khi chọn thẻ thì sao?,Trợ lý yêu cầu bạn chọn lại khi giá thay đổi.,Mức phí vừa đổi thì có phải chọn lại không?,Giá khác lúc xem thẻ có tự động chấp nhận không?,needs_review
+HD-F10,app/response/README.md,Thẻ gợi ý đã giữ chỗ chưa?,Thẻ chỉ là gợi ý và chưa giữ chỗ.,Thấy thẻ giờ khám có chắc chắn còn suất cho mình không?,Có thẻ rồi thì có phải giữ chỗ nữa không?,needs_review
+HD-F11,app/response/README.md,Xem lý do gợi ý bằng cách nào?,Bạn có thể hỏi về thẻ cụ thể để xem lý do xếp hạng.,Tôi có được hỏi tại sao thẻ này đứng đầu không?,Cần nêu thẻ nào để trợ lý giải thích không?,needs_review
+HD-F12,app/dialogue/README.md,Hỏi về thủ tục có làm mất điều kiện đang chọn không?,Trợ lý giữ điều kiện tìm lịch khi bạn hỏi chen về thủ tục.,Hỏi thêm giấy tờ rồi có phải nhập lại ngày không?,Chat có nhớ giờ khám khi tôi hỏi việc khác không?,needs_review
+HD-F13,app/dialogue/README.md,Thẻ cũ có dùng được sau khi đổi điều kiện không?,"Khi điều kiện thay đổi, bạn cần chọn trong danh sách mới.",Đổi ngày rồi có chọn lại thẻ ban đầu được không?,Vì sao thẻ trước khi đổi ý không còn hiệu lực?,needs_review
+HD-F14,app/nlu/README.md,Ai xác nhận chuyên khoa?,Bạn xác nhận khoa muốn khám. Trợ lý ưu tiên lựa chọn trực tiếp của bạn.,Gợi ý khoa có bắt buộc phải nhận không?,Tôi có thể tự chọn chuyên khoa khác không?,needs_review
+HD-F15,tests/README.md,Muốn chọn lịch theo số thứ tự thì làm sao?,"Nêu vị trí trong danh sách hiện tại, chẳng hạn “Chọn lịch thứ hai”.",Mình cần nhập mã lịch hay chọn theo vị trí được?,Nhắn thế nào để chọn thẻ ở giữa?,needs_review
+HD-F16,docs/README.md,Chọn thẻ hợp lệ xong sẽ đến đâu?,Web đưa bạn đến bước chọn bác sĩ và giờ khám để tiếp tục đặt lịch.,Bấm vào thẻ gợi ý thì sang bước mấy?,Sau khi chọn giờ từ chat mình tiếp tục ở trang nào?,needs_review

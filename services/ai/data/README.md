@@ -10,6 +10,25 @@ Các số lượng dưới đây là kế hoạch thu thập của nhóm. Mỗi 
 | Truy vấn đánh giá FAQ, 2 câu mỗi mục       |  32 |   32 |   32 |   96 |
 | Hội thoại có đáp án từng lượt              |  34 |   33 |   33 |  100 |
 
+## Gán nhãn ý định
+
+Chọn một tác vụ chính cho mỗi lượt. Nếu không rõ ý định, đánh dấu để hai người rà lại. Tách lời chào, câu ngoài phạm vi, câu cần ngữ cảnh nhưng không đủ thông tin và câu có hai tác vụ chưa rõ thứ tự khỏi tập phân loại 8 nhãn. Đánh giá chúng bằng các ca hỏi lại và điều phối.
+
+| Nhãn | Ranh giới | Ví dụ |
+| --- | --- | --- |
+| `ASK_SERVICE` | Hỏi có dịch vụ, khoa hoặc bác sĩ nào | Có khám nhi không? |
+| `ASK_PRICE` | Hỏi số tiền, mức thu hoặc phụ phí | Khám nhi phí bao nhiêu? |
+| `ASK_LOCATION` | Hỏi địa chỉ, tầng, phòng, đường đi | Khám nhi ở tầng mấy? |
+| `ASK_PROCEDURE` | Hỏi cách làm, thủ tục hoặc giấy tờ | Cần gì để tạo hồ sơ cho bé? |
+| `FIND_SLOT` | Muốn tra giờ trống, có thể kèm điều kiện phí | Giờ nào khám nhi dưới 300k? |
+| `UPDATE_REQUEST` | Thêm, sửa hoặc bỏ một điều kiện của lượt tìm đang có | Tăng trần lên 350k đi |
+| `SELECT_OPTION` | Chọn một thẻ trong các gợi ý còn hiệu lực | Chọn suất thứ hai |
+| `STOP_OR_RESET` | Dừng tìm hoặc xóa toàn bộ ngữ cảnh tìm | Tìm lại từ đầu |
+
+Ví dụ, “ưu tiên rẻ nhất” đổi thứ tự, còn “lấy luôn lịch rẻ nhất trong ba cái trên” chọn một thẻ. “Dừng tìm” không hủy cuộc hẹn đã đặt. Xử lý yêu cầu giải thích thẻ bằng ngữ cảnh của FSM.
+
+Mỗi tệp ý định là CSV UTF-8 với tiêu đề `id,text,intent,group_id,source`. Dùng mã mẫu duy nhất. Câu gốc và mọi biến thể gõ sai, bỏ dấu hay diễn đạt lại dùng chung `group_id` kể cả khi đến từ hai tệp. Cột `source` mô tả nguồn thật. Xem [bản nháp của Huy](drafts/) trước khi rà soát chéo.
+
 ## Cách chia từng bộ
 
 - **Huy · `intents.csv`** — 8 ý định × 120 câu. Mục tiêu 672 câu huấn luyện, 144 câu hiệu chỉnh và 144 câu kiểm tra. Tám nhãn là `ASK_SERVICE`, `ASK_PRICE`, `ASK_LOCATION`, `ASK_PROCEDURE`, `FIND_SLOT`, `UPDATE_REQUEST`, `SELECT_OPTION` và `STOP_OR_RESET`. Kiểm tra riêng câu ngoài phạm vi.

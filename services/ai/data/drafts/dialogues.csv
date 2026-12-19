@@ -1,0 +1,35 @@
+id,turns,intents,expected
+HD-C01,Tìm lịch khám mắt,FIND_SLOT,Nhận diện khoa mắt và hỏi ngày nếu thiếu
+HD-C02,Lịch khám ngày 21/05/2027 còn không?,FIND_SLOT,Giữ ngày 2027-05-21 và hỏi dịch vụ
+HD-C03,Tìm lịch mắt 21/5 sau 17 giờ,FIND_SLOT,"Giờ > 17:00, giữ B C D"
+HD-C04,Xem lịch mắt từ 17h ngày 21/5,FIND_SLOT,"Giờ >= 17:00, giữ A B C D trước khi lấy top 3"
+HD-C05,Khám ngày 21/5 dưới 300 nghìn,FIND_SLOT,"Phí < 300000, giữ A C D"
+HD-C06,Lịch ngày 21/5 tối đa 300k,FIND_SLOT,"Phí <= 300000, giữ A B C D trước top 3"
+HD-C07,Ngày 21/5 sau 5 giờ chiều dưới 300k ưu tiên sớm,FIND_SLOT,Chỉ C D theo thứ tự này
+HD-C08,Ngày 21/5 sau 17h dưới 300k lấy rẻ nhất trước,FIND_SLOT,Chỉ D C theo thứ tự này
+HD-C09,Lịch 21/5 rẻ hơn 250 nghìn,FIND_SLOT,Không có lịch phù hợp
+HD-C10,Giờ trống ngày 21/5 muộn hơn 18 giờ,FIND_SLOT,Không có lịch phù hợp
+HD-C11,Tìm suất từ 18:00 ngày 21/5,FIND_SLOT,Chỉ D
+HD-C12,Chi phí khám mắt là bao nhiêu?,ASK_PRICE,"Tra phí dịch vụ, không tự chọn lịch"
+HD-C13,Chỗ mình có khám mắt không?,ASK_SERVICE,"Tra danh mục, không tạo yêu cầu giữ lịch"
+HD-C14,Chỉ đường đến quầy đăng ký,ASK_LOCATION,Trả nguồn vị trí đã duyệt hoặc hỏi cơ sở
+HD-C15,Cần gì để đăng ký khám?,ASK_PROCEDURE,Tra FAQ đã duyệt hoặc hỏi lại
+HD-C16,"Tìm giờ khám mắt ngày 21/5 > Bỏ hết điều kiện, tìm lại từ đầu",FIND_SLOT > STOP_OR_RESET,"Đặt lại điều kiện, không hủy hẹn đã đặt"
+HD-C17,"Tìm lịch sau 17h ngày 21/5, phí dưới 300k > Bỏ trần phí",FIND_SLOT > UPDATE_REQUEST,"Chỉ xóa phí và toán tử, giữ B C D"
+HD-C18,Lịch khám ngày 21/5 dưới 300 nghìn sau 17:00 > Bỏ điều kiện giờ,FIND_SLOT > UPDATE_REQUEST,Giữ A C D và trần phí
+HD-C19,Xem lịch sau 17 giờ ngày 21/5 > Từ 17h cũng được,FIND_SLOT > UPDATE_REQUEST,"Đổi > thành >=, nhận lại A"
+HD-C20,Tìm lịch ngày 21/5 giá dưới 300k > Lấy cả đúng 300 nghìn,FIND_SLOT > UPDATE_REQUEST,"Đổi < thành <=, nhận lại B"
+HD-C21,Lịch 21/5 dưới 300 nghìn > Hạ xuống dưới 280 nghìn,FIND_SLOT > UPDATE_REQUEST,Chỉ D
+HD-C22,Tìm lịch ngày 21/5 sau 17h ưu tiên sớm > Chọn lịch thứ hai,FIND_SLOT > SELECT_OPTION,Chọn C từ B C D nếu thẻ còn hiệu lực
+HD-C23,Tìm lịch mắt ngày 21/5 từ 18 giờ > Lấy cái đầu,FIND_SLOT > SELECT_OPTION,"Kiểm tra D, không tự giữ chỗ"
+HD-C24,Cho xem lịch 21/5 sau 17 giờ > Dừng tìm,FIND_SLOT > STOP_OR_RESET,"Dừng tác vụ, không thay đổi lịch đã đặt"
+HD-C25,kham mat ngay 21/5 con gio nao,FIND_SLOT,Nhận diện lịch và ngày dù thiếu dấu
+HD-C26,phi kham mat bn vay,ASK_PRICE,Hiểu câu hỏi giá
+HD-C27,co dv kham mat ko,ASK_SERVICE,Hiểu câu hỏi dịch vụ
+HD-C28,khoa mat o tang may,ASK_LOCATION,Nhận diện yêu cầu địa điểm
+HD-C29,di kham can mang j,ASK_PROCEDURE,Nhận diện thủ tục
+HD-C30,Cho xem lịch 21/5 sau 17h rẻ trước > Chon so 2,FIND_SLOT > SELECT_OPTION,Chọn C trong D C B
+HD-C31,Tìm lịch ngày 21/5 dưới 300k > bo gioi han phi,FIND_SLOT > UPDATE_REQUEST,Bỏ cả số tiền lẫn toán tử
+HD-C32,Xem giờ khám ngày 21/5 > lam lai tu dau,FIND_SLOT > STOP_OR_RESET,Đặt lại trạng thái
+HD-C33,Tìm lịch 21/5 sau 17h dưới 300k > Bỏ cái đó đi,FIND_SLOT > UPDATE_REQUEST,"Hỏi lại, không tự xóa trường"
+HD-C34,Lịch khám thứ sáu tuần này hay tuần tới cũng được,FIND_SLOT,Hỏi rõ ngày trước khi tra

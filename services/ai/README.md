@@ -51,7 +51,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 2 · Tuần 2 · Dataset và mô hình đối chứng
 
-- [ ] 06 · Chốt hướng dẫn gán nhãn, chuẩn bị phần dữ liệu Huy theo [bảng phân bổ](data/).
+- [x] 06 · Chốt hướng dẫn gán nhãn, chuẩn bị phần dữ liệu Huy theo [bảng phân bổ](data/).
 - [ ] 07 · Gộp 960 câu ý định, chuẩn hóa, kiểm tra nhãn và loại mẫu trùng.
 - [ ] 08 · Tách theo họ câu, lưu mã chia tập để chạy lại. Mục tiêu 672 / 144 / 144.
 - [ ] 09 · Xây M0 bằng bộ luật từ khóa, ghi riêng trường hợp không khớp.
