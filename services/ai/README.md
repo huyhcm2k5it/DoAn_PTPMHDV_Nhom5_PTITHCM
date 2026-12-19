@@ -4,6 +4,8 @@
 
 **Tài liệu cuối kỳ** · [Kiến trúc và phân công](docs/) · [Chia dữ liệu](data/) · [Thực nghiệm](training/) · [Kiểm thử](tests/) · [Checklist bảo vệ](docs/NGHIEM_THU.md)
 
+**Bắt đầu** · [Lộ trình 5 PR của Huy](#lo-trinh-huy) · [Chạy FastAPI trên máy cá nhân](#chay-fastapi)
+
 ## Phân công
 
 | Thành viên         | Phần AI và kết quả bàn giao                                                                                                      | Tích hợp                                                                |
@@ -28,3 +30,74 @@ Ví dụ, “sau 17 giờ, dưới 300 nghìn” loại cả lịch lúc 17:00 v
 SVM 2 mặc định tắt. Khi được bật, mô hình chỉ gợi ý khoa từ tên dịch vụ và chờ người dùng xác nhận. Trợ lý không suy khoa từ triệu chứng, chẩn đoán, kê đơn, giữ chỗ hay tự tạo, đổi hoặc hủy lịch.
 
 Xem thêm [các mô-đun FastAPI](app/), [lược đồ PostgreSQL trên Neon](alembic/versions/) và [giao tiếp giữa Web và AI Service](../../contracts/http/ai-examples/).
+
+<a id="lo-trinh-huy"></a>
+
+## Lộ trình 5 PR của Huy
+
+24 commit dưới đây dành cho phần lập trình của Huy, sau [PR tài liệu #73](https://github.com/huyhcm2k5it/DoAn_PTPMHDV_Nhom5_PTITHCM/pull/73). Các số PR 1–5 là thứ tự trong kế hoạch cá nhân. Mỗi PR đi từ `huy_ai` vào `develop`. Xem [kế hoạch chung](docs/) để phối hợp thứ tự ghép mã với Quân và Hưng.
+
+Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và kiểm tra trên nhánh. Khi mở PR, ghi rõ lệnh đã chạy, kết quả, phần còn mô phỏng và thay đổi mà thành viên khác cần biết.
+
+### PR 1 · Tuần 1 · Khung FastAPI và hợp đồng dùng chung
+
+- [x] 01 · Khởi tạo FastAPI, cấu hình và môi trường Python riêng.
+- [ ] 02 · Đặc tả OpenAPI cho 3 API của bệnh nhân và 2 API nội bộ.
+- [ ] 03 · Chốt schema Pydantic cho 8 ý định, điều kiện, thẻ, lỗi và phản hồi.
+- [ ] 04 · Kiểm tra trạng thái phục vụ và cung cấp mẫu tích hợp cho Web.
+- [ ] 05 · Kiểm thử hợp đồng, dữ liệu mẫu, ca sai và trạng thái thiếu mô hình.
+
+**Bàn giao** — Quân thử phiên, gửi lại tin và chọn thẻ. Hưng thử giao diện, lỗi và quyền dùng phản hồi. Phân biệt API đã đặc tả với API đã chạy được.
+
+### PR 2 · Tuần 2 · Dataset và mô hình đối chứng
+
+- [ ] 06 · Chốt hướng dẫn gán nhãn, chuẩn bị phần dữ liệu Huy theo [bảng phân bổ](data/).
+- [ ] 07 · Gộp 960 câu ý định, chuẩn hóa, kiểm tra nhãn và loại mẫu trùng.
+- [ ] 08 · Tách theo họ câu, lưu mã chia tập để chạy lại. Mục tiêu 672 / 144 / 144.
+- [ ] 09 · Xây M0 bằng bộ luật từ khóa, ghi riêng trường hợp không khớp.
+- [ ] 10 · Huấn luyện M1 với TF-IDF từ và MultinomialNB.
+- [ ] 11 · Huấn luyện M2 với TF-IDF từ, ký tự và LinearSVC.
+
+**Bàn giao** — Chứng minh các họ câu không giao nhau, chỉ học TF-IDF trên tập huấn luyện và lưu kết quả hiệu chỉnh. Giữ kín tập kiểm tra.
+
+### PR 3 · Tuần 3 · M3, đánh giá và suy luận
+
+- [ ] 12 · Dùng encoder 384 chiều của Hưng cho M3, chỉ huấn luyện LinearSVC.
+- [ ] 13 · Tính Accuracy, Precision, Recall, Macro-F1 và ma trận nhầm lẫn.
+- [ ] 14 · So sánh M0–M3, vẽ biểu đồ, đo thời gian và RAM trên cùng CPU.
+- [ ] 15 · Hiệu chỉnh tham số và ngưỡng hỏi lại, khóa cấu hình trước khi mở tập kiểm tra.
+- [ ] 16 · Tích hợp `predict_intent` và cờ hỏi lại để Quân dùng trong FSM.
+
+**Bàn giao** — Giải thích lựa chọn bằng [kết quả đo](training/), phân tích lỗi gõ và câu mới. Điểm quyết định của LinearSVC không phải xác suất.
+
+### PR 4 · Tuần 3–4 · Hội thoại và nghiệp vụ
+
+- [ ] 17 · Trích khoa, ngày, giờ, mức phí và ưu tiên từ câu tiếng Việt.
+- [ ] 18 · Cập nhật DST, giữ điều kiện khi hỏi chen và xóa đúng trường khi đổi ý.
+- [ ] 19 · Kết nối Catalog CA-001–003, xử lý phân trang, thiếu giá và lỗi nguồn.
+- [ ] 20 · Lọc lịch theo điều kiện bắt buộc trước khi chuyển Quân xếp hạng.
+
+**Bàn giao** — Chạy [ca đổi điều kiện](tests/), lưu trạng thái từng lượt. Tách lỗi nhận diện, trích điều kiện, DST và lọc lịch khi phân tích.
+
+### PR 5 · Tuần 4–5 · Triển khai và nghiệm thu
+
+- [ ] 21 · Tạo migration 003 cho 5 bảng dataset và mô hình. Có thể chuẩn bị từ tuần 2 sau 001 của Quân và 002 của Hưng.
+- [ ] 22 · Quản lý phiên bản, khôi phục mô hình và triển khai API quản trị có kiểm tra quyền.
+- [ ] 23 · Đóng gói Docker, ghép Compose, Neon và kiểm tra đường đặt lịch thủ công khi AI lỗi.
+- [ ] 24 · Cùng nhóm chạy 100 hội thoại, so sánh V1/V2, lưu kết quả và hoàn thiện báo cáo.
+
+**Bàn giao** — Đối chiếu [checklist bảo vệ](docs/NGHIEM_THU.md), tách kết quả kiểm thử hồi quy khỏi bằng chứng cải thiện trên bộ độc lập. Công bố cả ca chưa đạt.
+
+<a id="chay-fastapi"></a>
+
+## Chạy FastAPI trên máy cá nhân
+
+Chạy từ `services/ai/` với Python 3.13. Ví dụ trên PowerShell dùng trực tiếp Python của môi trường ảo.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
+```
+
+Trên Linux hoặc macOS dùng `.venv/bin/python`. Mở [Swagger UI](http://127.0.0.1:8010/docs) để xem các tuyến đã đăng ký. Giai đoạn này chưa cần tải MiniLM hay kết nối Neon.
