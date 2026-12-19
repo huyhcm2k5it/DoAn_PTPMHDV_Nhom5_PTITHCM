@@ -29,6 +29,18 @@ Ví dụ, “ưu tiên rẻ nhất” đổi thứ tự, còn “lấy luôn l�
 
 Mỗi tệp ý định là CSV UTF-8 với tiêu đề `id,text,intent,group_id,source`. Dùng mã mẫu duy nhất. Câu gốc và mọi biến thể gõ sai, bỏ dấu hay diễn đạt lại dùng chung `group_id` kể cả khi đến từ hai tệp. Cột `source` mô tả nguồn thật. Xem [bản nháp của Huy](drafts/) trước khi rà soát chéo.
 
+## Gộp dữ liệu
+
+Chạy từ `services/ai/` bằng Python trong môi trường ảo. Chế độ thử dùng [320 câu nháp](drafts/huy.csv) và [640 câu mô phỏng](demo/supplement.csv) do AI soạn. Cả hai đều chưa được duyệt. Không quy 640 câu này cho Quân hoặc Hưng và không dùng kết quả thử để báo cáo chất lượng cuối kỳ.
+
+```powershell
+python -m training.prepare --demo
+```
+
+Khi nhóm có đủ các tệp đã rà soát, dùng `python -m training.prepare --inputs huy.csv quan.csv hung.csv` với đường dẫn thực. Giữ đúng nguồn, không đổi nhãn nguồn mẫu để vượt kiểm tra. Nếu thiếu dữ liệu, chương trình dừng thay vì tự thêm mẫu. Đầu ra cục bộ là `artifacts/demo/intents.csv` hoặc `artifacts/team/intents.csv`.
+
+Chuẩn hóa Unicode NFC, chữ thường và khoảng trắng. Nếu trùng mã, trùng câu, sai nhãn hoặc hai biến thể chỉ khác dấu bị xếp vào hai họ khác nhau, chương trình báo lỗi để nhóm rà soát và sửa tại nguồn. Việc phát hiện các câu đồng nghĩa hoặc chỉ khác một vài từ vẫn cần người kiểm tra.
+
 ## Cách chia từng bộ
 
 - **Huy · `intents.csv`** — 8 ý định × 120 câu. Mục tiêu 672 câu huấn luyện, 144 câu hiệu chỉnh và 144 câu kiểm tra. Tám nhãn là `ASK_SERVICE`, `ASK_PRICE`, `ASK_LOCATION`, `ASK_PROCEDURE`, `FIND_SLOT`, `UPDATE_REQUEST`, `SELECT_OPTION` và `STOP_OR_RESET`. Kiểm tra riêng câu ngoài phạm vi.

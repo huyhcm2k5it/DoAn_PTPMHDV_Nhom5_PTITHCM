@@ -1,0 +1,641 @@
+id,text,intent,group_id,source
+SIM-ASK_PRICE-01-1,Khám có trả phí không,ASK_PRICE,SIM-ASK_PRICE-01,ai_synthetic
+SIM-ASK_PRICE-01-2,Chi phí khám có được miễn không,ASK_PRICE,SIM-ASK_PRICE-01,ai_synthetic
+SIM-ASK_PRICE-01-3,Có mất tiền khám ko,ASK_PRICE,SIM-ASK_PRICE-01,ai_synthetic
+SIM-ASK_PRICE-01-4,kham co tinh tien k,ASK_PRICE,SIM-ASK_PRICE-01,ai_synthetic
+SIM-ASK_PRICE-02-1,Cho xin báo giá gói khám cơ bản,ASK_PRICE,SIM-ASK_PRICE-02,ai_synthetic
+SIM-ASK_PRICE-02-2,Gói cơ bản là bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-02,ai_synthetic
+SIM-ASK_PRICE-02-3,Khám gói thường bao tiền vậy,ASK_PRICE,SIM-ASK_PRICE-02,ai_synthetic
+SIM-ASK_PRICE-02-4,goi co ban gia sao,ASK_PRICE,SIM-ASK_PRICE-02,ai_synthetic
+SIM-ASK_PRICE-03-1,Đợt này có giảm phí khám không,ASK_PRICE,SIM-ASK_PRICE-03,ai_synthetic
+SIM-ASK_PRICE-03-2,Bên mình có ưu đãi giá không,ASK_PRICE,SIM-ASK_PRICE-03,ai_synthetic
+SIM-ASK_PRICE-03-3,Có giảm tiền dịch vụ k,ASK_PRICE,SIM-ASK_PRICE-03,ai_synthetic
+SIM-ASK_PRICE-03-4,Giờ có khuyến mãi phí khám không ạ,ASK_PRICE,SIM-ASK_PRICE-03,ai_synthetic
+SIM-ASK_PRICE-04-1,Mỗi lần tái khám nhi tính sao,ASK_PRICE,SIM-ASK_PRICE-04,ai_synthetic
+SIM-ASK_PRICE-04-2,Xin giá khám lại cho bé,ASK_PRICE,SIM-ASK_PRICE-04,ai_synthetic
+SIM-ASK_PRICE-04-3,Trẻ em tái khám bao tiền,ASK_PRICE,SIM-ASK_PRICE-04,ai_synthetic
+SIM-ASK_PRICE-04-4,phi kham lai cho con la bn,ASK_PRICE,SIM-ASK_PRICE-04,ai_synthetic
+SIM-ASK_PRICE-05-1,Tiền khám trả trước bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-05,ai_synthetic
+SIM-ASK_PRICE-05-2,Phải cọc mấy đồng,ASK_PRICE,SIM-ASK_PRICE-05,ai_synthetic
+SIM-ASK_PRICE-05-3,Số tiền tạm ứng là bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-05,ai_synthetic
+SIM-ASK_PRICE-05-4,Giữ chỗ cần trả trước bn tiền,ASK_PRICE,SIM-ASK_PRICE-05,ai_synthetic
+SIM-ASK_PRICE-06-1,Chi phí xét nghiệm máu khoảng bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-06,ai_synthetic
+SIM-ASK_PRICE-06-2,Xét nghiệm máu tốn mấy tiền,ASK_PRICE,SIM-ASK_PRICE-06,ai_synthetic
+SIM-ASK_PRICE-06-3,Gia xet nghiem mau bn,ASK_PRICE,SIM-ASK_PRICE-06,ai_synthetic
+SIM-ASK_PRICE-06-4,Xem giúp tiền xét nghiệm máu,ASK_PRICE,SIM-ASK_PRICE-06,ai_synthetic
+SIM-ASK_PRICE-07-1,Hẹn bác sĩ theo tên có phụ thu không,ASK_PRICE,SIM-ASK_PRICE-07,ai_synthetic
+SIM-ASK_PRICE-07-2,Chọn đích danh bác sĩ thêm phí gì,ASK_PRICE,SIM-ASK_PRICE-07,ai_synthetic
+SIM-ASK_PRICE-07-3,Bác sĩ yêu cầu có mắc hơn ko,ASK_PRICE,SIM-ASK_PRICE-07,ai_synthetic
+SIM-ASK_PRICE-07-4,chon bs co ton them tien khong,ASK_PRICE,SIM-ASK_PRICE-07,ai_synthetic
+SIM-ASK_PRICE-08-1,Hỏi phí khu khám nhanh,ASK_PRICE,SIM-ASK_PRICE-08,ai_synthetic
+SIM-ASK_PRICE-08-2,Mức giá khám nhanh hiện nay,ASK_PRICE,SIM-ASK_PRICE-08,ai_synthetic
+SIM-ASK_PRICE-08-3,Dịch vụ khám nhanh giá nhiêu ạ,ASK_PRICE,SIM-ASK_PRICE-08,ai_synthetic
+SIM-ASK_PRICE-08-4,Khám nhanh mất tầm mấy tiền,ASK_PRICE,SIM-ASK_PRICE-08,ai_synthetic
+SIM-ASK_PRICE-09-1,Cùng ngày các khung giờ có chung giá không,ASK_PRICE,SIM-ASK_PRICE-09,ai_synthetic
+SIM-ASK_PRICE-09-2,Giờ tối có giá khác giờ sáng ko,ASK_PRICE,SIM-ASK_PRICE-09,ai_synthetic
+SIM-ASK_PRICE-09-3,Giá có khác theo buổi không,ASK_PRICE,SIM-ASK_PRICE-09,ai_synthetic
+SIM-ASK_PRICE-09-4,Từng giờ khám có mức phí riêng hả,ASK_PRICE,SIM-ASK_PRICE-09,ai_synthetic
+SIM-ASK_PRICE-10-1,Khám cho hai người tổng bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-10,ai_synthetic
+SIM-ASK_PRICE-10-2,Hai suất hết mấy tiền,ASK_PRICE,SIM-ASK_PRICE-10,ai_synthetic
+SIM-ASK_PRICE-10-3,2 người đi cùng thì phí bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-10,ai_synthetic
+SIM-ASK_PRICE-10-4,Xin tổng chi phí khám cho cặp vợ chồng,ASK_PRICE,SIM-ASK_PRICE-10,ai_synthetic
+SIM-ASK_PRICE-11-1,Khám nội tiêu hóa tầm bao nhiêu tiền,ASK_PRICE,SIM-ASK_PRICE-11,ai_synthetic
+SIM-ASK_PRICE-11-2,Giá bên tiêu hóa là mấy,ASK_PRICE,SIM-ASK_PRICE-11,ai_synthetic
+SIM-ASK_PRICE-11-3,Xin mức thu khám tiêu hoá,ASK_PRICE,SIM-ASK_PRICE-11,ai_synthetic
+SIM-ASK_PRICE-11-4,bao gia khoa tieu hoa,ASK_PRICE,SIM-ASK_PRICE-11,ai_synthetic
+SIM-ASK_PRICE-12-1,Tôi muốn biết phí thấp nhất là bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-12,ai_synthetic
+SIM-ASK_PRICE-12-2,Mức giá tối thiểu hiện giờ,ASK_PRICE,SIM-ASK_PRICE-12,ai_synthetic
+SIM-ASK_PRICE-12-3,Rẻ nhất hết bao tiền,ASK_PRICE,SIM-ASK_PRICE-12,ai_synthetic
+SIM-ASK_PRICE-12-4,Khám tối thiểu bn nghìn,ASK_PRICE,SIM-ASK_PRICE-12,ai_synthetic
+SIM-ASK_PRICE-13-1,Cần bao nhiêu tiền cho khám hô hấp,ASK_PRICE,SIM-ASK_PRICE-13,ai_synthetic
+SIM-ASK_PRICE-13-2,Khám hô hấp mức nào vậy,ASK_PRICE,SIM-ASK_PRICE-13,ai_synthetic
+SIM-ASK_PRICE-13-3,Cho hỏi giá khám phổi,ASK_PRICE,SIM-ASK_PRICE-13,ai_synthetic
+SIM-ASK_PRICE-13-4,kham ho hap gia bn,ASK_PRICE,SIM-ASK_PRICE-13,ai_synthetic
+SIM-ASK_PRICE-14-1,Lấy kết quả có đóng thêm tiền không,ASK_PRICE,SIM-ASK_PRICE-14,ai_synthetic
+SIM-ASK_PRICE-14-2,Thu phí trả kết quả không,ASK_PRICE,SIM-ASK_PRICE-14,ai_synthetic
+SIM-ASK_PRICE-14-3,In kết quả giá bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-14,ai_synthetic
+SIM-ASK_PRICE-14-4,Nhận kết quả có tốn tiền ko,ASK_PRICE,SIM-ASK_PRICE-14,ai_synthetic
+SIM-ASK_PRICE-15-1,Chưa có bảo hiểm thì tiền khám thế nào,ASK_PRICE,SIM-ASK_PRICE-15,ai_synthetic
+SIM-ASK_PRICE-15-2,Tự trả hết thì bao nhiêu tiền,ASK_PRICE,SIM-ASK_PRICE-15,ai_synthetic
+SIM-ASK_PRICE-15-3,Bỏ bảo hiểm thì chi phí là bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-15,ai_synthetic
+SIM-ASK_PRICE-15-4,Khám tự túc giá sao ạ,ASK_PRICE,SIM-ASK_PRICE-15,ai_synthetic
+SIM-ASK_PRICE-16-1,Xem giá của phương án số ba,ASK_PRICE,SIM-ASK_PRICE-16,ai_synthetic
+SIM-ASK_PRICE-16-2,Lịch 3 phí nhiêu,ASK_PRICE,SIM-ASK_PRICE-16,ai_synthetic
+SIM-ASK_PRICE-16-3,Thẻ cuối tính bao tiền,ASK_PRICE,SIM-ASK_PRICE-16,ai_synthetic
+SIM-ASK_PRICE-16-4,Báo mình mức phí mục thứ ba,ASK_PRICE,SIM-ASK_PRICE-16,ai_synthetic
+SIM-ASK_PRICE-17-1,Có phát sinh khoản nào ngoài phí khám,ASK_PRICE,SIM-ASK_PRICE-17,ai_synthetic
+SIM-ASK_PRICE-17-2,Ngoài tiền khám còn thu gì,ASK_PRICE,SIM-ASK_PRICE-17,ai_synthetic
+SIM-ASK_PRICE-17-3,Có chi phí nào khác k,ASK_PRICE,SIM-ASK_PRICE-17,ai_synthetic
+SIM-ASK_PRICE-17-4,Còn phải trả thêm bao nhiêu,ASK_PRICE,SIM-ASK_PRICE-17,ai_synthetic
+SIM-ASK_PRICE-18-1,Cho tôi so sánh mức phí hai dịch vụ,ASK_PRICE,SIM-ASK_PRICE-18,ai_synthetic
+SIM-ASK_PRICE-18-2,Giá hai gói lệch nhau nhiều không,ASK_PRICE,SIM-ASK_PRICE-18,ai_synthetic
+SIM-ASK_PRICE-18-3,Dịch vụ nào phí cao hơn,ASK_PRICE,SIM-ASK_PRICE-18,ai_synthetic
+SIM-ASK_PRICE-18-4,Hai dịch vụ này chênh bao tiền,ASK_PRICE,SIM-ASK_PRICE-18,ai_synthetic
+SIM-ASK_PRICE-19-1,Chỗ mình có bảng phí năm nay chứ,ASK_PRICE,SIM-ASK_PRICE-19,ai_synthetic
+SIM-ASK_PRICE-19-2,Xin giá mới nhất ở đây,ASK_PRICE,SIM-ASK_PRICE-19,ai_synthetic
+SIM-ASK_PRICE-19-3,Cho hỏi giá hiện hành,ASK_PRICE,SIM-ASK_PRICE-19,ai_synthetic
+SIM-ASK_PRICE-19-4,gia moi cap nhat la bao nhieu,ASK_PRICE,SIM-ASK_PRICE-19,ai_synthetic
+SIM-ASK_PRICE-20-1,Phí khám xương khớp có dưới 500k không,ASK_PRICE,SIM-ASK_PRICE-20,ai_synthetic
+SIM-ASK_PRICE-20-2,500 nghìn đủ khám khớp ko,ASK_PRICE,SIM-ASK_PRICE-20,ai_synthetic
+SIM-ASK_PRICE-20-3,Nửa triệu có đủ tiền khám xương,ASK_PRICE,SIM-ASK_PRICE-20,ai_synthetic
+SIM-ASK_PRICE-20-4,Báo mức phí khám cơ xương khớp,ASK_PRICE,SIM-ASK_PRICE-20,ai_synthetic
+SIM-ASK_SERVICE-01-1,Có khám nội tiết chứ,ASK_SERVICE,SIM-ASK_SERVICE-01,ai_synthetic
+SIM-ASK_SERVICE-01-2,Dịch vụ nội tiết có ở đây ko,ASK_SERVICE,SIM-ASK_SERVICE-01,ai_synthetic
+SIM-ASK_SERVICE-01-3,Cho hỏi bệnh viện có khoa nội tiết không,ASK_SERVICE,SIM-ASK_SERVICE-01,ai_synthetic
+SIM-ASK_SERVICE-01-4,co kham noi tiet khong,ASK_SERVICE,SIM-ASK_SERVICE-01,ai_synthetic
+SIM-ASK_SERVICE-02-1,Cho mình xem các gói khám cho gia đình,ASK_SERVICE,SIM-ASK_SERVICE-02,ai_synthetic
+SIM-ASK_SERVICE-02-2,Có gói nào cho cả nhà,ASK_SERVICE,SIM-ASK_SERVICE-02,ai_synthetic
+SIM-ASK_SERVICE-02-3,Bên bạn hỗ trợ khám gia đình không,ASK_SERVICE,SIM-ASK_SERVICE-02,ai_synthetic
+SIM-ASK_SERVICE-02-4,Gói gia đình gồm những dịch vụ gì,ASK_SERVICE,SIM-ASK_SERVICE-02,ai_synthetic
+SIM-ASK_SERVICE-03-1,Khoa ngoại tổng quát khám những gì,ASK_SERVICE,SIM-ASK_SERVICE-03,ai_synthetic
+SIM-ASK_SERVICE-03-2,Cho hỏi danh mục khám ngoại,ASK_SERVICE,SIM-ASK_SERVICE-03,ai_synthetic
+SIM-ASK_SERVICE-03-3,Có mấy dịch vụ khoa ngoại,ASK_SERVICE,SIM-ASK_SERVICE-03,ai_synthetic
+SIM-ASK_SERVICE-03-4,Ngoại tổng quát có những loại khám nào,ASK_SERVICE,SIM-ASK_SERVICE-03,ai_synthetic
+SIM-ASK_SERVICE-04-1,Có khám sức khỏe đi làm không,ASK_SERVICE,SIM-ASK_SERVICE-04,ai_synthetic
+SIM-ASK_SERVICE-04-2,Khám xin việc bên đây có ko,ASK_SERVICE,SIM-ASK_SERVICE-04,ai_synthetic
+SIM-ASK_SERVICE-04-3,Tôi tìm dịch vụ khám sức khoẻ tuyển dụng,ASK_SERVICE,SIM-ASK_SERVICE-04,ai_synthetic
+SIM-ASK_SERVICE-04-4,kham suc khoe xin viec duoc k,ASK_SERVICE,SIM-ASK_SERVICE-04,ai_synthetic
+SIM-ASK_SERVICE-05-1,Khám sức khỏe học sinh có không bạn,ASK_SERVICE,SIM-ASK_SERVICE-05,ai_synthetic
+SIM-ASK_SERVICE-05-2,Bên đây có nhận khám cho sinh viên không,ASK_SERVICE,SIM-ASK_SERVICE-05,ai_synthetic
+SIM-ASK_SERVICE-05-3,Có gói khám nhập học chứ,ASK_SERVICE,SIM-ASK_SERVICE-05,ai_synthetic
+SIM-ASK_SERVICE-05-4,Cho hỏi dịch vụ kiểm tra sức khỏe học đường,ASK_SERVICE,SIM-ASK_SERVICE-05,ai_synthetic
+SIM-ASK_SERVICE-06-1,Chi nhánh nào có dịch vụ đo điện tim,ASK_SERVICE,SIM-ASK_SERVICE-06,ai_synthetic
+SIM-ASK_SERVICE-06-2,Có đo ECG ở đây ko,ASK_SERVICE,SIM-ASK_SERVICE-06,ai_synthetic
+SIM-ASK_SERVICE-06-3,Bên mình làm điện tim chứ,ASK_SERVICE,SIM-ASK_SERVICE-06,ai_synthetic
+SIM-ASK_SERVICE-06-4,Đo điện tâm đồ có trong danh mục không,ASK_SERVICE,SIM-ASK_SERVICE-06,ai_synthetic
+SIM-ASK_SERVICE-07-1,Bệnh viện có nhận siêu âm tim ko,ASK_SERVICE,SIM-ASK_SERVICE-07,ai_synthetic
+SIM-ASK_SERVICE-07-2,Cho hỏi có dịch vụ siêu âm tim không,ASK_SERVICE,SIM-ASK_SERVICE-07,ai_synthetic
+SIM-ASK_SERVICE-07-3,Có thể siêu âm tim bên này không,ASK_SERVICE,SIM-ASK_SERVICE-07,ai_synthetic
+SIM-ASK_SERVICE-07-4,sieu am tim co ko a,ASK_SERVICE,SIM-ASK_SERVICE-07,ai_synthetic
+SIM-ASK_SERVICE-08-1,Khám theo bảo hiểm có được hỗ trợ không,ASK_SERVICE,SIM-ASK_SERVICE-08,ai_synthetic
+SIM-ASK_SERVICE-08-2,Có dịch vụ nào nhận bảo hiểm,ASK_SERVICE,SIM-ASK_SERVICE-08,ai_synthetic
+SIM-ASK_SERVICE-08-3,Bên bạn có khám BHYT ko,ASK_SERVICE,SIM-ASK_SERVICE-08,ai_synthetic
+SIM-ASK_SERVICE-08-4,Khám bảo hiểm có ở đây không,ASK_SERVICE,SIM-ASK_SERVICE-08,ai_synthetic
+SIM-ASK_SERVICE-09-1,Có khám ngoài giờ hành chính không,ASK_SERVICE,SIM-ASK_SERVICE-09,ai_synthetic
+SIM-ASK_SERVICE-09-2,Chỗ mình có dịch vụ khám tối chứ,ASK_SERVICE,SIM-ASK_SERVICE-09,ai_synthetic
+SIM-ASK_SERVICE-09-3,Bên này nhận khám sau giờ làm không,ASK_SERVICE,SIM-ASK_SERVICE-09,ai_synthetic
+SIM-ASK_SERVICE-09-4,Co dich vu kham ngoai gio ko,ASK_SERVICE,SIM-ASK_SERVICE-09,ai_synthetic
+SIM-ASK_SERVICE-10-1,Tôi cần tìm hiểu về khám hẹn giờ,ASK_SERVICE,SIM-ASK_SERVICE-10,ai_synthetic
+SIM-ASK_SERVICE-10-2,Có hình thức khám theo lịch hẹn không,ASK_SERVICE,SIM-ASK_SERVICE-10,ai_synthetic
+SIM-ASK_SERVICE-10-3,Bên mình có khám đặt trước không,ASK_SERVICE,SIM-ASK_SERVICE-10,ai_synthetic
+SIM-ASK_SERVICE-10-4,Khám hẹn trước là dịch vụ gì,ASK_SERVICE,SIM-ASK_SERVICE-10,ai_synthetic
+SIM-ASK_SERVICE-11-1,Có phòng khám răng không nhỉ,ASK_SERVICE,SIM-ASK_SERVICE-11,ai_synthetic
+SIM-ASK_SERVICE-11-2,Răng hàm mặt có ở đây ko,ASK_SERVICE,SIM-ASK_SERVICE-11,ai_synthetic
+SIM-ASK_SERVICE-11-3,Bên này có nha khoa không,ASK_SERVICE,SIM-ASK_SERVICE-11,ai_synthetic
+SIM-ASK_SERVICE-11-4,cho hoi co kham rang ko,ASK_SERVICE,SIM-ASK_SERVICE-11,ai_synthetic
+SIM-ASK_SERVICE-12-1,Tôi muốn xem các chuyên khoa của bác sĩ Bình,ASK_SERVICE,SIM-ASK_SERVICE-12,ai_synthetic
+SIM-ASK_SERVICE-12-2,Bác Bình chuyên về mảng gì,ASK_SERVICE,SIM-ASK_SERVICE-12,ai_synthetic
+SIM-ASK_SERVICE-12-3,Dịch vụ bác Bình nhận khám là gì,ASK_SERVICE,SIM-ASK_SERVICE-12,ai_synthetic
+SIM-ASK_SERVICE-12-4,Cho xem thông tin chuyên môn bác sĩ Bình,ASK_SERVICE,SIM-ASK_SERVICE-12,ai_synthetic
+SIM-ASK_SERVICE-13-1,Đây có khám cho trẻ sơ sinh không,ASK_SERVICE,SIM-ASK_SERVICE-13,ai_synthetic
+SIM-ASK_SERVICE-13-2,Trẻ mới sinh khám được ở đây ko,ASK_SERVICE,SIM-ASK_SERVICE-13,ai_synthetic
+SIM-ASK_SERVICE-13-3,Có khám em bé mới đẻ chứ,ASK_SERVICE,SIM-ASK_SERVICE-13,ai_synthetic
+SIM-ASK_SERVICE-13-4,co kham so sinh khong,ASK_SERVICE,SIM-ASK_SERVICE-13,ai_synthetic
+SIM-ASK_SERVICE-14-1,Danh mục bên tiêu hóa có gì,ASK_SERVICE,SIM-ASK_SERVICE-14,ai_synthetic
+SIM-ASK_SERVICE-14-2,Có khám chuyên sâu tiêu hóa không,ASK_SERVICE,SIM-ASK_SERVICE-14,ai_synthetic
+SIM-ASK_SERVICE-14-3,Khoa tiêu hóa đang có những gói nào,ASK_SERVICE,SIM-ASK_SERVICE-14,ai_synthetic
+SIM-ASK_SERVICE-14-4,Dịch vụ khám tiêu hóa bên bạn ra sao,ASK_SERVICE,SIM-ASK_SERVICE-14,ai_synthetic
+SIM-ASK_SERVICE-15-1,Các loại xét nghiệm có sẵn gồm gì,ASK_SERVICE,SIM-ASK_SERVICE-15,ai_synthetic
+SIM-ASK_SERVICE-15-2,Cho xem danh mục xét nghiệm,ASK_SERVICE,SIM-ASK_SERVICE-15,ai_synthetic
+SIM-ASK_SERVICE-15-3,Mình có thể làm các xét nghiệm nào,ASK_SERVICE,SIM-ASK_SERVICE-15,ai_synthetic
+SIM-ASK_SERVICE-15-4,Co nhung loai xet nghiem gi,ASK_SERVICE,SIM-ASK_SERVICE-15,ai_synthetic
+SIM-ASK_SERVICE-16-1,Chỗ này có khám phục hồi chức năng không,ASK_SERVICE,SIM-ASK_SERVICE-16,ai_synthetic
+SIM-ASK_SERVICE-16-2,Hỏi dịch vụ phục hồi chức năng,ASK_SERVICE,SIM-ASK_SERVICE-16,ai_synthetic
+SIM-ASK_SERVICE-16-3,Có khoa vật lý trị liệu ko,ASK_SERVICE,SIM-ASK_SERVICE-16,ai_synthetic
+SIM-ASK_SERVICE-16-4,Có điều trị phục hồi ở đây không,ASK_SERVICE,SIM-ASK_SERVICE-16,ai_synthetic
+SIM-ASK_SERVICE-17-1,Đo thính lực bên mình có làm không,ASK_SERVICE,SIM-ASK_SERVICE-17,ai_synthetic
+SIM-ASK_SERVICE-17-2,Cho hỏi dịch vụ kiểm tra sức nghe,ASK_SERVICE,SIM-ASK_SERVICE-17,ai_synthetic
+SIM-ASK_SERVICE-17-3,Có nhận đo sức nghe ko,ASK_SERVICE,SIM-ASK_SERVICE-17,ai_synthetic
+SIM-ASK_SERVICE-17-4,do thinh luc duoc khong,ASK_SERVICE,SIM-ASK_SERVICE-17,ai_synthetic
+SIM-ASK_SERVICE-18-1,Có kiểm tra khúc xạ cho trẻ em không,ASK_SERVICE,SIM-ASK_SERVICE-18,ai_synthetic
+SIM-ASK_SERVICE-18-2,Dịch vụ đo khúc xạ có chưa,ASK_SERVICE,SIM-ASK_SERVICE-18,ai_synthetic
+SIM-ASK_SERVICE-18-3,Bé đo mắt ở đây được ko,ASK_SERVICE,SIM-ASK_SERVICE-18,ai_synthetic
+SIM-ASK_SERVICE-18-4,Bên mắt có đo khúc xạ chứ,ASK_SERVICE,SIM-ASK_SERVICE-18,ai_synthetic
+SIM-ASK_SERVICE-19-1,Cho hỏi có nhận khám lần đầu không,ASK_SERVICE,SIM-ASK_SERVICE-19,ai_synthetic
+SIM-ASK_SERVICE-19-2,Bệnh nhân mới khám ở đây được không,ASK_SERVICE,SIM-ASK_SERVICE-19,ai_synthetic
+SIM-ASK_SERVICE-19-3,Chỗ bạn có nhận người khám mới ko,ASK_SERVICE,SIM-ASK_SERVICE-19,ai_synthetic
+SIM-ASK_SERVICE-19-4,Lần đầu tới thì có dịch vụ nào,ASK_SERVICE,SIM-ASK_SERVICE-19,ai_synthetic
+SIM-ASK_SERVICE-20-1,Có khám riêng cho nữ không,ASK_SERVICE,SIM-ASK_SERVICE-20,ai_synthetic
+SIM-ASK_SERVICE-20-2,Gói dành cho phụ nữ gồm những gì,ASK_SERVICE,SIM-ASK_SERVICE-20,ai_synthetic
+SIM-ASK_SERVICE-20-3,Ở đây có khoa phụ sản ko,ASK_SERVICE,SIM-ASK_SERVICE-20,ai_synthetic
+SIM-ASK_SERVICE-20-4,co dich vu kham phu khoa khong,ASK_SERVICE,SIM-ASK_SERVICE-20,ai_synthetic
+SIM-ASK_LOCATION-01-1,Cổng chính nằm trên đường nào,ASK_LOCATION,SIM-ASK_LOCATION-01,ai_synthetic
+SIM-ASK_LOCATION-01-2,Đường nào tới cổng bệnh viện,ASK_LOCATION,SIM-ASK_LOCATION-01,ai_synthetic
+SIM-ASK_LOCATION-01-3,Hướng đi ra cổng lớn,ASK_LOCATION,SIM-ASK_LOCATION-01,ai_synthetic
+SIM-ASK_LOCATION-01-4,cho xin vi tri cong chinh,ASK_LOCATION,SIM-ASK_LOCATION-01,ai_synthetic
+SIM-ASK_LOCATION-02-1,Tầng nào là phòng khám nội,ASK_LOCATION,SIM-ASK_LOCATION-02,ai_synthetic
+SIM-ASK_LOCATION-02-2,Tìm khoa nội ở lầu mấy,ASK_LOCATION,SIM-ASK_LOCATION-02,ai_synthetic
+SIM-ASK_LOCATION-02-3,Cho mình vị trí khu nội tổng quát,ASK_LOCATION,SIM-ASK_LOCATION-02,ai_synthetic
+SIM-ASK_LOCATION-02-4,noi tong quat nam khu nao,ASK_LOCATION,SIM-ASK_LOCATION-02,ai_synthetic
+SIM-ASK_LOCATION-03-1,Khu vực lấy thuốc bảo hiểm ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-03,ai_synthetic
+SIM-ASK_LOCATION-03-2,Thuốc BHYT nhận ở quầy nào,ASK_LOCATION,SIM-ASK_LOCATION-03,ai_synthetic
+SIM-ASK_LOCATION-03-3,Lối tới quầy cấp thuốc bảo hiểm,ASK_LOCATION,SIM-ASK_LOCATION-03,ai_synthetic
+SIM-ASK_LOCATION-03-4,Chỗ phát thuốc theo thẻ ở đâu vậy,ASK_LOCATION,SIM-ASK_LOCATION-03,ai_synthetic
+SIM-ASK_LOCATION-04-1,Tôi cần vị trí khoa ngoại,ASK_LOCATION,SIM-ASK_LOCATION-04,ai_synthetic
+SIM-ASK_LOCATION-04-2,Khu ngoại nằm tòa nào,ASK_LOCATION,SIM-ASK_LOCATION-04,ai_synthetic
+SIM-ASK_LOCATION-04-3,Chỉ mình tới phòng ngoại tổng quát,ASK_LOCATION,SIM-ASK_LOCATION-04,ai_synthetic
+SIM-ASK_LOCATION-04-4,phong kham ngoai o khu nao,ASK_LOCATION,SIM-ASK_LOCATION-04,ai_synthetic
+SIM-ASK_LOCATION-05-1,Nhà xe ô tô ở hướng nào,ASK_LOCATION,SIM-ASK_LOCATION-05,ai_synthetic
+SIM-ASK_LOCATION-05-2,Đậu xe hơi ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-05,ai_synthetic
+SIM-ASK_LOCATION-05-3,Gửi ô tô cổng mấy,ASK_LOCATION,SIM-ASK_LOCATION-05,ai_synthetic
+SIM-ASK_LOCATION-05-4,Bãi đỗ xe hơi chỗ nào vậy,ASK_LOCATION,SIM-ASK_LOCATION-05,ai_synthetic
+SIM-ASK_LOCATION-06-1,Địa điểm khám ghi trên phiếu là cơ sở nào,ASK_LOCATION,SIM-ASK_LOCATION-06,ai_synthetic
+SIM-ASK_LOCATION-06-2,Tôi tới đâu theo lịch hẹn này,ASK_LOCATION,SIM-ASK_LOCATION-06,ai_synthetic
+SIM-ASK_LOCATION-06-3,Lịch tôi đã đặt ở địa chỉ nào,ASK_LOCATION,SIM-ASK_LOCATION-06,ai_synthetic
+SIM-ASK_LOCATION-06-4,Cho xem nơi khám tương ứng với phiếu,ASK_LOCATION,SIM-ASK_LOCATION-06,ai_synthetic
+SIM-ASK_LOCATION-07-1,Từ nhà thuốc về quầy thu phí đi lối nào,ASK_LOCATION,SIM-ASK_LOCATION-07,ai_synthetic
+SIM-ASK_LOCATION-07-2,Hướng dẫn từ chỗ phát thuốc về quầy tiền,ASK_LOCATION,SIM-ASK_LOCATION-07,ai_synthetic
+SIM-ASK_LOCATION-07-3,Thu ngân có gần nhà thuốc không,ASK_LOCATION,SIM-ASK_LOCATION-07,ai_synthetic
+SIM-ASK_LOCATION-07-4,Nhà thuốc cách bàn thu phí bao xa,ASK_LOCATION,SIM-ASK_LOCATION-07,ai_synthetic
+SIM-ASK_LOCATION-08-1,Đi đâu để hỏi thủ tục bảo hiểm,ASK_LOCATION,SIM-ASK_LOCATION-08,ai_synthetic
+SIM-ASK_LOCATION-08-2,Quầy BHYT ở tầng nào,ASK_LOCATION,SIM-ASK_LOCATION-08,ai_synthetic
+SIM-ASK_LOCATION-08-3,Bộ phận bảo hiểm nằm khu nào,ASK_LOCATION,SIM-ASK_LOCATION-08,ai_synthetic
+SIM-ASK_LOCATION-08-4,Chi dum quay bao hiem,ASK_LOCATION,SIM-ASK_LOCATION-08,ai_synthetic
+SIM-ASK_LOCATION-09-1,Cho hỏi đường đến phòng siêu âm,ASK_LOCATION,SIM-ASK_LOCATION-09,ai_synthetic
+SIM-ASK_LOCATION-09-2,Siêu âm ở dãy nào,ASK_LOCATION,SIM-ASK_LOCATION-09,ai_synthetic
+SIM-ASK_LOCATION-09-3,Phòng làm siêu âm nằm chỗ nào,ASK_LOCATION,SIM-ASK_LOCATION-09,ai_synthetic
+SIM-ASK_LOCATION-09-4,sieu am o dau a,ASK_LOCATION,SIM-ASK_LOCATION-09,ai_synthetic
+SIM-ASK_LOCATION-10-1,Chỗ làm điện tim ở lầu nào,ASK_LOCATION,SIM-ASK_LOCATION-10,ai_synthetic
+SIM-ASK_LOCATION-10-2,Tìm đường đến phòng đo ECG,ASK_LOCATION,SIM-ASK_LOCATION-10,ai_synthetic
+SIM-ASK_LOCATION-10-3,Phòng điện tim thuộc khu nào,ASK_LOCATION,SIM-ASK_LOCATION-10,ai_synthetic
+SIM-ASK_LOCATION-10-4,Điện tâm đồ đo ở đâu vậy,ASK_LOCATION,SIM-ASK_LOCATION-10,ai_synthetic
+SIM-ASK_LOCATION-11-1,Cầu thang bộ nằm bên nào,ASK_LOCATION,SIM-ASK_LOCATION-11,ai_synthetic
+SIM-ASK_LOCATION-11-2,Đường bộ lên lầu hai ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-11,ai_synthetic
+SIM-ASK_LOCATION-11-3,Lối lên tầng hai khu nào,ASK_LOCATION,SIM-ASK_LOCATION-11,ai_synthetic
+SIM-ASK_LOCATION-11-4,Chi duong toi cau thang,ASK_LOCATION,SIM-ASK_LOCATION-11,ai_synthetic
+SIM-ASK_LOCATION-12-1,Quầy hỗ trợ bệnh nhân nằm ở sảnh nào,ASK_LOCATION,SIM-ASK_LOCATION-12,ai_synthetic
+SIM-ASK_LOCATION-12-2,Bàn hướng dẫn ở chỗ nào,ASK_LOCATION,SIM-ASK_LOCATION-12,ai_synthetic
+SIM-ASK_LOCATION-12-3,Đi hướng nào tới bộ phận chăm sóc khách hàng,ASK_LOCATION,SIM-ASK_LOCATION-12,ai_synthetic
+SIM-ASK_LOCATION-12-4,Địa điểm quầy thông tin,ASK_LOCATION,SIM-ASK_LOCATION-12,ai_synthetic
+SIM-ASK_LOCATION-13-1,Khu khám hô hấp ở phía nào,ASK_LOCATION,SIM-ASK_LOCATION-13,ai_synthetic
+SIM-ASK_LOCATION-13-2,Vị trí phòng hô hấp,ASK_LOCATION,SIM-ASK_LOCATION-13,ai_synthetic
+SIM-ASK_LOCATION-13-3,Tôi tìm khoa hô hấp ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-13,ai_synthetic
+SIM-ASK_LOCATION-13-4,khoa ho hap tang may,ASK_LOCATION,SIM-ASK_LOCATION-13,ai_synthetic
+SIM-ASK_LOCATION-14-1,Cho xin đường đi tới cơ sở hai,ASK_LOCATION,SIM-ASK_LOCATION-14,ai_synthetic
+SIM-ASK_LOCATION-14-2,Chi nhánh 2 nằm đường nào,ASK_LOCATION,SIM-ASK_LOCATION-14,ai_synthetic
+SIM-ASK_LOCATION-14-3,Bản đồ cơ sở số hai,ASK_LOCATION,SIM-ASK_LOCATION-14,ai_synthetic
+SIM-ASK_LOCATION-14-4,Cơ sở 2 thuộc quận mấy,ASK_LOCATION,SIM-ASK_LOCATION-14,ai_synthetic
+SIM-ASK_LOCATION-15-1,Khám tiêu hóa đi cổng nào gần,ASK_LOCATION,SIM-ASK_LOCATION-15,ai_synthetic
+SIM-ASK_LOCATION-15-2,Đến bên tiêu hóa vào lối nào,ASK_LOCATION,SIM-ASK_LOCATION-15,ai_synthetic
+SIM-ASK_LOCATION-15-3,Chỉ đường vào khoa tiêu hóa,ASK_LOCATION,SIM-ASK_LOCATION-15,ai_synthetic
+SIM-ASK_LOCATION-15-4,Tiêu hóa nằm tòa mấy,ASK_LOCATION,SIM-ASK_LOCATION-15,ai_synthetic
+SIM-ASK_LOCATION-16-1,Phòng chờ số ba nằm ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-16,ai_synthetic
+SIM-ASK_LOCATION-16-2,Vị trí khu chờ 3,ASK_LOCATION,SIM-ASK_LOCATION-16,ai_synthetic
+SIM-ASK_LOCATION-16-3,Muốn tới phòng đợi số 3 đi thế nào,ASK_LOCATION,SIM-ASK_LOCATION-16,ai_synthetic
+SIM-ASK_LOCATION-16-4,phong doi so ba o dau,ASK_LOCATION,SIM-ASK_LOCATION-16,ai_synthetic
+SIM-ASK_LOCATION-17-1,Quầy đăng ký khám theo yêu cầu hướng nào,ASK_LOCATION,SIM-ASK_LOCATION-17,ai_synthetic
+SIM-ASK_LOCATION-17-2,Khám dịch vụ làm hồ sơ tại đâu,ASK_LOCATION,SIM-ASK_LOCATION-17,ai_synthetic
+SIM-ASK_LOCATION-17-3,Khu đăng ký khám nhanh chỗ nào,ASK_LOCATION,SIM-ASK_LOCATION-17,ai_synthetic
+SIM-ASK_LOCATION-17-4,Đăng ký theo yêu cầu ở tầng mấy,ASK_LOCATION,SIM-ASK_LOCATION-17,ai_synthetic
+SIM-ASK_LOCATION-18-1,Bác sĩ Bình làm việc ở cơ sở nào,ASK_LOCATION,SIM-ASK_LOCATION-18,ai_synthetic
+SIM-ASK_LOCATION-18-2,Muốn gặp bác Bình đến địa chỉ nào,ASK_LOCATION,SIM-ASK_LOCATION-18,ai_synthetic
+SIM-ASK_LOCATION-18-3,Bác Bình khám ở đâu vậy,ASK_LOCATION,SIM-ASK_LOCATION-18,ai_synthetic
+SIM-ASK_LOCATION-18-4,phong bac si binh nam dau,ASK_LOCATION,SIM-ASK_LOCATION-18,ai_synthetic
+SIM-ASK_LOCATION-19-1,Bệnh viện ở gần trạm xe buýt nào,ASK_LOCATION,SIM-ASK_LOCATION-19,ai_synthetic
+SIM-ASK_LOCATION-19-2,Điểm dừng xe buýt gần nhất ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-19,ai_synthetic
+SIM-ASK_LOCATION-19-3,Tới viện thì xuống trạm nào,ASK_LOCATION,SIM-ASK_LOCATION-19,ai_synthetic
+SIM-ASK_LOCATION-19-4,Xe buýt dừng gần cổng nào,ASK_LOCATION,SIM-ASK_LOCATION-19,ai_synthetic
+SIM-ASK_LOCATION-20-1,Cửa vào khu khám theo hẹn ở đâu,ASK_LOCATION,SIM-ASK_LOCATION-20,ai_synthetic
+SIM-ASK_LOCATION-20-2,Khách có lịch hẹn đi cổng số mấy,ASK_LOCATION,SIM-ASK_LOCATION-20,ai_synthetic
+SIM-ASK_LOCATION-20-3,Chỉ lối dành cho người đã hẹn,ASK_LOCATION,SIM-ASK_LOCATION-20,ai_synthetic
+SIM-ASK_LOCATION-20-4,Đặt trước rồi thì đến khu nào,ASK_LOCATION,SIM-ASK_LOCATION-20,ai_synthetic
+SIM-ASK_PROCEDURE-01-1,Cách đăng ký tài khoản là gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-01,ai_synthetic
+SIM-ASK_PROCEDURE-01-2,Tạo tài khoản mới ra sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-01,ai_synthetic
+SIM-ASK_PROCEDURE-01-3,Mở tài khoản trên web thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-01,ai_synthetic
+SIM-ASK_PROCEDURE-01-4,Huong dan dang ky tai khoan,ASK_PROCEDURE,SIM-ASK_PROCEDURE-01,ai_synthetic
+SIM-ASK_PROCEDURE-02-1,Đổi thông tin người khám làm sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-02,ai_synthetic
+SIM-ASK_PROCEDURE-02-2,Muốn sửa hồ sơ cá nhân thì làm gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-02,ai_synthetic
+SIM-ASK_PROCEDURE-02-3,Chỉ mình cập nhật thông tin hồ sơ,ASK_PROCEDURE,SIM-ASK_PROCEDURE-02,ai_synthetic
+SIM-ASK_PROCEDURE-02-4,Cách thay địa chỉ trong hồ sơ,ASK_PROCEDURE,SIM-ASK_PROCEDURE-02,ai_synthetic
+SIM-ASK_PROCEDURE-03-1,Làm sao cập nhật số điện thoại,ASK_PROCEDURE,SIM-ASK_PROCEDURE-03,ai_synthetic
+SIM-ASK_PROCEDURE-03-2,Đổi số liên hệ trên hồ sơ thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-03,ai_synthetic
+SIM-ASK_PROCEDURE-03-3,Cần làm gì để sửa số di động,ASK_PROCEDURE,SIM-ASK_PROCEDURE-03,ai_synthetic
+SIM-ASK_PROCEDURE-03-4,cach doi sdt tren web,ASK_PROCEDURE,SIM-ASK_PROCEDURE-03,ai_synthetic
+SIM-ASK_PROCEDURE-04-1,Đặt hẹn có cần xác nhận qua tin nhắn không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-04,ai_synthetic
+SIM-ASK_PROCEDURE-04-2,Tôi phải bấm xác nhận sau khi nhận tin không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-04,ai_synthetic
+SIM-ASK_PROCEDURE-04-3,Cách xác nhận cuộc hẹn thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-04,ai_synthetic
+SIM-ASK_PROCEDURE-04-4,Làm sao biết lịch đã xác nhận,ASK_PROCEDURE,SIM-ASK_PROCEDURE-04,ai_synthetic
+SIM-ASK_PROCEDURE-05-1,Cần làm gì nếu thanh toán bị lỗi,ASK_PROCEDURE,SIM-ASK_PROCEDURE-05,ai_synthetic
+SIM-ASK_PROCEDURE-05-2,Trả tiền không thành công thì sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-05,ai_synthetic
+SIM-ASK_PROCEDURE-05-3,Hướng dẫn thử lại sau khi thanh toán lỗi,ASK_PROCEDURE,SIM-ASK_PROCEDURE-05,ai_synthetic
+SIM-ASK_PROCEDURE-05-4,Lỗi lúc trả phí xử lý thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-05,ai_synthetic
+SIM-ASK_PROCEDURE-06-1,Thẻ gợi ý có phải đã đặt được chỗ chưa,ASK_PROCEDURE,SIM-ASK_PROCEDURE-06,ai_synthetic
+SIM-ASK_PROCEDURE-06-2,Thấy gợi ý rồi có cần xác nhận không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-06,ai_synthetic
+SIM-ASK_PROCEDURE-06-3,Bấm thẻ đã giữ lịch chưa,ASK_PROCEDURE,SIM-ASK_PROCEDURE-06,ai_synthetic
+SIM-ASK_PROCEDURE-06-4,Làm thế nào giữ chỗ từ thẻ này,ASK_PROCEDURE,SIM-ASK_PROCEDURE-06,ai_synthetic
+SIM-ASK_PROCEDURE-07-1,Cách đăng ký khám lại là gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-07,ai_synthetic
+SIM-ASK_PROCEDURE-07-2,Muốn tái khám thì làm thủ tục nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-07,ai_synthetic
+SIM-ASK_PROCEDURE-07-3,Đặt lịch tái khám làm sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-07,ai_synthetic
+SIM-ASK_PROCEDURE-07-4,Tai kham can lam gi,ASK_PROCEDURE,SIM-ASK_PROCEDURE-07,ai_synthetic
+SIM-ASK_PROCEDURE-08-1,Quy trình nhận thuốc như thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-08,ai_synthetic
+SIM-ASK_PROCEDURE-08-2,Cần mang gì để lĩnh thuốc,ASK_PROCEDURE,SIM-ASK_PROCEDURE-08,ai_synthetic
+SIM-ASK_PROCEDURE-08-3,Nhận thuốc theo đơn phải làm sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-08,ai_synthetic
+SIM-ASK_PROCEDURE-08-4,lay thuoc can gi,ASK_PROCEDURE,SIM-ASK_PROCEDURE-08,ai_synthetic
+SIM-ASK_PROCEDURE-09-1,Tôi cần xuất hóa đơn bằng cách nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-09,ai_synthetic
+SIM-ASK_PROCEDURE-09-2,Xin hóa đơn khám làm sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-09,ai_synthetic
+SIM-ASK_PROCEDURE-09-3,Cho biết thủ tục lấy biên nhận,ASK_PROCEDURE,SIM-ASK_PROCEDURE-09,ai_synthetic
+SIM-ASK_PROCEDURE-09-4,Xem lại biên lai như thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-09,ai_synthetic
+SIM-ASK_PROCEDURE-10-1,Có cần mang theo kết quả cũ không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-10,ai_synthetic
+SIM-ASK_PROCEDURE-10-2,Lần khám trước có giấy tờ cần đem theo chứ,ASK_PROCEDURE,SIM-ASK_PROCEDURE-10,ai_synthetic
+SIM-ASK_PROCEDURE-10-3,Phải cầm sổ khám cũ theo hả,ASK_PROCEDURE,SIM-ASK_PROCEDURE-10,ai_synthetic
+SIM-ASK_PROCEDURE-10-4,can dem ho so lan truoc khong,ASK_PROCEDURE,SIM-ASK_PROCEDURE-10,ai_synthetic
+SIM-ASK_PROCEDURE-11-1,Đặt lịch rồi có phải lấy số không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-11,ai_synthetic
+SIM-ASK_PROCEDURE-11-2,Có hẹn vẫn phải bấm số à,ASK_PROCEDURE,SIM-ASK_PROCEDURE-11,ai_synthetic
+SIM-ASK_PROCEDURE-11-3,Quy trình xếp hàng cho người đã đăng ký,ASK_PROCEDURE,SIM-ASK_PROCEDURE-11,ai_synthetic
+SIM-ASK_PROCEDURE-11-4,Đã hẹn thì chờ đến lượt thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-11,ai_synthetic
+SIM-ASK_PROCEDURE-12-1,Đặt lịch tối đa trước mấy ngày,ASK_PROCEDURE,SIM-ASK_PROCEDURE-12,ai_synthetic
+SIM-ASK_PROCEDURE-12-2,Được hẹn sớm bao nhiêu ngày,ASK_PROCEDURE,SIM-ASK_PROCEDURE-12,ai_synthetic
+SIM-ASK_PROCEDURE-12-3,Quy định về thời hạn đặt trước,ASK_PROCEDURE,SIM-ASK_PROCEDURE-12,ai_synthetic
+SIM-ASK_PROCEDURE-12-4,Có thể đặt trước một tuần không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-12,ai_synthetic
+SIM-ASK_PROCEDURE-13-1,Hồ sơ của bố mẹ cần xác minh thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-13,ai_synthetic
+SIM-ASK_PROCEDURE-13-2,Đăng ký người thân có cần giấy tờ chứng minh không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-13,ai_synthetic
+SIM-ASK_PROCEDURE-13-3,Cách thêm người thân vào tài khoản,ASK_PROCEDURE,SIM-ASK_PROCEDURE-13,ai_synthetic
+SIM-ASK_PROCEDURE-13-4,them nguoi nha lam sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-13,ai_synthetic
+SIM-ASK_PROCEDURE-14-1,Nếu giờ giữ chỗ hết hạn thì sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-14,ai_synthetic
+SIM-ASK_PROCEDURE-14-2,Hết thời gian giữ lịch phải làm gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-14,ai_synthetic
+SIM-ASK_PROCEDURE-14-3,Làm thế nào đặt tiếp khi chỗ bị hết hạn,ASK_PROCEDURE,SIM-ASK_PROCEDURE-14,ai_synthetic
+SIM-ASK_PROCEDURE-14-4,Thủ tục khi quá hạn giữ chỗ,ASK_PROCEDURE,SIM-ASK_PROCEDURE-14,ai_synthetic
+SIM-ASK_PROCEDURE-15-1,Tải phiếu khám về như thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-15,ai_synthetic
+SIM-ASK_PROCEDURE-15-2,Cách lưu giấy hẹn điện tử,ASK_PROCEDURE,SIM-ASK_PROCEDURE-15,ai_synthetic
+SIM-ASK_PROCEDURE-15-3,Tôi muốn biết cách tải giấy hẹn,ASK_PROCEDURE,SIM-ASK_PROCEDURE-15,ai_synthetic
+SIM-ASK_PROCEDURE-15-4,lam sao tai phieu kham,ASK_PROCEDURE,SIM-ASK_PROCEDURE-15,ai_synthetic
+SIM-ASK_PROCEDURE-16-1,Cần mang bản gốc hay bản sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-16,ai_synthetic
+SIM-ASK_PROCEDURE-16-2,Giấy tờ photocopy được chấp nhận ko,ASK_PROCEDURE,SIM-ASK_PROCEDURE-16,ai_synthetic
+SIM-ASK_PROCEDURE-16-3,Hồ sơ có cần công chứng không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-16,ai_synthetic
+SIM-ASK_PROCEDURE-16-4,Mang bản chụp có được không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-16,ai_synthetic
+SIM-ASK_PROCEDURE-17-1,Kiểm tra trạng thái thanh toán bằng cách nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-17,ai_synthetic
+SIM-ASK_PROCEDURE-17-2,Xem mình đóng phí thành công chưa làm sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-17,ai_synthetic
+SIM-ASK_PROCEDURE-17-3,Làm thế nào biết đã thu tiền,ASK_PROCEDURE,SIM-ASK_PROCEDURE-17,ai_synthetic
+SIM-ASK_PROCEDURE-17-4,Tra cứu giao dịch kiểu gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-17,ai_synthetic
+SIM-ASK_PROCEDURE-18-1,Quên mật khẩu phải làm gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-18,ai_synthetic
+SIM-ASK_PROCEDURE-18-2,Làm sao lấy lại mật khẩu đăng nhập,ASK_PROCEDURE,SIM-ASK_PROCEDURE-18,ai_synthetic
+SIM-ASK_PROCEDURE-18-3,Hướng dẫn đặt lại mật khẩu,ASK_PROCEDURE,SIM-ASK_PROCEDURE-18,ai_synthetic
+SIM-ASK_PROCEDURE-18-4,quen mat khau thi sao,ASK_PROCEDURE,SIM-ASK_PROCEDURE-18,ai_synthetic
+SIM-ASK_PROCEDURE-19-1,Làm sao gửi phản hồi cho trợ lý,ASK_PROCEDURE,SIM-ASK_PROCEDURE-19,ai_synthetic
+SIM-ASK_PROCEDURE-19-2,Cách báo câu trả lời sai,ASK_PROCEDURE,SIM-ASK_PROCEDURE-19,ai_synthetic
+SIM-ASK_PROCEDURE-19-3,Muốn góp ý ở chat thì bấm gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-19,ai_synthetic
+SIM-ASK_PROCEDURE-19-4,Gửi đánh giá sau khi chat thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-19,ai_synthetic
+SIM-ASK_PROCEDURE-20-1,Đi cùng người nhà có cần đăng ký không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-20,ai_synthetic
+SIM-ASK_PROCEDURE-20-2,Người đi kèm làm thủ tục gì,ASK_PROCEDURE,SIM-ASK_PROCEDURE-20,ai_synthetic
+SIM-ASK_PROCEDURE-20-3,Có được dẫn người thân vào khám cùng không,ASK_PROCEDURE,SIM-ASK_PROCEDURE-20,ai_synthetic
+SIM-ASK_PROCEDURE-20-4,Quy định với người đi cùng thế nào,ASK_PROCEDURE,SIM-ASK_PROCEDURE-20,ai_synthetic
+SIM-FIND_SLOT-01-1,Bên hô hấp có lịch trưa thứ năm không,FIND_SLOT,SIM-FIND_SLOT-01,ai_synthetic
+SIM-FIND_SLOT-01-2,Trưa thứ 5 tìm dùm lịch khám phổi,FIND_SLOT,SIM-FIND_SLOT-01,ai_synthetic
+SIM-FIND_SLOT-01-3,T5 giữa trưa khoa hô hấp trống khung nào,FIND_SLOT,SIM-FIND_SLOT-01,ai_synthetic
+SIM-FIND_SLOT-01-4,tim gio kham ho hap trua thu nam,FIND_SLOT,SIM-FIND_SLOT-01,ai_synthetic
+SIM-FIND_SLOT-02-1,Tôi muốn khám trước khi đi làm,FIND_SLOT,SIM-FIND_SLOT-02,ai_synthetic
+SIM-FIND_SLOT-02-2,Giờ khám nào còn trống đầu buổi sáng,FIND_SLOT,SIM-FIND_SLOT-02,ai_synthetic
+SIM-FIND_SLOT-02-3,Có giờ nào sớm để kịp đi làm,FIND_SLOT,SIM-FIND_SLOT-02,ai_synthetic
+SIM-FIND_SLOT-02-4,Cho mình xin lịch trước giờ làm việc,FIND_SLOT,SIM-FIND_SLOT-02,ai_synthetic
+SIM-FIND_SLOT-03-1,Tháng sau có thể đặt khám hôm nào,FIND_SLOT,SIM-FIND_SLOT-03,ai_synthetic
+SIM-FIND_SLOT-03-2,Kiếm lịch cho tháng tới,FIND_SLOT,SIM-FIND_SLOT-03,ai_synthetic
+SIM-FIND_SLOT-03-3,Tháng sau còn buổi khám nào trống,FIND_SLOT,SIM-FIND_SLOT-03,ai_synthetic
+SIM-FIND_SLOT-03-4,tim hen thang sau,FIND_SLOT,SIM-FIND_SLOT-03,ai_synthetic
+SIM-FIND_SLOT-04-1,Tìm lịch khám cho ông ngày 20,FIND_SLOT,SIM-FIND_SLOT-04,ai_synthetic
+SIM-FIND_SLOT-04-2,Ngày 20 ông tôi đi khám được khung nào,FIND_SLOT,SIM-FIND_SLOT-04,ai_synthetic
+SIM-FIND_SLOT-04-3,Ngày hai mươi còn chỗ cho ông không,FIND_SLOT,SIM-FIND_SLOT-04,ai_synthetic
+SIM-FIND_SLOT-04-4,Muốn hẹn cho ông vào ngày 20,FIND_SLOT,SIM-FIND_SLOT-04,ai_synthetic
+SIM-FIND_SLOT-05-1,Hẹn bác sĩ nữ vào chiều nay được không,FIND_SLOT,SIM-FIND_SLOT-05,ai_synthetic
+SIM-FIND_SLOT-05-2,Tìm lịch bác sĩ nữ hôm nay sau trưa,FIND_SLOT,SIM-FIND_SLOT-05,ai_synthetic
+SIM-FIND_SLOT-05-3,Chiều còn bác sĩ nữ nào trống lịch,FIND_SLOT,SIM-FIND_SLOT-05,ai_synthetic
+SIM-FIND_SLOT-05-4,chieu nay con gio bs nu nao,FIND_SLOT,SIM-FIND_SLOT-05,ai_synthetic
+SIM-FIND_SLOT-06-1,Khoa ngoại hôm thứ ba có ai trống lịch,FIND_SLOT,SIM-FIND_SLOT-06,ai_synthetic
+SIM-FIND_SLOT-06-2,Tìm giờ khám ngoại t3,FIND_SLOT,SIM-FIND_SLOT-06,ai_synthetic
+SIM-FIND_SLOT-06-3,Cho xem phòng ngoại còn suất thứ ba,FIND_SLOT,SIM-FIND_SLOT-06,ai_synthetic
+SIM-FIND_SLOT-06-4,T3 có giờ khám ngoại không,FIND_SLOT,SIM-FIND_SLOT-06,ai_synthetic
+SIM-FIND_SLOT-07-1,Chủ nhật có lịch cho trẻ không,FIND_SLOT,SIM-FIND_SLOT-07,ai_synthetic
+SIM-FIND_SLOT-07-2,Kiếm một giờ cho con đi chủ nhật,FIND_SLOT,SIM-FIND_SLOT-07,ai_synthetic
+SIM-FIND_SLOT-07-3,Hẹn khám nhi chủ nhật này,FIND_SLOT,SIM-FIND_SLOT-07,ai_synthetic
+SIM-FIND_SLOT-07-4,cn nay con slot nhi ko,FIND_SLOT,SIM-FIND_SLOT-07,ai_synthetic
+SIM-FIND_SLOT-08-1,Có suất khám nào sau bữa trưa dưới 500k,FIND_SLOT,SIM-FIND_SLOT-08,ai_synthetic
+SIM-FIND_SLOT-08-2,Tìm giờ chiều phí dưới nửa triệu,FIND_SLOT,SIM-FIND_SLOT-08,ai_synthetic
+SIM-FIND_SLOT-08-3,Lọc lịch sau trưa giá chưa đến 500 nghìn,FIND_SLOT,SIM-FIND_SLOT-08,ai_synthetic
+SIM-FIND_SLOT-08-4,Khám chiều ngân sách dưới 500k có giờ nào,FIND_SLOT,SIM-FIND_SLOT-08,ai_synthetic
+SIM-FIND_SLOT-09-1,Tôi cần hai chỗ cùng buổi sáng,FIND_SLOT,SIM-FIND_SLOT-09,ai_synthetic
+SIM-FIND_SLOT-09-2,Còn khung nào đăng ký được hai người cùng buổi sáng,FIND_SLOT,SIM-FIND_SLOT-09,ai_synthetic
+SIM-FIND_SLOT-09-3,Sáng có ca nào còn 2 chỗ,FIND_SLOT,SIM-FIND_SLOT-09,ai_synthetic
+SIM-FIND_SLOT-09-4,Tìm giúp lịch sáng cho hai người,FIND_SLOT,SIM-FIND_SLOT-09,ai_synthetic
+SIM-FIND_SLOT-10-1,Khám mắt ở cơ sở hai giờ nào sớm nhất,FIND_SLOT,SIM-FIND_SLOT-10,ai_synthetic
+SIM-FIND_SLOT-10-2,Cơ sở 2 còn lịch mắt đầu ngày ko,FIND_SLOT,SIM-FIND_SLOT-10,ai_synthetic
+SIM-FIND_SLOT-10-3,Khi nào khám mắt sớm nhất bên chi nhánh hai,FIND_SLOT,SIM-FIND_SLOT-10,ai_synthetic
+SIM-FIND_SLOT-10-4,Xem lịch nhãn khoa sớm nhất cơ sở 2,FIND_SLOT,SIM-FIND_SLOT-10,ai_synthetic
+SIM-FIND_SLOT-11-1,Đặt cho tôi một buổi khám tuần này,FIND_SLOT,SIM-FIND_SLOT-11,ai_synthetic
+SIM-FIND_SLOT-11-2,Trong tuần có hẹn được không,FIND_SLOT,SIM-FIND_SLOT-11,ai_synthetic
+SIM-FIND_SLOT-11-3,Xem tuần này lịch còn trống,FIND_SLOT,SIM-FIND_SLOT-11,ai_synthetic
+SIM-FIND_SLOT-11-4,tuan nay co hen nao,FIND_SLOT,SIM-FIND_SLOT-11,ai_synthetic
+SIM-FIND_SLOT-12-1,Bao giờ có thể khám với bác Bình,FIND_SLOT,SIM-FIND_SLOT-12,ai_synthetic
+SIM-FIND_SLOT-12-2,Giờ trống tiếp theo của bác sĩ Bình,FIND_SLOT,SIM-FIND_SLOT-12,ai_synthetic
+SIM-FIND_SLOT-12-3,Xin lịch gần đây nhất bên bs Bình,FIND_SLOT,SIM-FIND_SLOT-12,ai_synthetic
+SIM-FIND_SLOT-12-4,Bác Bình còn nhận hẹn hôm nào,FIND_SLOT,SIM-FIND_SLOT-12,ai_synthetic
+SIM-FIND_SLOT-13-1,Còn suất nào đúng 14 giờ không,FIND_SLOT,SIM-FIND_SLOT-13,ai_synthetic
+SIM-FIND_SLOT-13-2,Cho tôi hẹn lúc hai giờ chiều,FIND_SLOT,SIM-FIND_SLOT-13,ai_synthetic
+SIM-FIND_SLOT-13-3,Tìm lịch 2h chiều,FIND_SLOT,SIM-FIND_SLOT-13,ai_synthetic
+SIM-FIND_SLOT-13-4,14h con cho ko ban,FIND_SLOT,SIM-FIND_SLOT-13,ai_synthetic
+SIM-FIND_SLOT-14-1,Xem còn lịch khám cơ xương khớp cho tối nay,FIND_SLOT,SIM-FIND_SLOT-14,ai_synthetic
+SIM-FIND_SLOT-14-2,Tối muốn khám khớp có ca nào trống,FIND_SLOT,SIM-FIND_SLOT-14,ai_synthetic
+SIM-FIND_SLOT-14-3,Tối nay xương khớp còn hẹn được không,FIND_SLOT,SIM-FIND_SLOT-14,ai_synthetic
+SIM-FIND_SLOT-14-4,Đặt giúp một buổi khám khớp tối nay,FIND_SLOT,SIM-FIND_SLOT-14,ai_synthetic
+SIM-FIND_SLOT-15-1,Mình xin một khung trước kỳ nghỉ,FIND_SLOT,SIM-FIND_SLOT-15,ai_synthetic
+SIM-FIND_SLOT-15-2,Có thể đăng ký khám ngày nào trước lễ,FIND_SLOT,SIM-FIND_SLOT-15,ai_synthetic
+SIM-FIND_SLOT-15-3,Còn chỗ trước đợt nghỉ lễ không,FIND_SLOT,SIM-FIND_SLOT-15,ai_synthetic
+SIM-FIND_SLOT-15-4,Tìm cho tôi lịch ngay trước lễ,FIND_SLOT,SIM-FIND_SLOT-15,ai_synthetic
+SIM-FIND_SLOT-16-1,Tìm giúp lịch sau ngày 15,FIND_SLOT,SIM-FIND_SLOT-16,ai_synthetic
+SIM-FIND_SLOT-16-2,Từ ngày 16 trở đi trống lúc nào,FIND_SLOT,SIM-FIND_SLOT-16,ai_synthetic
+SIM-FIND_SLOT-16-3,Nửa cuối tháng có hẹn nào không,FIND_SLOT,SIM-FIND_SLOT-16,ai_synthetic
+SIM-FIND_SLOT-16-4,xem lich sau ngay muoi lam,FIND_SLOT,SIM-FIND_SLOT-16,ai_synthetic
+SIM-FIND_SLOT-17-1,Cho hỏi còn chỗ khám hôm 29 tháng 2 không,FIND_SLOT,SIM-FIND_SLOT-17,ai_synthetic
+SIM-FIND_SLOT-17-2,Tìm lịch ngày 29/2,FIND_SLOT,SIM-FIND_SLOT-17,ai_synthetic
+SIM-FIND_SLOT-17-3,Ngày hai chín tháng hai còn giờ khám chứ,FIND_SLOT,SIM-FIND_SLOT-17,ai_synthetic
+SIM-FIND_SLOT-17-4,Đặt một hẹn vào 29-02,FIND_SLOT,SIM-FIND_SLOT-17,ai_synthetic
+SIM-FIND_SLOT-18-1,Sắp xếp lịch khám sau giờ học cho bé,FIND_SLOT,SIM-FIND_SLOT-18,ai_synthetic
+SIM-FIND_SLOT-18-2,Bé tan học rồi khám được giờ nào,FIND_SLOT,SIM-FIND_SLOT-18,ai_synthetic
+SIM-FIND_SLOT-18-3,Có khung nào cho con đi sau giờ học không,FIND_SLOT,SIM-FIND_SLOT-18,ai_synthetic
+SIM-FIND_SLOT-18-4,Tìm hẹn nhi cuối giờ chiều cho bé,FIND_SLOT,SIM-FIND_SLOT-18,ai_synthetic
+SIM-FIND_SLOT-19-1,Có giờ trống nào trong 30 phút tới,FIND_SLOT,SIM-FIND_SLOT-19,ai_synthetic
+SIM-FIND_SLOT-19-2,Nửa tiếng nữa đi khám kịp suất nào,FIND_SLOT,SIM-FIND_SLOT-19,ai_synthetic
+SIM-FIND_SLOT-19-3,Kiếm lịch trong vòng nửa tiếng,FIND_SLOT,SIM-FIND_SLOT-19,ai_synthetic
+SIM-FIND_SLOT-19-4,Mình có thể hẹn ngay bây giờ ko,FIND_SLOT,SIM-FIND_SLOT-19,ai_synthetic
+SIM-FIND_SLOT-20-1,Tìm lịch khám định kỳ tháng mười,FIND_SLOT,SIM-FIND_SLOT-20,ai_synthetic
+SIM-FIND_SLOT-20-2,Tháng 10 có lịch khám định kỳ nào,FIND_SLOT,SIM-FIND_SLOT-20,ai_synthetic
+SIM-FIND_SLOT-20-3,Đăng ký khám định kì cho tháng 10,FIND_SLOT,SIM-FIND_SLOT-20,ai_synthetic
+SIM-FIND_SLOT-20-4,Xin giờ còn trống để khám định kỳ tháng mười,FIND_SLOT,SIM-FIND_SLOT-20,ai_synthetic
+SIM-UPDATE_REQUEST-01-1,Chuyển qua cơ sở 2 giúp em,UPDATE_REQUEST,SIM-UPDATE_REQUEST-01,ai_synthetic
+SIM-UPDATE_REQUEST-01-2,Thay chỗ khám thành chi nhánh hai,UPDATE_REQUEST,SIM-UPDATE_REQUEST-01,ai_synthetic
+SIM-UPDATE_REQUEST-01-3,Lọc lại bên cơ sở số hai,UPDATE_REQUEST,SIM-UPDATE_REQUEST-01,ai_synthetic
+SIM-UPDATE_REQUEST-01-4,doi sang co so 2 nha,UPDATE_REQUEST,SIM-UPDATE_REQUEST-01,ai_synthetic
+SIM-UPDATE_REQUEST-02-1,Chỉ lấy những ca từ 8h trở đi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-02,ai_synthetic
+SIM-UPDATE_REQUEST-02-2,Giới hạn giờ bắt đầu từ tám giờ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-02,ai_synthetic
+SIM-UPDATE_REQUEST-02-3,Thêm bộ lọc từ 8 giờ sáng,UPDATE_REQUEST,SIM-UPDATE_REQUEST-02,ai_synthetic
+SIM-UPDATE_REQUEST-02-4,Từ 8 giờ cũng được nhé,UPDATE_REQUEST,SIM-UPDATE_REQUEST-02,ai_synthetic
+SIM-UPDATE_REQUEST-03-1,Đừng lọc theo ngày cụ thể nữa,UPDATE_REQUEST,SIM-UPDATE_REQUEST-03,ai_synthetic
+SIM-UPDATE_REQUEST-03-2,Bỏ điều kiện về ngày đi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-03,ai_synthetic
+SIM-UPDATE_REQUEST-03-3,Ngày nào cũng được giữ các mục khác,UPDATE_REQUEST,SIM-UPDATE_REQUEST-03,ai_synthetic
+SIM-UPDATE_REQUEST-03-4,xoa ngay da loc,UPDATE_REQUEST,SIM-UPDATE_REQUEST-03,ai_synthetic
+SIM-UPDATE_REQUEST-04-1,Không cần ưu tiên giá rẻ nữa,UPDATE_REQUEST,SIM-UPDATE_REQUEST-04,ai_synthetic
+SIM-UPDATE_REQUEST-04-2,Bỏ sắp xếp theo chi phí,UPDATE_REQUEST,SIM-UPDATE_REQUEST-04,ai_synthetic
+SIM-UPDATE_REQUEST-04-3,Tắt thứ tự giá thấp trước,UPDATE_REQUEST,SIM-UPDATE_REQUEST-04,ai_synthetic
+SIM-UPDATE_REQUEST-04-4,Thôi không ưu tiên rẻ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-04,ai_synthetic
+SIM-UPDATE_REQUEST-05-1,Thay người khám thành con tôi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-05,ai_synthetic
+SIM-UPDATE_REQUEST-05-2,Tôi tìm cho bé chứ không phải cho mình,UPDATE_REQUEST,SIM-UPDATE_REQUEST-05,ai_synthetic
+SIM-UPDATE_REQUEST-05-3,Sửa sang người khám là bé nhé,UPDATE_REQUEST,SIM-UPDATE_REQUEST-05,ai_synthetic
+SIM-UPDATE_REQUEST-05-4,doi qua ho so con,UPDATE_REQUEST,SIM-UPDATE_REQUEST-05,ai_synthetic
+SIM-UPDATE_REQUEST-06-1,Thêm yêu cầu khám với bác Bình,UPDATE_REQUEST,SIM-UPDATE_REQUEST-06,ai_synthetic
+SIM-UPDATE_REQUEST-06-2,Chỉ xem của bác sĩ Bình thôi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-06,ai_synthetic
+SIM-UPDATE_REQUEST-06-3,Đổi người khám bệnh cho tôi sang bác Bình,UPDATE_REQUEST,SIM-UPDATE_REQUEST-06,ai_synthetic
+SIM-UPDATE_REQUEST-06-4,Lọc các suất do bs Bình khám,UPDATE_REQUEST,SIM-UPDATE_REQUEST-06,ai_synthetic
+SIM-UPDATE_REQUEST-07-1,Cho xem giờ khác cùng ngày,UPDATE_REQUEST,SIM-UPDATE_REQUEST-07,ai_synthetic
+SIM-UPDATE_REQUEST-07-2,Hôm đó còn giờ khác thì đổi cho em,UPDATE_REQUEST,SIM-UPDATE_REQUEST-07,ai_synthetic
+SIM-UPDATE_REQUEST-07-3,Thay mỗi khung giờ thôi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-07,ai_synthetic
+SIM-UPDATE_REQUEST-07-4,Ngay cu gio khac nhe,UPDATE_REQUEST,SIM-UPDATE_REQUEST-07,ai_synthetic
+SIM-UPDATE_REQUEST-08-1,Không giới hạn cơ sở khám nữa,UPDATE_REQUEST,SIM-UPDATE_REQUEST-08,ai_synthetic
+SIM-UPDATE_REQUEST-08-2,Bỏ chi nhánh khỏi tiêu chí,UPDATE_REQUEST,SIM-UPDATE_REQUEST-08,ai_synthetic
+SIM-UPDATE_REQUEST-08-3,"Cơ sở nào cũng được, các điều kiện khác giữ nguyên",UPDATE_REQUEST,SIM-UPDATE_REQUEST-08,ai_synthetic
+SIM-UPDATE_REQUEST-08-4,Gỡ bộ lọc nơi khám đi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-08,ai_synthetic
+SIM-UPDATE_REQUEST-09-1,Đổi sang thứ sáu tuần kế,UPDATE_REQUEST,SIM-UPDATE_REQUEST-09,ai_synthetic
+SIM-UPDATE_REQUEST-09-2,Sửa lại lịch tìm thành thứ 6 tuần sau,UPDATE_REQUEST,SIM-UPDATE_REQUEST-09,ai_synthetic
+SIM-UPDATE_REQUEST-09-3,Thứ sáu tuần tới mới đúng,UPDATE_REQUEST,SIM-UPDATE_REQUEST-09,ai_synthetic
+SIM-UPDATE_REQUEST-09-4,t6 tuan sau thay vi tuan nay,UPDATE_REQUEST,SIM-UPDATE_REQUEST-09,ai_synthetic
+SIM-UPDATE_REQUEST-10-1,"Tôi chỉ rảnh sau 19 giờ, lọc lại đi",UPDATE_REQUEST,SIM-UPDATE_REQUEST-10,ai_synthetic
+SIM-UPDATE_REQUEST-10-2,Sửa điều kiện thành sau bảy giờ tối,UPDATE_REQUEST,SIM-UPDATE_REQUEST-10,ai_synthetic
+SIM-UPDATE_REQUEST-10-3,Để giờ muộn hơn 7h tối,UPDATE_REQUEST,SIM-UPDATE_REQUEST-10,ai_synthetic
+SIM-UPDATE_REQUEST-10-4,Chỉ hiện lịch trễ hơn 19h,UPDATE_REQUEST,SIM-UPDATE_REQUEST-10,ai_synthetic
+SIM-UPDATE_REQUEST-11-1,Ưu tiên gần trưa thay vì sáng sớm,UPDATE_REQUEST,SIM-UPDATE_REQUEST-11,ai_synthetic
+SIM-UPDATE_REQUEST-11-2,Sắp xếp ưu tiên tầm trưa nhé,UPDATE_REQUEST,SIM-UPDATE_REQUEST-11,ai_synthetic
+SIM-UPDATE_REQUEST-11-3,Thay thứ tự sang gần 12h,UPDATE_REQUEST,SIM-UPDATE_REQUEST-11,ai_synthetic
+SIM-UPDATE_REQUEST-11-4,Cho giờ gần 12 lên trước,UPDATE_REQUEST,SIM-UPDATE_REQUEST-11,ai_synthetic
+SIM-UPDATE_REQUEST-12-1,Giữ nguyên dịch vụ còn bác sĩ thì đổi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-12,ai_synthetic
+SIM-UPDATE_REQUEST-12-2,Xem cho mình bác sĩ khác cùng dịch vụ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-12,ai_synthetic
+SIM-UPDATE_REQUEST-12-3,Thay bác sĩ khác đi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-12,ai_synthetic
+SIM-UPDATE_REQUEST-12-4,Doi bac si khac nha,UPDATE_REQUEST,SIM-UPDATE_REQUEST-12,ai_synthetic
+SIM-UPDATE_REQUEST-13-1,Tính cả lịch đúng 17 giờ nhé,UPDATE_REQUEST,SIM-UPDATE_REQUEST-13,ai_synthetic
+SIM-UPDATE_REQUEST-13-2,Cho xem từ 17 giờ thay vì sau 17 giờ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-13,ai_synthetic
+SIM-UPDATE_REQUEST-13-3,Mốc 5h chiều cũng được lấy luôn,UPDATE_REQUEST,SIM-UPDATE_REQUEST-13,ai_synthetic
+SIM-UPDATE_REQUEST-13-4,Sửa thành từ năm giờ chiều,UPDATE_REQUEST,SIM-UPDATE_REQUEST-13,ai_synthetic
+SIM-UPDATE_REQUEST-14-1,Đổi chuyên khoa qua da liễu,UPDATE_REQUEST,SIM-UPDATE_REQUEST-14,ai_synthetic
+SIM-UPDATE_REQUEST-14-2,"Khoa da mới đúng, đổi giúp",UPDATE_REQUEST,SIM-UPDATE_REQUEST-14,ai_synthetic
+SIM-UPDATE_REQUEST-14-3,Chuyển sang khám da đi ạ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-14,ai_synthetic
+SIM-UPDATE_REQUEST-14-4,sua thanh da lieu,UPDATE_REQUEST,SIM-UPDATE_REQUEST-14,ai_synthetic
+SIM-UPDATE_REQUEST-15-1,Tôi muốn xem thêm các khung khác,UPDATE_REQUEST,SIM-UPDATE_REQUEST-15,ai_synthetic
+SIM-UPDATE_REQUEST-15-2,Còn lựa chọn khác cho tôi xem nữa,UPDATE_REQUEST,SIM-UPDATE_REQUEST-15,ai_synthetic
+SIM-UPDATE_REQUEST-15-3,Đề xuất lại vài lịch khác thử,UPDATE_REQUEST,SIM-UPDATE_REQUEST-15,ai_synthetic
+SIM-UPDATE_REQUEST-15-4,Xem thêm giờ khác đi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-15,ai_synthetic
+SIM-UPDATE_REQUEST-16-1,Lọc xuống dưới 200k thôi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-16,ai_synthetic
+SIM-UPDATE_REQUEST-16-2,Giảm tiền còn dưới hai trăm nghìn,UPDATE_REQUEST,SIM-UPDATE_REQUEST-16,ai_synthetic
+SIM-UPDATE_REQUEST-16-3,Chỉ hiện phí thấp hơn 200 ngàn,UPDATE_REQUEST,SIM-UPDATE_REQUEST-16,ai_synthetic
+SIM-UPDATE_REQUEST-16-4,Chỉnh lại mức giá dưới 200k,UPDATE_REQUEST,SIM-UPDATE_REQUEST-16,ai_synthetic
+SIM-UPDATE_REQUEST-17-1,Đổi sang bác sĩ nữ giúp tôi,UPDATE_REQUEST,SIM-UPDATE_REQUEST-17,ai_synthetic
+SIM-UPDATE_REQUEST-17-2,Bổ sung yêu cầu bác sĩ nữ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-17,ai_synthetic
+SIM-UPDATE_REQUEST-17-3,Chỉ giữ lại lịch của bác sĩ nữ,UPDATE_REQUEST,SIM-UPDATE_REQUEST-17,ai_synthetic
+SIM-UPDATE_REQUEST-17-4,Loc lai bs nu,UPDATE_REQUEST,SIM-UPDATE_REQUEST-17,ai_synthetic
+SIM-UPDATE_REQUEST-18-1,Cho xem cả sáng lẫn chiều,UPDATE_REQUEST,SIM-UPDATE_REQUEST-18,ai_synthetic
+SIM-UPDATE_REQUEST-18-2,Bỏ giới hạn chỉ buổi sáng,UPDATE_REQUEST,SIM-UPDATE_REQUEST-18,ai_synthetic
+SIM-UPDATE_REQUEST-18-3,Mở thêm giờ chiều nữa,UPDATE_REQUEST,SIM-UPDATE_REQUEST-18,ai_synthetic
+SIM-UPDATE_REQUEST-18-4,Sửa lại thành cả ngày đều rảnh,UPDATE_REQUEST,SIM-UPDATE_REQUEST-18,ai_synthetic
+SIM-UPDATE_REQUEST-19-1,Xếp theo giờ chứ đừng theo giá,UPDATE_REQUEST,SIM-UPDATE_REQUEST-19,ai_synthetic
+SIM-UPDATE_REQUEST-19-2,Đổi ưu tiên từ giá sang thời gian,UPDATE_REQUEST,SIM-UPDATE_REQUEST-19,ai_synthetic
+SIM-UPDATE_REQUEST-19-3,"Thời gian quan trọng hơn tiền, sắp lại nha",UPDATE_REQUEST,SIM-UPDATE_REQUEST-19,ai_synthetic
+SIM-UPDATE_REQUEST-19-4,Sắp theo giờ trước thay vì phí,UPDATE_REQUEST,SIM-UPDATE_REQUEST-19,ai_synthetic
+SIM-UPDATE_REQUEST-20-1,"Tôi nhập nhầm ngày, sửa thành 19/8",UPDATE_REQUEST,SIM-UPDATE_REQUEST-20,ai_synthetic
+SIM-UPDATE_REQUEST-20-2,Ngày 19 tháng 8 nhé sửa lại,UPDATE_REQUEST,SIM-UPDATE_REQUEST-20,ai_synthetic
+SIM-UPDATE_REQUEST-20-3,Thay ngày khám qua 19-08,UPDATE_REQUEST,SIM-UPDATE_REQUEST-20,ai_synthetic
+SIM-UPDATE_REQUEST-20-4,chinh ngay thanh 19 thang tam,UPDATE_REQUEST,SIM-UPDATE_REQUEST-20,ai_synthetic
+SIM-SELECT_OPTION-01-1,Chọn cho tôi giờ 16h vừa gợi ý,SELECT_OPTION,SIM-SELECT_OPTION-01,ai_synthetic
+SIM-SELECT_OPTION-01-2,Chốt cái lúc bốn giờ chiều,SELECT_OPTION,SIM-SELECT_OPTION-01,ai_synthetic
+SIM-SELECT_OPTION-01-3,Lấy khung 16 giờ nãy bạn gửi,SELECT_OPTION,SIM-SELECT_OPTION-01,ai_synthetic
+SIM-SELECT_OPTION-01-4,Chon cai 4h chieu do,SELECT_OPTION,SIM-SELECT_OPTION-01,ai_synthetic
+SIM-SELECT_OPTION-02-1,Tôi muốn tiếp tục với thẻ thứ hai,SELECT_OPTION,SIM-SELECT_OPTION-02,ai_synthetic
+SIM-SELECT_OPTION-02-2,Tôi lấy cái bên dưới thẻ đầu,SELECT_OPTION,SIM-SELECT_OPTION-02,ai_synthetic
+SIM-SELECT_OPTION-02-3,Thẻ nhì được rồi,SELECT_OPTION,SIM-SELECT_OPTION-02,ai_synthetic
+SIM-SELECT_OPTION-02-4,Bấm lựa chọn hai cho em,SELECT_OPTION,SIM-SELECT_OPTION-02,ai_synthetic
+SIM-SELECT_OPTION-03-1,Tôi lấy lịch ngày thứ sáu trong các gợi ý,SELECT_OPTION,SIM-SELECT_OPTION-03,ai_synthetic
+SIM-SELECT_OPTION-03-2,Chọn phương án thứ 6 vừa hiện,SELECT_OPTION,SIM-SELECT_OPTION-03,ai_synthetic
+SIM-SELECT_OPTION-03-3,"Cái vào thứ sáu nhé, chốt cái đó",SELECT_OPTION,SIM-SELECT_OPTION-03,ai_synthetic
+SIM-SELECT_OPTION-03-4,Mình chọn thẻ có ngày t6,SELECT_OPTION,SIM-SELECT_OPTION-03,ai_synthetic
+SIM-SELECT_OPTION-04-1,Cứ lấy khung bạn vừa đề nghị,SELECT_OPTION,SIM-SELECT_OPTION-04,ai_synthetic
+SIM-SELECT_OPTION-04-2,Theo phương án bạn đề xuất đi,SELECT_OPTION,SIM-SELECT_OPTION-04,ai_synthetic
+SIM-SELECT_OPTION-04-3,Tôi đồng ý với lựa chọn bạn vừa nêu,SELECT_OPTION,SIM-SELECT_OPTION-04,ai_synthetic
+SIM-SELECT_OPTION-04-4,Lấy lịch bạn gợi ý vừa rồi nha,SELECT_OPTION,SIM-SELECT_OPTION-04,ai_synthetic
+SIM-SELECT_OPTION-05-1,Chọn cái có phí 250k trong đó,SELECT_OPTION,SIM-SELECT_OPTION-05,ai_synthetic
+SIM-SELECT_OPTION-05-2,Chốt thẻ hai trăm năm chục ngàn,SELECT_OPTION,SIM-SELECT_OPTION-05,ai_synthetic
+SIM-SELECT_OPTION-05-3,Tôi lấy suất 250 nghìn,SELECT_OPTION,SIM-SELECT_OPTION-05,ai_synthetic
+SIM-SELECT_OPTION-05-4,lay lich 250k kia,SELECT_OPTION,SIM-SELECT_OPTION-05,ai_synthetic
+SIM-SELECT_OPTION-06-1,Trong hai giờ đó tôi lấy giờ sau,SELECT_OPTION,SIM-SELECT_OPTION-06,ai_synthetic
+SIM-SELECT_OPTION-06-2,Cái thứ hai trong hai lựa chọn nhé,SELECT_OPTION,SIM-SELECT_OPTION-06,ai_synthetic
+SIM-SELECT_OPTION-06-3,Chọn cái sau cùng trong hai thẻ,SELECT_OPTION,SIM-SELECT_OPTION-06,ai_synthetic
+SIM-SELECT_OPTION-06-4,Tôi chốt giờ sau trong hai cái trên,SELECT_OPTION,SIM-SELECT_OPTION-06,ai_synthetic
+SIM-SELECT_OPTION-07-1,Tôi ưng suất của bác sĩ Bình,SELECT_OPTION,SIM-SELECT_OPTION-07,ai_synthetic
+SIM-SELECT_OPTION-07-2,Lấy thẻ bác Bình vừa hiện,SELECT_OPTION,SIM-SELECT_OPTION-07,ai_synthetic
+SIM-SELECT_OPTION-07-3,Chọn giờ có bs Bình trong đấy,SELECT_OPTION,SIM-SELECT_OPTION-07,ai_synthetic
+SIM-SELECT_OPTION-07-4,cho minh cai cua bac Binh,SELECT_OPTION,SIM-SELECT_OPTION-07,ai_synthetic
+SIM-SELECT_OPTION-08-1,Giờ trên thẻ A hợp lý,SELECT_OPTION,SIM-SELECT_OPTION-08,ai_synthetic
+SIM-SELECT_OPTION-08-2,Phương án A nhé chọn giúp tôi,SELECT_OPTION,SIM-SELECT_OPTION-08,ai_synthetic
+SIM-SELECT_OPTION-08-3,Chốt lịch A,SELECT_OPTION,SIM-SELECT_OPTION-08,ai_synthetic
+SIM-SELECT_OPTION-08-4,Tôi muốn lấy A ở trên,SELECT_OPTION,SIM-SELECT_OPTION-08,ai_synthetic
+SIM-SELECT_OPTION-09-1,Chốt thẻ bên phải,SELECT_OPTION,SIM-SELECT_OPTION-09,ai_synthetic
+SIM-SELECT_OPTION-09-2,Cái ngoài cùng bên phải nha,SELECT_OPTION,SIM-SELECT_OPTION-09,ai_synthetic
+SIM-SELECT_OPTION-09-3,Mình chọn lịch phía tay phải,SELECT_OPTION,SIM-SELECT_OPTION-09,ai_synthetic
+SIM-SELECT_OPTION-09-4,lay cai ben phai,SELECT_OPTION,SIM-SELECT_OPTION-09,ai_synthetic
+SIM-SELECT_OPTION-10-1,Cho em lịch đã đánh dấu,SELECT_OPTION,SIM-SELECT_OPTION-10,ai_synthetic
+SIM-SELECT_OPTION-10-2,Dùng giờ đang chọn ấy,SELECT_OPTION,SIM-SELECT_OPTION-10,ai_synthetic
+SIM-SELECT_OPTION-10-3,Xác nhận lựa chọn hiện tại đi,SELECT_OPTION,SIM-SELECT_OPTION-10,ai_synthetic
+SIM-SELECT_OPTION-10-4,Chốt khung đang được bôi xanh,SELECT_OPTION,SIM-SELECT_OPTION-10,ai_synthetic
+SIM-SELECT_OPTION-11-1,Chọn cho mình suất có ghi 9h15,SELECT_OPTION,SIM-SELECT_OPTION-11,ai_synthetic
+SIM-SELECT_OPTION-11-2,Tôi đồng ý giờ 9 giờ 15 kia,SELECT_OPTION,SIM-SELECT_OPTION-11,ai_synthetic
+SIM-SELECT_OPTION-11-3,Tôi lấy cái chín giờ mười lăm,SELECT_OPTION,SIM-SELECT_OPTION-11,ai_synthetic
+SIM-SELECT_OPTION-11-4,Chon khung 9h15 tren the,SELECT_OPTION,SIM-SELECT_OPTION-11,ai_synthetic
+SIM-SELECT_OPTION-12-1,Mình lấy ca sáng của danh sách vừa gửi,SELECT_OPTION,SIM-SELECT_OPTION-12,ai_synthetic
+SIM-SELECT_OPTION-12-2,Chọn phương án buổi sáng trong đó,SELECT_OPTION,SIM-SELECT_OPTION-12,ai_synthetic
+SIM-SELECT_OPTION-12-3,Chốt thẻ giờ sáng giúp em,SELECT_OPTION,SIM-SELECT_OPTION-12,ai_synthetic
+SIM-SELECT_OPTION-12-4,Tôi quyết định lấy suất sáng vừa hiện,SELECT_OPTION,SIM-SELECT_OPTION-12,ai_synthetic
+SIM-SELECT_OPTION-13-1,Chọn suất nào muộn nhất trong ba thẻ đó,SELECT_OPTION,SIM-SELECT_OPTION-13,ai_synthetic
+SIM-SELECT_OPTION-13-2,Tôi lấy giờ trễ nhất vừa nêu,SELECT_OPTION,SIM-SELECT_OPTION-13,ai_synthetic
+SIM-SELECT_OPTION-13-3,Chốt lịch muộn nhất ở trên,SELECT_OPTION,SIM-SELECT_OPTION-13,ai_synthetic
+SIM-SELECT_OPTION-13-4,"Giờ cuối ngày đó hợp, chọn giúp",SELECT_OPTION,SIM-SELECT_OPTION-13,ai_synthetic
+SIM-SELECT_OPTION-14-1,Lấy khung tôi vừa bấm,SELECT_OPTION,SIM-SELECT_OPTION-14,ai_synthetic
+SIM-SELECT_OPTION-14-2,Dùng giờ tôi vừa nhấn vào,SELECT_OPTION,SIM-SELECT_OPTION-14,ai_synthetic
+SIM-SELECT_OPTION-14-3,Giữ lựa chọn tôi đã nhấp,SELECT_OPTION,SIM-SELECT_OPTION-14,ai_synthetic
+SIM-SELECT_OPTION-14-4,chon the vua bam,SELECT_OPTION,SIM-SELECT_OPTION-14,ai_synthetic
+SIM-SELECT_OPTION-15-1,Đi tiếp với phương án ba,SELECT_OPTION,SIM-SELECT_OPTION-15,ai_synthetic
+SIM-SELECT_OPTION-15-2,"Lịch số ba hợp nhất, lấy đi",SELECT_OPTION,SIM-SELECT_OPTION-15,ai_synthetic
+SIM-SELECT_OPTION-15-3,Tôi chọn khung thứ ba ở trên,SELECT_OPTION,SIM-SELECT_OPTION-15,ai_synthetic
+SIM-SELECT_OPTION-15-4,Chot muc 3,SELECT_OPTION,SIM-SELECT_OPTION-15,ai_synthetic
+SIM-SELECT_OPTION-16-1,"Được rồi, tôi chọn đúng khung đó",SELECT_OPTION,SIM-SELECT_OPTION-16,ai_synthetic
+SIM-SELECT_OPTION-16-2,Vâng tôi lấy giờ này,SELECT_OPTION,SIM-SELECT_OPTION-16,ai_synthetic
+SIM-SELECT_OPTION-16-3,"Chính cái đó, chọn giúp mình",SELECT_OPTION,SIM-SELECT_OPTION-16,ai_synthetic
+SIM-SELECT_OPTION-16-4,"Giờ này được, chốt đi",SELECT_OPTION,SIM-SELECT_OPTION-16,ai_synthetic
+SIM-SELECT_OPTION-17-1,"Cái ghi ngày mai đó, mình lấy",SELECT_OPTION,SIM-SELECT_OPTION-17,ai_synthetic
+SIM-SELECT_OPTION-17-2,Chọn lịch ngày mai trong số trên,SELECT_OPTION,SIM-SELECT_OPTION-17,ai_synthetic
+SIM-SELECT_OPTION-17-3,Tôi lấy gợi ý rơi vào ngày mai,SELECT_OPTION,SIM-SELECT_OPTION-17,ai_synthetic
+SIM-SELECT_OPTION-17-4,Lấy thẻ khám vào ngày mai,SELECT_OPTION,SIM-SELECT_OPTION-17,ai_synthetic
+SIM-SELECT_OPTION-18-1,Mình vẫn chọn giờ đầu đã xem,SELECT_OPTION,SIM-SELECT_OPTION-18,ai_synthetic
+SIM-SELECT_OPTION-18-2,Lấy lại phương án ban đầu trong danh sách,SELECT_OPTION,SIM-SELECT_OPTION-18,ai_synthetic
+SIM-SELECT_OPTION-18-3,Chốt cái đầu hồi nãy,SELECT_OPTION,SIM-SELECT_OPTION-18,ai_synthetic
+SIM-SELECT_OPTION-18-4,Quay lại và chọn mục đầu cho tui,SELECT_OPTION,SIM-SELECT_OPTION-18,ai_synthetic
+SIM-SELECT_OPTION-19-1,Lấy phương án C cho em,SELECT_OPTION,SIM-SELECT_OPTION-19,ai_synthetic
+SIM-SELECT_OPTION-19-2,Tôi chốt khung C,SELECT_OPTION,SIM-SELECT_OPTION-19,ai_synthetic
+SIM-SELECT_OPTION-19-3,Tôi chọn mục C vừa hiển thị,SELECT_OPTION,SIM-SELECT_OPTION-19,ai_synthetic
+SIM-SELECT_OPTION-19-4,Chon C nhe,SELECT_OPTION,SIM-SELECT_OPTION-19,ai_synthetic
+SIM-SELECT_OPTION-20-1,Lựa chọn duy nhất đó được đấy,SELECT_OPTION,SIM-SELECT_OPTION-20,ai_synthetic
+SIM-SELECT_OPTION-20-2,Chọn luôn thẻ duy nhất,SELECT_OPTION,SIM-SELECT_OPTION-20,ai_synthetic
+SIM-SELECT_OPTION-20-3,Có mỗi một giờ thì tôi lấy giờ đó,SELECT_OPTION,SIM-SELECT_OPTION-20,ai_synthetic
+SIM-SELECT_OPTION-20-4,Chốt suất duy nhất này,SELECT_OPTION,SIM-SELECT_OPTION-20,ai_synthetic
+SIM-STOP_OR_RESET-01-1,Thôi không muốn đi khám lúc này nữa,STOP_OR_RESET,SIM-STOP_OR_RESET-01,ai_synthetic
+SIM-STOP_OR_RESET-01-2,Để sau tôi mới tìm giờ,STOP_OR_RESET,SIM-STOP_OR_RESET-01,ai_synthetic
+SIM-STOP_OR_RESET-01-3,Ngừng việc tìm kiếm này lại,STOP_OR_RESET,SIM-STOP_OR_RESET-01,ai_synthetic
+SIM-STOP_OR_RESET-01-4,Toi chua can lich nua,STOP_OR_RESET,SIM-STOP_OR_RESET-01,ai_synthetic
+SIM-STOP_OR_RESET-02-1,Hãy đưa tôi về bước đầu,STOP_OR_RESET,SIM-STOP_OR_RESET-02,ai_synthetic
+SIM-STOP_OR_RESET-02-2,Quay về chỗ bắt đầu tìm lịch,STOP_OR_RESET,SIM-STOP_OR_RESET-02,ai_synthetic
+SIM-STOP_OR_RESET-02-3,Làm mới phiên tìm từ bước một,STOP_OR_RESET,SIM-STOP_OR_RESET-02,ai_synthetic
+SIM-STOP_OR_RESET-02-4,Về bước đầu để tìm từ đầu nhé,STOP_OR_RESET,SIM-STOP_OR_RESET-02,ai_synthetic
+SIM-STOP_OR_RESET-03-1,"Bỏ các lựa chọn cũ, bắt đầu lượt khác",STOP_OR_RESET,SIM-STOP_OR_RESET-03,ai_synthetic
+SIM-STOP_OR_RESET-03-2,Tôi muốn làm một lượt mới,STOP_OR_RESET,SIM-STOP_OR_RESET-03,ai_synthetic
+SIM-STOP_OR_RESET-03-3,Xóa hết để bắt đầu tra lần khác,STOP_OR_RESET,SIM-STOP_OR_RESET-03,ai_synthetic
+SIM-STOP_OR_RESET-03-4,Tim luot khac tu dau,STOP_OR_RESET,SIM-STOP_OR_RESET-03,ai_synthetic
+SIM-STOP_OR_RESET-04-1,"Đủ rồi, không gửi thêm lịch nữa",STOP_OR_RESET,SIM-STOP_OR_RESET-04,ai_synthetic
+SIM-STOP_OR_RESET-04-2,Không gợi ý tiếp nữa bạn,STOP_OR_RESET,SIM-STOP_OR_RESET-04,ai_synthetic
+SIM-STOP_OR_RESET-04-3,Tôi không xem các lịch này nữa,STOP_OR_RESET,SIM-STOP_OR_RESET-04,ai_synthetic
+SIM-STOP_OR_RESET-04-4,Ngưng tìm thêm giúp tôi,STOP_OR_RESET,SIM-STOP_OR_RESET-04,ai_synthetic
+SIM-STOP_OR_RESET-05-1,Tôi không tiếp tục trò chuyện đâu,STOP_OR_RESET,SIM-STOP_OR_RESET-05,ai_synthetic
+SIM-STOP_OR_RESET-05-2,"Hẹn gặp lại, dừng ở đây",STOP_OR_RESET,SIM-STOP_OR_RESET-05,ai_synthetic
+SIM-STOP_OR_RESET-05-3,Cho dừng phiên trao đổi,STOP_OR_RESET,SIM-STOP_OR_RESET-05,ai_synthetic
+SIM-STOP_OR_RESET-05-4,Đừng chat tiếp nữa nha,STOP_OR_RESET,SIM-STOP_OR_RESET-05,ai_synthetic
+SIM-STOP_OR_RESET-06-1,Bỏ tìm kiếm đang thực hiện,STOP_OR_RESET,SIM-STOP_OR_RESET-06,ai_synthetic
+SIM-STOP_OR_RESET-06-2,Dẹp yêu cầu này đi,STOP_OR_RESET,SIM-STOP_OR_RESET-06,ai_synthetic
+SIM-STOP_OR_RESET-06-3,Hủy việc tra cứu hiện tại,STOP_OR_RESET,SIM-STOP_OR_RESET-06,ai_synthetic
+SIM-STOP_OR_RESET-06-4,huy phan dang tim,STOP_OR_RESET,SIM-STOP_OR_RESET-06,ai_synthetic
+SIM-STOP_OR_RESET-07-1,"Cho mình chuyển qua tự đặt, dừng trợ lý",STOP_OR_RESET,SIM-STOP_OR_RESET-07,ai_synthetic
+SIM-STOP_OR_RESET-07-2,"Tôi tự làm tiếp, kết thúc nhé",STOP_OR_RESET,SIM-STOP_OR_RESET-07,ai_synthetic
+SIM-STOP_OR_RESET-07-3,"Không cần chat nữa, để mình tự đặt",STOP_OR_RESET,SIM-STOP_OR_RESET-07,ai_synthetic
+SIM-STOP_OR_RESET-07-4,Quay về đặt thủ công thôi,STOP_OR_RESET,SIM-STOP_OR_RESET-07,ai_synthetic
+SIM-STOP_OR_RESET-08-1,"Dừng hết, cảm ơn bạn",STOP_OR_RESET,SIM-STOP_OR_RESET-08,ai_synthetic
+SIM-STOP_OR_RESET-08-2,Thôi nha cảm ơn nhiều,STOP_OR_RESET,SIM-STOP_OR_RESET-08,ai_synthetic
+SIM-STOP_OR_RESET-08-3,"Tôi không cần gì thêm, đóng lại",STOP_OR_RESET,SIM-STOP_OR_RESET-08,ai_synthetic
+SIM-STOP_OR_RESET-08-4,Cam on du roi,STOP_OR_RESET,SIM-STOP_OR_RESET-08,ai_synthetic
+SIM-STOP_OR_RESET-09-1,Không hẹn giờ nào nữa,STOP_OR_RESET,SIM-STOP_OR_RESET-09,ai_synthetic
+SIM-STOP_OR_RESET-09-2,"Chưa cần đặt lúc này, dừng lại",STOP_OR_RESET,SIM-STOP_OR_RESET-09,ai_synthetic
+SIM-STOP_OR_RESET-09-3,"Tôi sẽ không chọn lịch nào cả, thôi nhé",STOP_OR_RESET,SIM-STOP_OR_RESET-09,ai_synthetic
+SIM-STOP_OR_RESET-09-4,Bỏ qua tìm hẹn lần này,STOP_OR_RESET,SIM-STOP_OR_RESET-09,ai_synthetic
+SIM-STOP_OR_RESET-10-1,Em muốn xóa toàn bộ phiên đang tìm,STOP_OR_RESET,SIM-STOP_OR_RESET-10,ai_synthetic
+SIM-STOP_OR_RESET-10-2,Đưa các tiêu chí về trạng thái ban đầu,STOP_OR_RESET,SIM-STOP_OR_RESET-10,ai_synthetic
+SIM-STOP_OR_RESET-10-3,Dọn hết bộ lọc tìm lịch hộ em,STOP_OR_RESET,SIM-STOP_OR_RESET-10,ai_synthetic
+SIM-STOP_OR_RESET-10-4,reset het tieu chi,STOP_OR_RESET,SIM-STOP_OR_RESET-10,ai_synthetic
+SIM-STOP_OR_RESET-11-1,Nhập mới từ đầu nhé đừng dùng thông tin cũ,STOP_OR_RESET,SIM-STOP_OR_RESET-11,ai_synthetic
+SIM-STOP_OR_RESET-11-2,Bỏ hết phần trên để nhập mới,STOP_OR_RESET,SIM-STOP_OR_RESET-11,ai_synthetic
+SIM-STOP_OR_RESET-11-3,Tìm mới không kèm điều kiện trước,STOP_OR_RESET,SIM-STOP_OR_RESET-11,ai_synthetic
+SIM-STOP_OR_RESET-11-4,Quên thông tin đang tìm đi bắt đầu mới,STOP_OR_RESET,SIM-STOP_OR_RESET-11,ai_synthetic
+SIM-STOP_OR_RESET-12-1,Tạm thời ngưng tra cứu,STOP_OR_RESET,SIM-STOP_OR_RESET-12,ai_synthetic
+SIM-STOP_OR_RESET-12-2,Tạm dừng tìm giúp mình,STOP_OR_RESET,SIM-STOP_OR_RESET-12,ai_synthetic
+SIM-STOP_OR_RESET-12-3,Thôi tạm nghỉ ở đây,STOP_OR_RESET,SIM-STOP_OR_RESET-12,ai_synthetic
+SIM-STOP_OR_RESET-12-4,dung tam thoi di,STOP_OR_RESET,SIM-STOP_OR_RESET-12,ai_synthetic
+SIM-STOP_OR_RESET-13-1,Mình không tìm giúp người nhà nữa,STOP_OR_RESET,SIM-STOP_OR_RESET-13,ai_synthetic
+SIM-STOP_OR_RESET-13-2,Hủy lượt tìm cho con đi,STOP_OR_RESET,SIM-STOP_OR_RESET-13,ai_synthetic
+SIM-STOP_OR_RESET-13-3,Thôi dừng tra lịch cho bố,STOP_OR_RESET,SIM-STOP_OR_RESET-13,ai_synthetic
+SIM-STOP_OR_RESET-13-4,Bỏ lượt tìm giúp mẹ,STOP_OR_RESET,SIM-STOP_OR_RESET-13,ai_synthetic
+SIM-STOP_OR_RESET-14-1,Dừng giới thiệu các giờ khám,STOP_OR_RESET,SIM-STOP_OR_RESET-14,ai_synthetic
+SIM-STOP_OR_RESET-14-2,Không cần đưa thêm thẻ nào,STOP_OR_RESET,SIM-STOP_OR_RESET-14,ai_synthetic
+SIM-STOP_OR_RESET-14-3,Đừng gợi ý giờ khám tiếp,STOP_OR_RESET,SIM-STOP_OR_RESET-14,ai_synthetic
+SIM-STOP_OR_RESET-14-4,Ngưng hiện thêm thẻ cho mình,STOP_OR_RESET,SIM-STOP_OR_RESET-14,ai_synthetic
+SIM-STOP_OR_RESET-15-1,Xóa toàn bộ thông tin lọc vừa chọn,STOP_OR_RESET,SIM-STOP_OR_RESET-15,ai_synthetic
+SIM-STOP_OR_RESET-15-2,Reset hết các mục tìm kiếm vừa chọn,STOP_OR_RESET,SIM-STOP_OR_RESET-15,ai_synthetic
+SIM-STOP_OR_RESET-15-3,Gỡ tất cả giới hạn làm lại,STOP_OR_RESET,SIM-STOP_OR_RESET-15,ai_synthetic
+SIM-STOP_OR_RESET-15-4,Bo toan bo rang buoc,STOP_OR_RESET,SIM-STOP_OR_RESET-15,ai_synthetic
+SIM-STOP_OR_RESET-16-1,Thôi hẹn bạn bữa khác tôi thoát,STOP_OR_RESET,SIM-STOP_OR_RESET-16,ai_synthetic
+SIM-STOP_OR_RESET-16-2,Mình thoát đây không tìm nữa,STOP_OR_RESET,SIM-STOP_OR_RESET-16,ai_synthetic
+SIM-STOP_OR_RESET-16-3,Đóng trợ lý thôi,STOP_OR_RESET,SIM-STOP_OR_RESET-16,ai_synthetic
+SIM-STOP_OR_RESET-16-4,Thoát phần tìm giờ giùm mình,STOP_OR_RESET,SIM-STOP_OR_RESET-16,ai_synthetic
+SIM-STOP_OR_RESET-17-1,"Chưa chọn được, dừng ở đây đã",STOP_OR_RESET,SIM-STOP_OR_RESET-17,ai_synthetic
+SIM-STOP_OR_RESET-17-2,"Thôi để lúc khác quyết, dừng chat",STOP_OR_RESET,SIM-STOP_OR_RESET-17,ai_synthetic
+SIM-STOP_OR_RESET-17-3,Em chưa quyết định nên ngừng tìm nha,STOP_OR_RESET,SIM-STOP_OR_RESET-17,ai_synthetic
+SIM-STOP_OR_RESET-17-4,"Chưa cần nữa, tắt đi",STOP_OR_RESET,SIM-STOP_OR_RESET-17,ai_synthetic
+SIM-STOP_OR_RESET-18-1,Kết thúc lượt hỏi đáp này,STOP_OR_RESET,SIM-STOP_OR_RESET-18,ai_synthetic
+SIM-STOP_OR_RESET-18-2,Khép lại phiên chat giúp tôi,STOP_OR_RESET,SIM-STOP_OR_RESET-18,ai_synthetic
+SIM-STOP_OR_RESET-18-3,Dừng hỗ trợ ở đây là được,STOP_OR_RESET,SIM-STOP_OR_RESET-18,ai_synthetic
+SIM-STOP_OR_RESET-18-4,Dung cuoc hoi dap,STOP_OR_RESET,SIM-STOP_OR_RESET-18,ai_synthetic
+SIM-STOP_OR_RESET-19-1,Bắt đầu một tìm kiếm khác từ số không,STOP_OR_RESET,SIM-STOP_OR_RESET-19,ai_synthetic
+SIM-STOP_OR_RESET-19-2,Xử lý lại từ đầu không giữ lựa chọn cũ,STOP_OR_RESET,SIM-STOP_OR_RESET-19,ai_synthetic
+SIM-STOP_OR_RESET-19-3,Làm lại hết lượt tra đi,STOP_OR_RESET,SIM-STOP_OR_RESET-19,ai_synthetic
+SIM-STOP_OR_RESET-19-4,Tạo yêu cầu mới hoàn toàn nha,STOP_OR_RESET,SIM-STOP_OR_RESET-19,ai_synthetic
+SIM-STOP_OR_RESET-20-1,Tôi không muốn dùng chatbot nữa,STOP_OR_RESET,SIM-STOP_OR_RESET-20,ai_synthetic
+SIM-STOP_OR_RESET-20-2,Ngừng trợ lý ảo giúp em,STOP_OR_RESET,SIM-STOP_OR_RESET-20,ai_synthetic
+SIM-STOP_OR_RESET-20-3,Đóng cuộc nói chuyện này giùm,STOP_OR_RESET,SIM-STOP_OR_RESET-20,ai_synthetic
+SIM-STOP_OR_RESET-20-4,Thoi tat tro ly,STOP_OR_RESET,SIM-STOP_OR_RESET-20,ai_synthetic
