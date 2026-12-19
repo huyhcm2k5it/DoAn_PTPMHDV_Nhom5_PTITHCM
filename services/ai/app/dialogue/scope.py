@@ -1,6 +1,7 @@
 import re
 
 from app.nlu.departments import fold
+from app.nlu.slots import NAMES
 
 
 def outside(text: str) -> bool:
@@ -13,7 +14,15 @@ def outside(text: str) -> bool:
 
 
 def ambiguous(text: str) -> bool:
-    return "khám mặt" in text.casefold() or bool(
+    words = " " + fold(text) + " "
+    departments = [
+        k for k, v in NAMES.items() if any(f" {term} " in words for term in v)
+    ]
+    if len(departments) > 1 or re.search(
+        r"\b(?:bo|xoa|go) (?:hay|hoac) (?:giu|them)\b", words
+    ):
+        return True
+    return bool(re.search(r"\b(?:khám|khoa|da) mặt\b", text.casefold())) or bool(
         re.search(
             r"\b(?:gio ruoi|co so khac|them ca ngay|(?:thi|van|bac si) mai)\b",
             fold(text),

@@ -22,6 +22,9 @@ def invoke(fsm, state, text):
 @pytest.mark.parametrize(
     "text,intent,action",
     [
+        ("Khám mắt hay khám tim mạch?", Intent.ASK_SERVICE, Action.ASK_CLARIFICATION),
+        ("Xóa hay giữ phí?", Intent.ASK_PRICE, Action.ASK_CLARIFICATION),
+        ("Vì sao chọn giờ này?", Intent.ASK_SERVICE, Action.ASK_CLARIFICATION),
         ("thời tiết", None, Action.OUT_OF_SCOPE),
         ("khó thở", None, Action.SAFETY_REDIRECT),
         ("khám mặt", None, Action.ASK_CLARIFICATION),
@@ -40,3 +43,52 @@ def test_interrupt(text, intent, action):
     result = invoke(fsm, state, text)
     assert result.reply.action == action
     assert result.reply.slots == (Slots() if action == Action.CANCEL else state.slots)
+
+
+def test_confirm_department_then_explicit_refusal():
+    from app.clients.catalog import Department
+    from app.nlu.specialty import Specialty
+    from training.conversation_cases import BASE
+    from training.eval_conversations import Source
+
+    class Catalog(Source):
+        async def departments(self):
+            return [
+                Department(
+                    id=BASE.department_id,
+                    code="DEMO-DEP-05",
+                    name="Mắt",
+                    status="ACTIVE",
+                )
+            ]
+
+    src = Catalog("ok")
+    fsm = Dialogue(
+        lambda _: None,
+        "stub",
+        lambda _: src,
+        None,
+        None,
+        specialty=Specialty(frozenset(["đo thị lực"]), lambda _: "DEMO-DEP-05"),
+    )
+    first = invoke(fsm, Snapshot(Slots()), "đo thị lực")
+    assert (
+        first.reply.slots == Slots() and first.pending_department == BASE.department_id
+    )
+    pending = Snapshot(first.reply.slots, pending_department=first.pending_department)
+    assert invoke(fsm, pending, "không").reply.slots == Slots()
+    assert (
+        invoke(fsm, pending, "đồng ý").reply.slots.department_id == BASE.department_id
+    )
+
+
+def test_explain_card_without_handoff():
+    from training.conversation_cases import BASE
+    from training.eval_conversations import NOW, Source
+
+    src = Source("ok")
+    options = asyncio.run(src.options(BASE, "test", NOW))
+    fsm = Dialogue(lambda _: None, "stub", None, None, None, now=lambda: NOW)
+    result = invoke(fsm, Snapshot(BASE, options.cards), "Vì sao chọn thẻ thứ hai?")
+    assert result.reply.action == Action.RESPOND
+    assert options.cards[1].reason in result.reply.message

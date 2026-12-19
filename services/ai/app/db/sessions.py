@@ -74,7 +74,8 @@ class Sessions:
         ).one()
         cards = c.execute(
             text("""SELECT card FROM chat_suggestions WHERE session_id=:sid
-             AND active AND expires_at>clock_timestamp() ORDER BY position"""),
+             AND active AND NOT EXISTS (SELECT 1 FROM chat_suggestions WHERE session_id=:sid
+                AND active AND expires_at<=statement_timestamp()) ORDER BY position"""),
             params,
         ).scalars()
         return Snapshot(

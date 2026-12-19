@@ -47,3 +47,59 @@ def test_replay_concurrency_and_owner(chat_db):
         )
     with pytest.raises(ChatError, match="SESSION_NOT_FOUND"):
         db.read(user, sid, turn)
+
+
+def test_failed_write_rolls_back_and_expiry_never_renumbers(chat_db):
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy.exc import IntegrityError
+
+    from app.reco.filters import Candidate, FilterResult
+    from app.reco.rank import rank
+
+    db = Sessions(chat_db)
+    meta = Meta(correlationId="expiry")
+    user = uuid4()
+    sid = db.create(user, meta).session_id
+    turn = Turn(text="Lịch", locale="vi-VN", request_id=uuid4(), context_version=0)
+    rows = tuple(
+        Candidate(
+            uuid4(),
+            datetime.now(UTC) + timedelta(hours=i),
+            uuid4(),
+            uuid4(),
+            "Demo",
+            uuid4(),
+            200000,
+        )
+        for i in (1, 2)
+    )
+    cards = rank(FilterResult(rows, False), Slots(), "Demo").cards
+    reply = Reply(
+        session_id=sid,
+        message_id=uuid4(),
+        context_version=1,
+        intent=None,
+        action=Action.PRESENT_OPTIONS,
+        message="OK",
+        slots=Slots(specialty="Mắt"),
+        cards=list(cards),
+        model_version="test",
+        meta=meta,
+    )
+    with pytest.raises(IntegrityError):
+        db.save(
+            user,
+            sid,
+            turn,
+            Decision(reply.model_copy(update={"cards": [cards[0], cards[0]]})),
+        )
+    assert db.read(user, sid, turn) == Snapshot(Slots())
+    db.save(user, sid, turn, Decision(reply))
+    next_turn = turn.model_copy(update={"request_id": uuid4(), "context_version": 1})
+    assert db.read(user, sid, next_turn).cards == cards
+    with chat_db.begin() as c:
+        c.exec_driver_sql(
+            "UPDATE chat_suggestions SET expires_at=now() WHERE position=1"
+        )
+    assert not db.read(user, sid, next_turn).cards

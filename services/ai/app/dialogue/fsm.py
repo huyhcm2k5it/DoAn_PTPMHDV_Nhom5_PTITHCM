@@ -99,6 +99,21 @@ class Dialogue:
         if ambiguous(text):
             return respond(CLARIFY)
         cid = meta.correlationId
+        if fold(text).startswith(("vi sao ", "tai sao ", "giai thich ")):
+            index = extract_slots(
+                text, now=now, intent=Intent.SELECT_OPTION
+            ).values.selection_index
+            if not index and len(state.cards) == 1:
+                index = 1
+            if not index or index > len(state.cards):
+                return respond(CLARIFY)
+            card = state.cards[index - 1]
+            return respond(
+                Answer(
+                    Action.RESPOND,
+                    f"Thẻ {index} · {card.doctor_name}. {card.reason} Chưa giữ chỗ.",
+                )
+            )
         yes = fold(text) in {
             "co",
             "dong y",
@@ -118,7 +133,11 @@ class Dialogue:
         accepting = state.pending_department and yes
         if selection:
             intent = Intent.SELECT_OPTION
-        elif accepting:
+        elif accepting or (
+            self.specialty.classifier
+            and not state.slots.department_id
+            and text.strip().casefold() in self.specialty.phrases
+        ):
             intent = Intent.FIND_SLOT
         else:
             intent = await run_in_threadpool(self.predict, text)
@@ -213,7 +232,7 @@ class Dialogue:
                 patch.clarify == {"request"} and state.slots.department_id
             ):
                 return respond(CLARIFY)
-            slots = update.slots
+            slots = update.slots.model_copy(update={"selection_index": None})
             matches = [
                 d
                 for d in departments
