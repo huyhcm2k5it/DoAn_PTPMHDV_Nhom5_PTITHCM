@@ -23,6 +23,50 @@ import { ScheduleAdmin } from '../src/features/appointment/pages/ScheduleAdmin';
 import { createAppointmentApi } from '../src/features/appointment/api';
 import type { AppointmentApi } from '../src/features/appointment/types';
 afterEach(cleanup);
+it('edits in Vietnam time and reports invalid ranges next to the fields', async () => {
+  const item = {
+    id: 's',
+    version: 1,
+    doctorId: 'd',
+    serviceId: 'v',
+    room: 'A',
+    startAt: '2099-01-01T17:00:00Z',
+    endAt: '2099-01-01T18:00:00Z',
+    slotMinutes: 15,
+    capacityPerSlot: 2,
+  };
+  const updateSchedule = vi.fn().mockResolvedValue({ ...item, version: 2 });
+  const api = {
+    listSchedules: vi.fn().mockResolvedValue({ items: [item], total: 1 }),
+    updateSchedule,
+  } as unknown as AppointmentApi;
+  const catalog = {
+    departments: async () => [],
+    services: async () => [{ id: 'v', name: 'Khám' }],
+    doctors: async () => ({
+      items: [{ id: 'd', displayName: 'BS A' }],
+      total: 1,
+    }),
+  } as unknown as CatalogApi;
+  render(<ScheduleAdmin api={api} catalog={catalog} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Sửa' }));
+  const start = screen.getByLabelText('Bắt đầu') as HTMLInputElement;
+  expect(start.value).toBe('2099-01-02T00:00');
+  expect(screen.getByText(/Giờ Việt Nam/)).toBeTruthy();
+  fireEvent.change(start, { target: { value: '2099-01-02T01:30' } });
+  fireEvent.submit(start.form!);
+  expect(screen.getByRole('alert').textContent).toContain('Giờ kết thúc');
+  expect(updateSchedule).not.toHaveBeenCalled();
+  fireEvent.change(start, { target: { value: '2099-01-02T00:15' } });
+  fireEvent.submit(start.form!);
+  await waitFor(() =>
+    expect(updateSchedule).toHaveBeenCalledWith(
+      's',
+      expect.objectContaining({ startAt: '2099-01-01T17:15:00.000Z' }),
+      expect.any(String),
+    ),
+  );
+});
 it('filters all schedule pages on the server using Vietnamese day bounds', async () => {
   const listSchedules = vi.fn().mockResolvedValue({ items: [], total: 0 });
   render(

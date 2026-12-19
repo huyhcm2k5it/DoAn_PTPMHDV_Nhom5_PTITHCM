@@ -204,6 +204,45 @@ it('clamps the page when the last history page disappears', async () => {
   expect(screen.getByText('Trang 1 / 2')).toBeTruthy();
 });
 
+it('separates historical summaries from tickets and copies the complete selected id', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const items = [
+    'CANCELLED',
+    'COMPLETED',
+    'NO_SHOW',
+    'EXPIRED',
+    'PENDING_PAYMENT',
+    'CONFIRMED',
+  ].map((state, i) => ({ ...appointment(i === 5 ? id : 'old-' + i), state }));
+  const api = {
+    listAppointments: vi.fn().mockResolvedValue({ items, total: items.length }),
+  } as unknown as AppointmentApi;
+  const patientApi = {
+    list: vi.fn().mockResolvedValue({ items: [alice], total: 1 }),
+  } as unknown as PatientApi;
+  render(
+    <MemoryRouter>
+      <MyAppointments api={api} patientApi={patientApi} />
+    </MemoryRouter>,
+  );
+  const button = await screen.findByRole('button', { name: 'Xem vé khám' });
+  expect(screen.getAllByRole('button', { name: 'Xem tóm tắt' })).toHaveLength(
+    5,
+  );
+  expect(screen.queryByText('Vé khám điện tử')).toBeNull();
+  fireEvent.click(button);
+  expect(button.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('Vé khám điện tử')).toBeTruthy();
+  expect(screen.getByText('Mã lịch: #11111111')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Sao chép mã lịch' }));
+  await screen.findByText('Đã sao chép');
+  expect(writeText).toHaveBeenCalledWith(id);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Xem tóm tắt' })[1]);
+  expect(screen.queryByText('Vé khám điện tử')).toBeNull();
+  expect(screen.queryByText('Đã sao chép')).toBeNull();
+});
 it('renders and filters the actual IN_SERVICE state', async () => {
   const listAppointments = vi
     .fn()

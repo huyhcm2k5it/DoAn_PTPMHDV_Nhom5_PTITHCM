@@ -1,6 +1,10 @@
 import type { PatientApi, PatientProfile } from '../../patient/types';
-import { appointmentLabels, formatAppointmentTime } from '../display';
-import { useEffect, useState } from 'react';
+import {
+  appointmentLabels,
+  formatAppointmentTime,
+  shortAppointmentId,
+} from '../display';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { AppointmentApi, AppointmentSummary } from '../types';
 import { Loading } from '../../../shared/ui/Loading';
@@ -8,6 +12,37 @@ import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ErrorPanel } from '../../../shared/ui/ErrorPanel';
 import type { CatalogApi } from '../../catalog/types';
 import { useAppointmentCatalog } from '../useAppointmentCatalog';
+function hasTicket(state: string) {
+  return state === 'CONFIRMED' || state === 'CHECKED_IN';
+}
+function AppointmentCode({ id }: { id: string }) {
+  const [status, setStatus] = useState<'copied' | 'manual'>();
+  return (
+    <div className="appointment-code">
+      <span className="ticket-code">{shortAppointmentId(id)}</span>
+      <button
+        className="button button-secondary"
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(id);
+            setStatus('copied');
+          } catch {
+            setStatus('manual');
+          }
+        }}
+      >
+        {status === 'copied' ? 'Đã sao chép' : 'Sao chép mã lịch'}
+      </button>
+      {shortAppointmentId(id) !== id && (
+        <details open={status === 'manual'}>
+          <summary>Xem mã đầy đủ</summary>
+          <code>{id}</code>
+        </details>
+      )}
+    </div>
+  );
+}
 export function MyAppointments({
   api,
   patientApi,
@@ -50,6 +85,7 @@ export function MyAppointments({
   );
   const [total, setTotal] = useState(0);
   const [retry, setRetry] = useState(0);
+  const ticket = useRef<HTMLElement>(null);
   const [selectedId, setSelectedId] = useState<string>();
   useEffect(() => {
     if (!patientApi) return;
@@ -74,7 +110,13 @@ export function MyAppointments({
     return () => controller.abort();
   }, [patientApi]);
   useEffect(() => {
-    if (!patientApi || !patientId) return;
+    if (!patientApi) return;
+    setItems(undefined);
+    setSelectedId(undefined);
+    if (!patientId) {
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setError(undefined);
@@ -123,6 +165,7 @@ export function MyAppointments({
     event?.preventDefault();
     if (!patientId) return;
     setLoading(true);
+    setItems(undefined);
     setError(undefined);
     try {
       setItems((await api.listAppointments(patientId)).items);
@@ -263,15 +306,25 @@ export function MyAppointments({
         <div className="appointments-layout">
           <div className="state-card appointments-list">
             {visible?.map((item) => (
-              <article className="appointment-card" key={item.appointmentId}>
+              <article
+                className="appointment-card"
+                key={item.appointmentId}
+                aria-current={
+                  selected?.appointmentId === item.appointmentId || undefined
+                }
+              >
                 <div className="profile-card-copy">
                   <p className="status-pill">
                     {appointmentLabels[item.state] ?? item.state}
                   </p>
-                  <p className="field-hint">Mã lịch: {item.appointmentId}</p>
+                  <p className="field-hint">
+                    Mã lịch: {shortAppointmentId(item.appointmentId)}
+                  </p>
                   <h2>{describe(item).doctor}</h2>
                   <p>
-                    {describe(item).department} · {describe(item).service}
+                    {[describe(item).department, describe(item).service]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                   <p>Người khám: {patientName}</p>
                   <p>
@@ -289,22 +342,43 @@ export function MyAppointments({
                   <button
                     type="button"
                     className="button button-secondary"
-                    onClick={() => setSelectedId(item.appointmentId)}
+                    aria-pressed={
+                      selected?.appointmentId === item.appointmentId
+                    }
+                    aria-controls="selected-appointment"
+                    onClick={() => {
+                      setSelectedId(item.appointmentId);
+                      ticket.current?.focus({ preventScroll: true });
+                      ticket.current?.scrollIntoView?.({ block: 'nearest' });
+                    }}
                   >
-                    Xem vé khám
+                    {hasTicket(item.state) ? 'Xem vé khám' : 'Xem tóm tắt'}
                   </button>
                 </div>
               </article>
             ))}
           </div>
-          <aside className="state-card appointment-ticket">
-            <h2>Vé khám điện tử</h2>
+          <aside
+            className="state-card appointment-ticket"
+            ref={ticket}
+            id="selected-appointment"
+            tabIndex={-1}
+            aria-labelledby="ticket-heading"
+          >
+            <h2 id="ticket-heading">
+              {selected && hasTicket(selected.state)
+                ? 'Vé khám điện tử'
+                : 'Tóm tắt lịch khám'}
+            </h2>
             {selected && (
               <>
                 <span className="status-pill">
                   {appointmentLabels[selected.state] ?? selected.state}
                 </span>
-                <p className="ticket-code">{selected.appointmentId}</p>
+                <AppointmentCode
+                  key={selected.appointmentId}
+                  id={selected.appointmentId}
+                />
                 <h3>{patientName}</h3>
                 <p>{describe(selected).doctor}</p>
                 <p>{describe(selected).service}</p>
@@ -313,7 +387,10 @@ export function MyAppointments({
                 </p>
                 <p>{formatAppointmentTime(selected.appointment?.startAt)}</p>
                 <p>
-                  Hồ sơ: {String(selected.appointment?.patientId ?? patientId)}
+                  Hồ sơ:{' '}
+                  {shortAppointmentId(
+                    String(selected.appointment?.patientId ?? patientId),
+                  )}
                 </p>
                 {selected.state === 'CONFIRMED' && (
                   <p>
