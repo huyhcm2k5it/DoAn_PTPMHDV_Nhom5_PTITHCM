@@ -98,15 +98,12 @@ export function AvailableSlots({
     );
     setHoldError(undefined);
   }
+  const suggestedDoctor = ai && selectedSlotId ? doctorId : '';
   useEffect(() => {
     const c = new AbortController();
     async function doctorList() {
       const page = await catalog.doctors(departmentId, doctorPage, c.signal);
-      if (
-        !selectedSlotId ||
-        !doctorId ||
-        page.items.some((x) => x.id === doctorId)
-      )
+      if (!suggestedDoctor || page.items.some((x) => x.id === suggestedDoctor))
         return page;
       // Keep the selected doctor visible even when their page is not open.
       for (
@@ -117,7 +114,7 @@ export function AvailableSlots({
         if (n === doctorPage) continue;
         const next = await catalog.doctors(departmentId, n, c.signal);
         const match = next.items.find(
-          (x) => x.id === doctorId && x.departmentId === departmentId,
+          (x) => x.id === suggestedDoctor && x.departmentId === departmentId,
         );
         if (match) return { ...page, items: [match, ...page.items] };
       }
@@ -143,7 +140,7 @@ export function AvailableSlots({
       },
     );
     return () => c.abort();
-  }, [catalog, departmentId, doctorPage, revision, doctorId, selectedSlotId]);
+  }, [catalog, departmentId, doctorPage, revision, suggestedDoctor]);
   useEffect(() => {
     if (assistedPatient) {
       setProfiles([assistedPatient]);
@@ -190,8 +187,8 @@ export function AvailableSlots({
           (item) =>
             Date.parse(item.startAt) > clock &&
             item.remainingCapacity > 0 &&
-            item.doctorId === doctorId &&
-            item.serviceId === serviceId &&
+            (!ai ||
+              (item.doctorId === doctorId && item.serviceId === serviceId)) &&
             new Intl.DateTimeFormat('sv-SE', {
               timeZone: 'Asia/Ho_Chi_Minh',
             }).format(new Date(item.startAt)) === date,
@@ -202,9 +199,10 @@ export function AvailableSlots({
   const service = services?.find((x) => x.id === serviceId);
   const doctor = doctors?.find((x) => x.id === doctorId);
   const validCatalog =
-    doctor?.departmentId === departmentId &&
-    service?.departmentId === departmentId &&
-    departments?.some((x) => x.id === departmentId);
+    !ai ||
+    (doctor?.departmentId === departmentId &&
+      service?.departmentId === departmentId &&
+      departments?.some((x) => x.id === departmentId));
   const changed =
     ai &&
     (ai.slotId !== selectedSlotId ||
