@@ -8,17 +8,18 @@ from pathlib import Path
 import joblib
 import sklearn
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, f1_score
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.preprocessing import FunctionTransformer
 from sklearn.svm import LinearSVC
 
-from .prepare import LABELS, digest, normalize, output_dir
+from app.nlu.features import minilm_features, normalize
+
+from .eval_intent import ABSTAIN, validation_scores
+from .prepare import LABELS, digest, ensure_unlocked, output_dir
 from .rules import predict_rule
 from .split import development_data
-
-# This is an offline abstention, distinct from the API action NO_MATCH (no slots).
-ABSTAIN = "ABSTAIN"
+from .tuning import tune_pipeline
 
 
 def word_features() -> TfidfVectorizer:
@@ -32,50 +33,67 @@ def build_model(name: str) -> Pipeline:
         return Pipeline(
             [("features", word_features()), ("classifier", MultinomialNB(alpha=1.0))]
         )
-    if name == "M2":
+    if name == "M3":
+        features = FunctionTransformer(minilm_features)
+    elif name == "SVC_WORD":
+        features = word_features()
+    elif name == "M2":
         characters = TfidfVectorizer(
             analyzer="char_wb", ngram_range=(3, 5), preprocessor=normalize
         )
         features = FeatureUnion([("word", word_features()), ("char", characters)])
-        return Pipeline(
-            [
-                ("features", features),
-                ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
-            ]
-        )
-    raise ValueError(f"Unknown intent model {name}")
+    else:
+        raise ValueError(f"Unknown intent model {name}")
+    return Pipeline(
+        [
+            ("features", features),
+            ("classifier", LinearSVC(C=1.0, random_state=42, max_iter=5000)),
+        ]
+    )
 
 
-def validation_scores(rows, predictions) -> dict:
-    expected = [row["intent"] for row in rows]
-    return {
-        "correct": sum(y == p for y, p in zip(expected, predictions, strict=True)),
-        "unmatched": predictions.count(ABSTAIN),
-        "accuracy": accuracy_score(expected, predictions),
-        "macro_f1": f1_score(
-            expected, predictions, labels=LABELS, average="macro", zero_division=0
-        ),
-    }
-
-
-def train(folder: Path, *, demo: bool) -> dict:
+def train(
+    folder: Path, *, demo: bool, encoder_version: str | None = None, tune: bool = False
+) -> dict:
+    if encoder_version is not None and not encoder_version.strip():
+        raise ValueError("Provide the shared encoder revision for M3")
+    ensure_unlocked(folder)
     learning, validation, split = development_data(folder, demo=demo)
+    dest = folder / "tuned" if tune else folder
+    dest.mkdir(exist_ok=True)
     texts = [row["text"] for row in learning]
     labels = [row["intent"] for row in learning]
     queries = [row["text"] for row in validation]
     # Abstentions stay in the denominator, but are not a ninth target class.
     predictions = {"M0": [predict_rule(q) or ABSTAIN for q in queries]}
-    artifacts = {}
-    for name in ("M1", "M2"):
+    fitted = {}
+    tuning = {}
+    if tune:
+        _, _, tuning["SVC_WORD"] = tune_pipeline(
+            "SVC_WORD", build_model("SVC_WORD"), texts, labels, validation
+        )
+    for name in ("M1", "M2", "M3") if encoder_version else ("M1", "M2"):
         pipeline = build_model(name)
-        pipeline.fit(texts, labels)
-        predictions[name] = pipeline.predict(queries).tolist()
-        path = folder / f"{name}.joblib"
+        if tune:
+            pipeline, predictions[name], tuning[name] = tune_pipeline(
+                name, pipeline, texts, labels, validation
+            )
+        else:
+            pipeline.fit(texts, labels)
+            predictions[name] = pipeline.predict(queries).tolist()
+        fitted[name] = pipeline
+
+    # A missing encoder must not overwrite previously measured M1/M2 artifacts.
+    artifacts = {}
+    for name, pipeline in fitted.items():
+        path = dest / f"{name}.joblib"
         joblib.dump(pipeline, path, compress=3)
         artifacts[path.name] = digest(path)
 
     report = {
         "mode": split["mode"],
+        "encoder_version": encoder_version,
+        "tuning": tuning,
         "dataset_sha256": split["dataset_sha256"],
         "split_sha256": digest(folder / "split.json"),
         "seed": split["seed"],
@@ -98,7 +116,7 @@ def train(folder: Path, *, demo: bool) -> dict:
             for i, row in enumerate(validation)
         ],
     }
-    (folder / "validation.json").write_text(
+    (dest / "validation.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return report
@@ -107,11 +125,22 @@ def train(folder: Path, *, demo: bool) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--tune", action="store_true", help="Tune candidates into a separate directory"
+    )
+    parser.add_argument(
+        "--encoder-version", help="Also run M3 with this shared encoder revision"
+    )
+    parser.add_argument(
         "--demo", action="store_true", help="Use the synthetic rehearsal split"
     )
     args = parser.parse_args()
     try:
-        report = train(output_dir(args.demo), demo=args.demo)
+        report = train(
+            output_dir(args.demo),
+            demo=args.demo,
+            encoder_version=args.encoder_version,
+            tune=args.tune,
+        )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(
@@ -120,7 +149,14 @@ def main() -> None:
     for name, score in report["validation"].items():
         print(
             f"{name}: correct={score['correct']} unmatched={score['unmatched']} "
-            f"accuracy={score['accuracy']:.4f} macro_f1={score['macro_f1']:.4f}"
+            f"accuracy={score['accuracy']:.4f} macro_precision={score['macro_precision']:.4f} "
+            f"macro_recall={score['macro_recall']:.4f} macro_f1={score['macro_f1']:.4f}"
+        )
+    for name, item in report["tuning"].items():
+        print(
+            f"{name} {item['params']} margin={item['threshold']:.5f} "
+            f"clarified={item['ambiguous_asked']}/{item['ambiguous_total']} "
+            f"macro_f1_after={item['with_clarification']['macro_f1']:.4f}"
         )
 
 

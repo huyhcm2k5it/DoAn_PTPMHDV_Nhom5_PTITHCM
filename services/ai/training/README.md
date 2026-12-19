@@ -29,6 +29,57 @@ Toàn bộ 960 câu đều do AI soạn để thử quy trình. Trong đó 320 c
 
 M0 không khớp luật 48 lần, tính cả 48 vào số câu sai. M2 đúng riêng 8 câu, M1 đúng riêng 6 câu. Chênh lệch ròng chỉ 2 câu. M2 còn nhầm 3 yêu cầu sửa điều kiện thành hỏi giá và 3 câu tìm lịch thành hỏi dịch vụ. M1 và M2 khác cả đặc trưng lẫn thuật toán. Cần phép thử [tách ảnh hưởng của ký tự](../docs/NGHIEM_THU.md) trước khi quy chênh lệch cho n-gram ký tự. Chưa chọn mô hình triển khai.
 
+<a id="pr-3"></a>
+
+## PR 3 · Hiệu chỉnh, so sánh và hỏi lại
+
+Chạy sau hai bước `training.prepare` và `training.split` ở trên. Hai lệnh dưới lưu riêng vào `artifacts/demo/tuned/`. Mở `comparison.html` để xem biểu đồ, bảng hỏi lại và ma trận nhầm lẫn. Khi chạy lại cần tạo báo cáo mới sau mỗi lần huấn luyện.
+
+```powershell
+.\.venv\Scripts\python.exe -m training.train_intent --demo --tune
+.\.venv\Scripts\python.exe -m training.benchmark --demo --tuned
+```
+
+**M3 chờ [encoder của Hưng](../app/ml/)**. Khi có mã và thư viện dùng chung, truyền thêm `--encoder-version` kèm mã phiên bản thực tế cho cả hai lệnh. Đây là mã do người chạy cung cấp. Huy kiểm tra `encode(texts)` trả đúng số hàng, 384 cột, giá trị hữu hạn và chuẩn L2 bằng 1. Chỉ huấn luyện LinearSVC, dùng lại cùng ma trận vector cho các giá trị C. Bộ kiểm thử dùng vector giả để thử giao diện. Không đưa kết quả từ vector giả vào báo cáo.
+
+### 144 câu hiệu chỉnh mô phỏng trước khi hỏi lại
+
+Cùng bộ dữ liệu và cách chia của PR 2. Với mỗi mô hình, giữ cấu hình có Macro-F1 cao nhất. Nếu bằng nhau, giữ cấu hình thử trước. M1 thử n-gram từ 1–2 và 1 với α lần lượt 1, 0,1, 0,5 và 2. M2 và M3 thử C lần lượt 1, 0,25 và 4. Các điểm dưới đây được tính ngay trên tập dùng để chọn tham số nên có thể lạc quan.
+
+| Mô hình            | Đúng | Accuracy | Macro-P | Macro-R | Macro-F1 |
+| ------------------ | ---: | -------: | ------: | ------: | -------: |
+| M0                 |   69 |   47,92% |  0,7342 |  0,4792 |   0,5528 |
+| M1 · từ 1–2, α = 1 |  116 |   80,56% |  0,8271 |  0,8056 |   0,8080 |
+| M2 · C = 4         |  119 |   82,64% |  0,8356 |  0,8264 |   0,8261 |
+
+Trong `validation.json`, mỗi ma trận có 8 hàng nhãn thật và 9 cột dự đoán. Cột cuối `ABSTAIN` ghi các lần không đưa ra nhãn. Tính những lần này vào số câu sai. Macro-P, Macro-R và Macro-F1 lần lượt lấy trung bình Precision, Recall và F1 trên 8 nhãn. M2 nhận ra 12/18 câu sửa điều kiện và 13/18 câu tìm lịch. Cần rà lỗi ở cả hai nhóm.
+
+**Kiểm tra riêng tác dụng của ký tự.** Cùng LinearSVC, C = 4, Macro-F1 khi chỉ dùng từ là 0,8340 và khi thêm ký tự là 0,8261. Đây là phép thử bổ sung, không đổi danh sách M0–M3. Chưa thể kết luận về nhóm câu thiếu dấu hoặc sai chính tả khi chưa đánh dấu và đo riêng nhóm này.
+
+### Khi nào nên hỏi lại
+
+Chọn ngưỡng riêng trên chênh lệch hai điểm cao nhất. Hỏi lại khi chênh lệch nhỏ hơn hoặc bằng ngưỡng. Dùng thêm [12 câu mơ hồ do AI soạn](tuning.py) chỉ để hiệu chỉnh. Thử ngưỡng 0 và từng chênh lệch quan sát được trên các câu mơ hồ. Ưu tiên hỏi lại được nhiều câu mơ hồ nhất với Macro-F1 trên 144 câu giảm tối đa 0,02 so với ngưỡng 0. Nếu hòa thì chọn Macro-F1 cao hơn rồi ngưỡng thấp hơn. Mức 0,02 là lựa chọn thử nghiệm của PR này, cần kiểm chứng trên dữ liệu nhóm.
+
+| Mô hình | Ngưỡng gần đúng | Hỏi lại câu mơ hồ | Tránh dự đoán sai | Hỏi thừa | Đúng / 144 | Macro-F1 |
+| ------- | --------------: | ----------------: | ----------------: | -------: | ---------: | -------: |
+| M1      |         0,02466 |              6/12 |                 9 |       10 |        106 |   0,7884 |
+| M2      |         0,07747 |              5/12 |                 3 |        2 |        117 |   0,8261 |
+
+M2 còn bỏ sót 7/12 câu mơ hồ. [FSM](../app/nlu/) cần kiểm tra ngữ cảnh trước khi hành động. Không dùng 12 câu đã hiệu chỉnh để chứng minh độ an toàn.
+
+**Ca thử thủ công cần rà lại.** Với “Tôi cần đặt lịch”, M1 và M2 cùng trả `ASK_PROCEDURE` dù người dùng muốn bắt đầu tìm lịch (`FIND_SLOT`). Cả hai đều vượt ngưỡng hỏi lại. Khi rà nhãn, phân biệt yêu cầu tìm lịch với “Tôi cần làm gì để đặt lịch?”. Ghi ca đã xem này vào nhóm hồi quy, tách khỏi bộ đánh giá độc lập.
+
+### Đo trên CPU và khóa lựa chọn
+
+`benchmark.json` ghi cấu hình máy và 3 lần đo trong một tiến trình riêng cho từng mô hình. Báo trung vị thời gian tạo đặc trưng, học, dự đoán, nạp joblib và p95. Mỗi lần làm nóng 20 lượt rồi lấy giá trị thứ 190 trong 200 lần dự đoán một câu đã sắp tăng. Kết quả này đo bộ phân loại trước hỏi lại. RAM đỉnh gồm cả tiến trình huấn luyện và nạp. Với M3, lần tạo đặc trưng đầu có thể bao gồm khởi tạo encoder.
+
+Để chọn chính thức, bỏ `--demo`, dùng dữ liệu nhóm đã duyệt và chạy đủ M0–M3. Đo riêng [an toàn, p95 API và RAM toàn dịch vụ](../docs/NGHIEM_THU.md) cho từng ứng viên trên bộ phát triển. Khi đã có số đo, chạy `python -m training.lock_intent measurements.json`. Tệp JSON gồm hai trường.
+
+- `validation_sha256` trùng với SHA-256 của `artifacts/team/tuned/validation.json` đã dùng khi đo.
+- `models` chứa các khóa `M1`, `M2`, `M3`. Mỗi mục có `safety_passed` kiểu boolean, `api_p95_ms` tính bằng mili giây và `peak_ram_bytes` tính bằng byte.
+
+Lệnh chọn theo tiêu chí bên dưới, dùng Macro-F1 **sau khi áp dụng ngưỡng**. `selection.lock.json` gắn lựa chọn với báo cáo, mô hình, ngưỡng và cách chia. Khi đã khóa, lưu trữ toàn bộ lần chạy trước khi tạo phiên bản tiếp theo. Chưa có mô hình chính thức hoặc điểm trên tập kiểm tra.
+
 ### Việc còn lại trước khi đánh giá chính thức
 
 - [ ] Nhóm rà soát nhãn, nguồn, trùng họ và thay dữ liệu mô phỏng bằng các phần đóng góp thật.

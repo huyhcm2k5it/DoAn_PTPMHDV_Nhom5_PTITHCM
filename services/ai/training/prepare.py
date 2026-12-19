@@ -8,6 +8,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from app.nlu.features import normalize
 from app.schemas import Intent
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,9 +21,11 @@ def output_dir(demo: bool) -> Path:
     return ROOT / "artifacts" / ("demo" if demo else "team")
 
 
-def normalize(text: str) -> str:
-    """Keep accents, price operators, negation, abbreviations and intentional typos."""
-    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+def ensure_unlocked(folder: Path) -> None:
+    if (folder / "tuned" / "selection.lock.json").exists():
+        raise ValueError(
+            "Selection locked. Archive this experiment before starting another"
+        )
 
 
 def fold_accents(text: str) -> str:
@@ -104,14 +107,15 @@ def main() -> None:
     )
     mode.add_argument("--inputs", type=Path, nargs="+", help="Reviewed team CSV files")
     args = parser.parse_args()
+    dest = output_dir(args.demo) / "intents.csv"
     try:
+        ensure_unlocked(dest.parent)
         rows = prepare(DEMO_FILES if args.demo else args.inputs, demo=args.demo)
         counts = Counter(row["intent"] for row in rows)
         if counts != {label: 120 for label in LABELS}:
             raise ValueError(f"Expected 120 samples per intent, found {dict(counts)}")
     except (OSError, ValueError, csv.Error) as exc:
         parser.error(str(exc))
-    dest = output_dir(args.demo) / "intents.csv"
     write_csv(dest, rows)
     print(
         f"{dest.parent.name}: {len(rows)} rows; sources={dict(Counter(row['source'] for row in rows))}"

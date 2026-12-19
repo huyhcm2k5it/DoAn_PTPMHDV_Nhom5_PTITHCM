@@ -64,11 +64,13 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 3 · Tuần 3 · M3, đánh giá và suy luận
 
-- [ ] 12 · Dùng encoder 384 chiều của Hưng cho M3, chỉ huấn luyện LinearSVC.
-- [ ] 13 · Tính Accuracy, Precision, Recall, Macro-F1 và ma trận nhầm lẫn.
-- [ ] 14 · So sánh M0–M3, vẽ biểu đồ, đo thời gian và RAM trên cùng CPU.
-- [ ] 15 · Hiệu chỉnh tham số và ngưỡng hỏi lại, khóa cấu hình trước khi mở tập kiểm tra.
-- [ ] 16 · Tích hợp `predict_intent` và cờ hỏi lại để Quân dùng trong FSM.
+- [x] 12 · Nối M3 với `encode(texts)`, kiểm tra vector 384 chiều và chỉ huấn luyện LinearSVC. Đã thử giao diện bằng vector giả trong kiểm thử. Chờ encoder của Hưng để đo M3 thật.
+- [x] 13 · Tính Accuracy, Precision, Recall, Macro-F1 và ma trận nhầm lẫn.
+- [x] 14 · Tạo biểu đồ, ma trận, đo thời gian và RAM trên cùng CPU cho các mô hình đã chạy. Còn thiếu số đo M3.
+- [x] 15 · Thử tham số, ngưỡng hỏi lại và viết bước khóa cấu hình. Chưa khóa mô hình chính thức khi thiếu M3, dữ liệu nhóm và kiểm thử toàn dịch vụ.
+- [x] 16 · Bàn giao [`predict_intent` và cờ hỏi lại](app/nlu/) để Quân ghép vào FSM.
+
+**Còn chờ tích hợp** — [Kết quả PR 3](training/#pr-3) mới đo M0–M2 trên tập hiệu chỉnh mô phỏng. Cần chạy M3 với encoder thật của Hưng, thử trên dữ liệu đã duyệt và đo toàn dịch vụ trước khi khóa lựa chọn. Tập kiểm tra 144 câu vẫn được giữ riêng.
 
 **Bàn giao** — Giải thích lựa chọn bằng [kết quả đo](training/), phân tích lỗi gõ và câu mới. Điểm quyết định của LinearSVC không phải xác suất.
 
