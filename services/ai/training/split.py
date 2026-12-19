@@ -6,7 +6,15 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .prepare import LABELS, digest, output_dir, prepare, read_rows, write_csv
+from .prepare import (
+    LABELS,
+    digest,
+    ensure_unlocked,
+    output_dir,
+    prepare,
+    read_rows,
+    write_csv,
+)
 
 PARTS = ("train", "validation", "test")
 SEED = 42
@@ -58,6 +66,7 @@ def partition(rows: list[dict], seed: int) -> dict[str, list[dict]]:
 
 
 def create_split(folder: Path, *, demo: bool, seed: int = SEED) -> dict:
+    ensure_unlocked(folder)
     data = folder / "intents.csv"
     rows = prepare([data], demo=demo)
     parts = partition(rows, seed)

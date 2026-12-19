@@ -26,7 +26,6 @@ border-radius:5px;overflow:hidden;height:12px;margin-right:10px}
 .track:after{content:"";position:absolute;left:85%;top:0;height:100%;border-left:2px solid #173c53}
 .matrix td{padding:6px;border:2px solid white;width:6%;text-align:center}
 .matrix thead th:not(:first-child){text-align:center}
-sub{font-size:13px;color:#526881;vertical-align:middle}
 @media print{body{margin:0;padding:0}*{print-color-adjust:exact}}
 """
 
@@ -54,7 +53,10 @@ Chưa chấm tập kiểm tra độc lập.</p>
     html.append("</tbody></table>")
     if "M3" not in report["validation"]:
         html.append("<p>M3 chưa chạy. Cần encoder MiniLM dùng chung.</p>")
-    html.append(f"""</section><section><h2>Chi phí trên CPU</h2>
+    html.append("</section>")
+    if report.get("tuning"):
+        html.append(clarification_table(report["tuning"]))
+    html.append(f"""<section><h2>Chi phí trên CPU</h2>
 <p>{escape(benchmark["cpu"])} · {escape(benchmark["platform"])} · RAM {benchmark["ram_gib"]} GiB</p>
 <table><thead><tr><th>Mô hình</th><th>Nạp</th><th>Đặc trưng</th><th>Học</th>
 <th>Hiệu chỉnh</th><th>p95 một câu</th><th>Đỉnh MiB</th></tr></thead><tbody>""")
@@ -89,3 +91,31 @@ Cột ? ghi {s["unmatched"]} lượt hỏi lại. Xanh là đúng, cam là nhầ
             html.append(f"<td>{s['per_label'][label]['f1']:.3f}</td></tr>")
         html.append("</tbody></table></section>")
     return "".join(html) + "</body></html>\n"
+
+
+def clarification_table(tuning):
+    sections = [
+        """<section><h2>Hỏi lại khi hai nhãn có điểm gần nhau</h2>
+<p>Bảng trên dùng dự đoán trực tiếp. Bảng dưới áp dụng ngưỡng riêng từng mô hình.
+Các câu mơ hồ do AI soạn chỉ dùng để hiệu chỉnh.</p>
+<table><thead><tr><th>Mô hình</th><th>Ngưỡng</th><th>Hỏi lại câu mơ hồ</th>
+<th>Tránh lỗi</th><th>Hỏi thừa</th><th>Đúng</th><th>Macro-F1</th></tr></thead><tbody>"""
+    ]
+    for name, t in tuning.items():
+        if name == "SVC_WORD":
+            continue
+        score = t["with_clarification"]
+        sections.append(f"""<tr><th>{name}</th><td>{t["threshold"]:.5f}</td>
+<td>{t["ambiguous_asked"]}/{t["ambiguous_total"]}</td><td>{t["errors_prevented"]}</td>
+<td>{t["unnecessary"]}</td><td>{score["correct"]}</td><td>{score["macro_f1"]:.4f}</td></tr>""")
+    sections.append("""</tbody></table><h2>Tác dụng của đặc trưng ký tự</h2>
+<p>Giữ nguyên LinearSVC và tập hiệu chỉnh, so sánh Macro-F1 trước khi áp dụng ngưỡng.</p>
+<table><thead><tr><th>C</th><th>Chỉ từ</th><th>Từ và ký tự</th></tr></thead><tbody>""")
+    for word, both in zip(
+        tuning["SVC_WORD"]["trials"], tuning["M2"]["trials"], strict=True
+    ):
+        if word["params"] != both["params"]:
+            raise ValueError("Compare LinearSVC with the same C")
+        sections.append(f"""<tr><th>{word["params"]["classifier__C"]}</th>
+<td>{word["macro_f1"]:.4f}</td><td>{both["macro_f1"]:.4f}</td></tr>""")
+    return "".join(sections) + "</tbody></table></section>"

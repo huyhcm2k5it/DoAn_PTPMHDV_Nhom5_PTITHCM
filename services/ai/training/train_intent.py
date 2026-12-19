@@ -16,9 +16,10 @@ from sklearn.svm import LinearSVC
 from app.nlu.features import minilm_features, normalize
 
 from .eval_intent import ABSTAIN, validation_scores
-from .prepare import LABELS, digest, output_dir
+from .prepare import LABELS, digest, ensure_unlocked, output_dir
 from .rules import predict_rule
 from .split import development_data
+from .tuning import tune_pipeline
 
 
 def word_features() -> TfidfVectorizer:
@@ -34,6 +35,8 @@ def build_model(name: str) -> Pipeline:
         )
     if name == "M3":
         features = FunctionTransformer(minilm_features)
+    elif name == "SVC_WORD":
+        features = word_features()
     elif name == "M2":
         characters = TfidfVectorizer(
             analyzer="char_wb", ngram_range=(3, 5), preprocessor=normalize
@@ -49,27 +52,48 @@ def build_model(name: str) -> Pipeline:
     )
 
 
-def train(folder: Path, *, demo: bool, encoder_version: str | None = None) -> dict:
+def train(
+    folder: Path, *, demo: bool, encoder_version: str | None = None, tune: bool = False
+) -> dict:
     if encoder_version is not None and not encoder_version.strip():
         raise ValueError("Provide the shared encoder revision for M3")
+    ensure_unlocked(folder)
     learning, validation, split = development_data(folder, demo=demo)
+    dest = folder / "tuned" if tune else folder
+    dest.mkdir(exist_ok=True)
     texts = [row["text"] for row in learning]
     labels = [row["intent"] for row in learning]
     queries = [row["text"] for row in validation]
     # Abstentions stay in the denominator, but are not a ninth target class.
     predictions = {"M0": [predict_rule(q) or ABSTAIN for q in queries]}
-    artifacts = {}
+    fitted = {}
+    tuning = {}
+    if tune:
+        _, _, tuning["SVC_WORD"] = tune_pipeline(
+            "SVC_WORD", build_model("SVC_WORD"), texts, labels, validation
+        )
     for name in ("M1", "M2", "M3") if encoder_version else ("M1", "M2"):
         pipeline = build_model(name)
-        pipeline.fit(texts, labels)
-        predictions[name] = pipeline.predict(queries).tolist()
-        path = folder / f"{name}.joblib"
+        if tune:
+            pipeline, predictions[name], tuning[name] = tune_pipeline(
+                name, pipeline, texts, labels, validation
+            )
+        else:
+            pipeline.fit(texts, labels)
+            predictions[name] = pipeline.predict(queries).tolist()
+        fitted[name] = pipeline
+
+    # A missing encoder must not overwrite previously measured M1/M2 artifacts.
+    artifacts = {}
+    for name, pipeline in fitted.items():
+        path = dest / f"{name}.joblib"
         joblib.dump(pipeline, path, compress=3)
         artifacts[path.name] = digest(path)
 
     report = {
         "mode": split["mode"],
         "encoder_version": encoder_version,
+        "tuning": tuning,
         "dataset_sha256": split["dataset_sha256"],
         "split_sha256": digest(folder / "split.json"),
         "seed": split["seed"],
@@ -92,7 +116,7 @@ def train(folder: Path, *, demo: bool, encoder_version: str | None = None) -> di
             for i, row in enumerate(validation)
         ],
     }
-    (folder / "validation.json").write_text(
+    (dest / "validation.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return report
@@ -100,6 +124,9 @@ def train(folder: Path, *, demo: bool, encoder_version: str | None = None) -> di
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tune", action="store_true", help="Tune candidates into a separate directory"
+    )
     parser.add_argument(
         "--encoder-version", help="Also run M3 with this shared encoder revision"
     )
@@ -109,7 +136,10 @@ def main() -> None:
     args = parser.parse_args()
     try:
         report = train(
-            output_dir(args.demo), demo=args.demo, encoder_version=args.encoder_version
+            output_dir(args.demo),
+            demo=args.demo,
+            encoder_version=args.encoder_version,
+            tune=args.tune,
         )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
@@ -121,6 +151,12 @@ def main() -> None:
             f"{name}: correct={score['correct']} unmatched={score['unmatched']} "
             f"accuracy={score['accuracy']:.4f} macro_precision={score['macro_precision']:.4f} "
             f"macro_recall={score['macro_recall']:.4f} macro_f1={score['macro_f1']:.4f}"
+        )
+    for name, item in report["tuning"].items():
+        print(
+            f"{name} {item['params']} margin={item['threshold']:.5f} "
+            f"clarified={item['ambiguous_asked']}/{item['ambiguous_total']} "
+            f"macro_f1_after={item['with_clarification']['macro_f1']:.4f}"
         )
 
 

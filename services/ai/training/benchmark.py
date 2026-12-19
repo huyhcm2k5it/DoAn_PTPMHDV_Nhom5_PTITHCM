@@ -35,14 +35,14 @@ def elapsed_ms(start):
     return (perf_counter_ns() - start) / 1e6
 
 
-def run_once(name, path, texts, labels, queries, expected):
+def run_once(name, path, texts, labels, queries, expected, params=None):
     timings = {}
     if name == "M0":
 
         def predict(batch):
             return [predict_rule(q) or ABSTAIN for q in batch]
     else:
-        model = build_model(name)
+        model = build_model(name).set_params(**(params or {}))
         start = perf_counter_ns()
         features = model["features"].fit_transform(texts, labels)
         timings["features_ms"] = elapsed_ms(start)
@@ -79,7 +79,11 @@ def run_once(name, path, texts, labels, queries, expected):
 
 def profile(name, folder, report):
     train, validation, _ = development_data(folder, demo=report["mode"] == "demo")
-    path = folder / f"{name}.joblib"
+    dest = folder / "tuned" if report["tuning"] else folder
+    path = dest / f"{name}.joblib"
+    params = report["tuning"].get(name, {}).get("params", {}).copy()
+    if "features__ngram_range" in params:
+        params["features__ngram_range"] = tuple(params["features__ngram_range"])
     if name != "M0" and digest(path) != report["artifacts"][path.name]:
         raise ValueError(f"Changed model file for {name}")
     texts = [row["text"] for row in train]
@@ -88,7 +92,8 @@ def profile(name, folder, report):
     expected = [row[name] for row in report["predictions"]]
     with threadpool_limits(limits=1):
         samples = [
-            run_once(name, path, texts, labels, queries, expected) for _ in range(3)
+            run_once(name, path, texts, labels, queries, expected, params)
+            for _ in range(3)
         ]
     return {
         "samples": samples,
@@ -97,8 +102,11 @@ def profile(name, folder, report):
     }
 
 
-def benchmark(folder: Path, *, demo: bool, encoder_version: str | None = None):
-    report = json.loads((folder / "validation.json").read_text(encoding="utf-8"))
+def benchmark(
+    folder: Path, *, demo: bool, encoder_version: str | None = None, tuned: bool = False
+):
+    dest = folder / "tuned" if tuned else folder
+    report = json.loads((dest / "validation.json").read_text(encoding="utf-8"))
     if report["mode"] != ("demo" if demo else "team") or report[
         "split_sha256"
     ] != digest(folder / "split.json"):
@@ -110,7 +118,7 @@ def benchmark(folder: Path, *, demo: bool, encoder_version: str | None = None):
         "cpu": platform.processor() or platform.machine(),
         "physical_cores": psutil.cpu_count(logical=False),
         "ram_gib": round(psutil.virtual_memory().total / (1024**3), 2),
-        "validation_sha256": digest(folder / "validation.json"),
+        "validation_sha256": digest(dest / "validation.json"),
         "models": {},
     }
     for name in report["validation"]:
@@ -127,10 +135,10 @@ def benchmark(folder: Path, *, demo: bool, encoder_version: str | None = None):
             flush=True,
         )
 
-    (folder / "benchmark.json").write_text(
+    (dest / "benchmark.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8"
     )
-    (folder / "comparison.html").write_text(
+    (dest / "comparison.html").write_text(
         render_report(report, results), encoding="utf-8"
     )
 
@@ -138,11 +146,15 @@ def benchmark(folder: Path, *, demo: bool, encoder_version: str | None = None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true")
+    parser.add_argument("--tuned", action="store_true")
     parser.add_argument("--encoder-version")
     args = parser.parse_args()
     try:
         benchmark(
-            output_dir(args.demo), demo=args.demo, encoder_version=args.encoder_version
+            output_dir(args.demo),
+            demo=args.demo,
+            encoder_version=args.encoder_version,
+            tuned=args.tuned,
         )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))

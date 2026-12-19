@@ -67,7 +67,7 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 - [x] 12 · Nối M3 với `encode(texts)`, kiểm tra vector 384 chiều và chỉ huấn luyện LinearSVC. Đã thử giao diện bằng vector giả trong kiểm thử. Chờ encoder của Hưng để đo M3 thật.
 - [x] 13 · Tính Accuracy, Precision, Recall, Macro-F1 và ma trận nhầm lẫn.
 - [x] 14 · Tạo biểu đồ, ma trận, đo thời gian và RAM trên cùng CPU cho các mô hình đã chạy. Còn thiếu số đo M3.
-- [ ] 15 · Hiệu chỉnh tham số và ngưỡng hỏi lại, khóa cấu hình trước khi mở tập kiểm tra.
+- [x] 15 · Thử tham số, ngưỡng hỏi lại và viết bước khóa cấu hình. Chưa khóa mô hình chính thức khi thiếu M3, dữ liệu nhóm và kiểm thử toàn dịch vụ.
 - [ ] 16 · Tích hợp `predict_intent` và cờ hỏi lại để Quân dùng trong FSM.
 
 **Bàn giao** — Giải thích lựa chọn bằng [kết quả đo](training/), phân tích lỗi gõ và câu mới. Điểm quyết định của LinearSVC không phải xác suất.
