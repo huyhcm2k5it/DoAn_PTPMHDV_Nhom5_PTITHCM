@@ -25,3 +25,18 @@ print(result.intent, result.score, result.ask_again)
 - Chỉ dùng `candidate` khi phát triển. Sau khi khóa, nạp bằng `load_intent(Path("artifacts/team"))`. Nếu chọn M3, truyền thêm `encoder_version` đúng phiên bản đã chạy. Chỉ nạp tệp joblib do nhóm tự tạo từ nguồn tin cậy. Khi thiếu tệp hoặc sai phiên bản, dừng nạp và giữ đường tìm lịch thủ công.
 
 PR 3 chưa nối FSM hoặc mở API chat thật.
+
+## Trích điều kiện trong PR 4
+
+[`extract_slots`](slots.py) dùng luật tiếng Việt có dấu và không dấu. Ngày tương đối tính theo giờ Việt Nam (UTC+7). Ngày dạng `21/5` lấy năm hiện tại. Nếu ngày đã qua, không hợp lệ hoặc có nhiều ngày khác nhau thì hỏi lại. Truyền đúng ý định để phân biệt “chọn lịch thứ hai” với “tìm lịch thứ hai”.
+
+| Câu                    | Điều kiện                           |
+| ---------------------- | ----------------------------------- |
+| Sau 5 giờ chiều        | `time_after > 17:00`                |
+| Từ 17h                 | `time_after >= 17:00`               |
+| Dưới 300 nghìn         | `max_price < 300000`                |
+| Tối đa 300k            | `max_price <= 300000`               |
+| Bỏ giới hạn phí và giờ | Xóa cả hai điều kiện, kể cả toán tử |
+| Bỏ cái đó đi           | Hỏi rõ trường cần bỏ                |
+
+Chỉ nhận các tên khoa có trong từ điển hiện tại. Không suy khoa từ triệu chứng. Khoảng giờ có cả cận trên, giá không rõ đơn vị hoặc hai ưu tiên xung đột cần hỏi rõ. Đây là các mẫu phát triển, chưa đo độ bao phủ trên hội thoại độc lập.

@@ -4,11 +4,10 @@ import argparse
 import csv
 import hashlib
 import re
-import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from app.nlu.features import normalize
+from app.nlu.features import fold_accents, normalize
 from app.schemas import Intent
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,14 +25,6 @@ def ensure_unlocked(folder: Path) -> None:
         raise ValueError(
             "Selection locked. Archive this experiment before starting another"
         )
-
-
-def fold_accents(text: str) -> str:
-    return "".join(
-        char
-        for char in unicodedata.normalize("NFD", text)
-        if not unicodedata.combining(char)
-    ).replace("đ", "d")
 
 
 def read_rows(path: Path) -> list[dict]:

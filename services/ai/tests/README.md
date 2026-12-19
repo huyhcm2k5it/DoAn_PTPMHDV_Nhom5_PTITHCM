@@ -22,7 +22,18 @@ Chạy `python -m pytest tests -q` từ `services/ai/` trong môi trường đã
 
 Cùng bộ này được [chia cho ba người soạn](../data/) theo tỷ lệ 34/33/33. Hai người đối chiếu đầu vào, trạng thái và đáp án trước khi chạy. Khóa luật và ngưỡng trên bộ phát triển riêng. Đo Slot F1 cho từng điều kiện gồm trường, phép so sánh và giá trị. Đo Joint Goal Accuracy (JGA) theo toàn bộ trạng thái mỗi lượt, kể cả khi hỏi chen.
 
+<a id="pr-4"></a>
+
 ## Demo đổi điều kiện và hỏi chen
+
+Từ `services/ai/`, chạy trong môi trường ảo. Lệnh thứ hai ghi trạng thái trước và sau mỗi lượt cùng các lịch còn hợp lệ vào `artifacts/demo/turns.jsonl`.
+
+```powershell
+python -m pytest tests/test_slots.py tests/test_dst.py tests/test_catalog.py tests/test_filters.py tests/test_search_flow.py -q
+python -m pytest tests/test_filters.py::test_replay_boundary_demo_with_real_wire_shapes -q --log-file=artifacts/demo/turns.jsonl --log-file-level=INFO '--log-file-format=%(message)s'
+```
+
+Ca 9 lượt dùng ý định gán sẵn để kiểm tra riêng phần trích điều kiện, DST và lọc lịch trước xếp hạng. Mỗi mức giá mô phỏng gắn với một mã dịch vụ riêng. [Ca kiểm thử hợp đồng](test_search_flow.py) dùng một dịch vụ, đối chiếu với [hội thoại chung](../../../contracts/http/ai-examples/conversation.json) và lược đồ Catalog, Appointment. Hai ca này chưa kiểm tra chất lượng nhận diện ý định, FAQ, ghi phiên hay chuyển trang thật.
 
 Dùng dữ liệu **mô phỏng** để kiểm tra riêng phép lọc và thứ tự. Bốn lịch cùng ngày đều còn chỗ.
 

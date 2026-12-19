@@ -76,12 +76,12 @@ Mỗi ô đã đánh dấu biểu thị phần việc được triển khai và 
 
 ### PR 4 · Tuần 3–4 · Hội thoại và nghiệp vụ
 
-- [ ] 17 · Trích khoa, ngày, giờ, mức phí và ưu tiên từ câu tiếng Việt.
-- [ ] 18 · Cập nhật DST, giữ điều kiện khi hỏi chen và xóa đúng trường khi đổi ý.
-- [ ] 19 · Kết nối Catalog CA-001–003, xử lý phân trang, thiếu giá và lỗi nguồn.
-- [ ] 20 · Lọc lịch theo điều kiện bắt buộc trước khi chuyển Quân xếp hạng.
+- [x] 17 · Trích khoa, ngày, giờ, mức phí và ưu tiên từ câu tiếng Việt.
+- [x] 18 · Cập nhật DST, giữ điều kiện khi hỏi chen và xóa đúng trường khi đổi ý.
+- [x] 19 · Kết nối Catalog CA-001–003, xử lý phân trang, thiếu giá và lỗi nguồn.
+- [x] 20 · Lọc lịch theo điều kiện bắt buộc trước khi chuyển Quân xếp hạng.
 
-**Bàn giao** — Chạy [ca đổi điều kiện](tests/), lưu trạng thái từng lượt. Tách lỗi nhận diện, trích điều kiện, DST và lọc lịch khi phân tích.
+**Bàn giao cho Quân** — Xem [cách ghép từng lượt](app/dialogue/), [đọc Catalog](app/clients/), [lọc trước xếp hạng](app/reco/) và [phát lại 9 lượt mô phỏng](tests/#pr-4). PR 4 dùng ý định đã gán sẵn và phản hồi HTTP mô phỏng đối chiếu OpenAPI. Cần ghép FSM, AP-004, xếp hạng và kiểm tra thẻ trên hệ thống thật.
 
 ### PR 5 · Tuần 4–5 · Triển khai và nghiệm thu
 
