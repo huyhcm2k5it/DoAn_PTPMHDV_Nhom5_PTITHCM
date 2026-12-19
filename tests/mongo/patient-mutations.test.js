@@ -30,10 +30,37 @@ test('same intent creates one profile audit and outbox', async () => {
   const args = await input();
   const first = await createPatient(args);
   const second = await createPatient(args);
-  assert.equal(first.id, second.id);
+  assert.deepEqual(second, first);
+  // Receipts written before optional fields were normalized may contain BSON null.
+  await h.connection.collection('idempotency_records').updateOne(
+    { key: args.idempotencyKey },
+    { $set: { 'response.bhytSelfDeclared': null, 'response.contactPhone': null, 'response.address': null, 'response.sex': null } },
+  );
+  assert.deepEqual(await createPatient(args), first);
   assert.equal(await h.connection.collection('patients').countDocuments({}), 1);
   assert.equal(await h.connection.collection('profile_audit').countDocuments({}), 1);
   assert.equal(await h.connection.collection('outbox').countDocuments({}), 1);
+});
+test('profile replay preserves supplied values and omits cleared optional fields', async () => {
+  const args = await input();
+  const fields = { bhytSelfDeclared: 'AB123', contactPhone: '0900000000', address: 'A', sex: 'OTHER' };
+  Object.assign(args.body, fields);
+  const original = await createPatient(args);
+  assert.deepEqual(await createPatient(args), original);
+  for (const [field, value] of Object.entries(fields)) assert.equal(original[field], value);
+  const edit = {
+    ...args,
+    patientId: original.id,
+    expectedVersion: original.version,
+    body: { address: '', sex: null },
+    idempotencyKey: randomUUID(),
+  };
+  const updated = await updatePatient(edit);
+  assert.deepEqual(await updatePatient(edit), updated);
+  assert.equal(Object.hasOwn(updated, 'address'), false);
+  assert.equal(Object.hasOwn(updated, 'sex'), false);
+  assert.equal(updated.version, original.version + 1);
+  assert.equal(await h.connection.collection('profile_audit').countDocuments({}), 2);
 });
 test('changed body same key returns 409', async () => {
   const args = await input();

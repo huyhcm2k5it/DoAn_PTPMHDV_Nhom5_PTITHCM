@@ -143,7 +143,7 @@ async function mutatePatient(
         'IDEMPOTENCY_KEY_REUSED',
         'Key identifies another request.',
       );
-    return row.response;
+    return cleanPatient(row.response);
   };
   try {
     return await withMongoTransaction(connection, async (session) => {
