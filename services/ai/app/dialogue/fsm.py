@@ -17,8 +17,9 @@ from app.dialogue.safety import sensitive
 from app.dialogue.scope import ambiguous, outside
 from app.nlu.departments import fold
 from app.nlu.service_phrase import service_phrases, wants_search
-from app.nlu.slots import SlotPatch, extract_slots
+from app.nlu.slots import SlotPatch
 from app.nlu.specialty import Specialty, confirm
+from app.reco.explanation import explain
 from app.schemas import Action, Intent, Meta, Reply, SlotCard, Slots, Turn
 
 
@@ -104,20 +105,12 @@ class Dialogue:
         if ambiguous(text):
             return respond(CLARIFY)
         cid = meta.correlationId
-        if fold(text).startswith(("vi sao ", "tai sao ", "giai thich ")):
-            index = extract_slots(
-                text, now=now, intent=Intent.SELECT_OPTION
-            ).values.selection_index
-            if not index and len(state.cards) == 1:
-                index = 1
-            if not index or index > len(state.cards):
-                return respond(CLARIFY)
-            card = state.cards[index - 1]
+        if words.startswith(("vi sao ", "tai sao ", "sao ", "giai thich ")):
+            explanation = explain(text, state.cards, now)
             return respond(
-                Answer(
-                    Action.RESPOND,
-                    f"Thẻ {index} · {card.doctor_name}. {card.reason} Chưa giữ chỗ.",
-                )
+                Answer(Action.RESPOND, explanation) if explanation else CLARIFY,
+                pending=state.pending_department,
+                context=state.context,
             )
         yes = fold(text) in {
             "co",

@@ -42,3 +42,27 @@ def test_rank_boundary(priority, cap, expected):
     assert rank(FilterResult((), True), slots, "HQH").action == Action.DATA_UNAVAILABLE
     with pytest.raises(ValueError):
         rank(FilterResult((), False), slots, "")
+
+
+def test_reason_and_time_ambiguity():
+    from app.reco.explanation import explain
+    from training.eval_conversations import BASE, NOW, START
+
+    rows = [
+        Candidate(
+            UUID(int=i),
+            START + timedelta(minutes=m),
+            BASE.department_id,
+            UUID(int=9),
+            "A",
+            BASE.service_id,
+            p,
+        )
+        for i, m, p in [(2, 15, 300000), (3, 30, 280000), (4, 60, 250000)]
+    ]
+    answer = rank(FilterResult(tuple(rows), False), BASE, "HQH")
+    assert "Cả 3 giờ" in answer.message
+    message = explain("Vì sao giờ 17:15 đứng đầu?", answer.cards, NOW)
+    assert "15 phút" in message and "20.000" in message
+    assert explain("Sao giờ 17:15 đứng đầu?", answer.cards[:1] * 2, NOW) is None
+    assert explain("Vì sao chọn giờ này?", answer.cards, NOW) is None
