@@ -4,7 +4,7 @@
 
 **Tài liệu cuối kỳ** · [Kiến trúc và phân công](docs/) · [Chia dữ liệu](data/) · [Thực nghiệm](training/) · [Kiểm thử](tests/) · [Checklist bảo vệ](docs/NGHIEM_THU.md)
 
-**Bắt đầu** · [Lộ trình 5 PR của Huy](#lo-trinh-huy) · [Chạy FastAPI trên máy cá nhân](#chay-fastapi)
+**Bắt đầu** · [Phiên, tìm lịch và demo của Quân](docs/QUAN_AI.md) · [Lộ trình 5 PR của Huy](#lo-trinh-huy) · [Chạy FastAPI trên máy cá nhân](#chay-fastapi)
 
 ## Phân công
 
